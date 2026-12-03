@@ -24,6 +24,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.index ["expires_at"], name: "index_access_token_revocations_on_expires_at"
     t.index ["token_id"], name: "index_access_token_revocations_on_token_id", unique: true
     t.index ["user_id", "expires_at"], name: "index_access_token_revocations_on_user_id_and_expires_at"
+    t.index ["user_id"], name: "index_access_token_revocations_on_user_id"
   end
 
   create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -600,7 +601,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["organization_id", "user_id"], name: "idx_organization_memberships_org_user", unique: true
+    t.index ["organization_id"], name: "index_organization_memberships_on_organization_id"
     t.index ["user_id", "status"], name: "index_organization_memberships_on_user_id_and_status"
+    t.index ["user_id"], name: "index_organization_memberships_on_user_id"
     t.check_constraint "role::text = ANY (ARRAY['member'::character varying, 'administrator'::character varying]::text[])", name: "organization_memberships_role_check"
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying, 'revoked'::character varying]::text[])", name: "organization_memberships_status_check"
   end
