@@ -49,6 +49,15 @@ type TenantDashboardData = {
     priority: string
     status: string
     submitted_at: string
+    documents: Array<{
+      id: string
+      title: string
+      document_type: string
+      content_type?: string | null
+      file_size_bytes?: number | null
+      created_at: string
+      download_url: string
+    }>
     updates: Array<{
       id: string
       update_type: string
@@ -258,7 +267,9 @@ export function TenantDashboard({ onSignOut }: Props) {
         method: 'POST',
         body: form,
       })
-      setRenewalMessage('Your supporting document was uploaded.')
+      const updatedDashboard = await api<TenantDashboardData>('/tenant/dashboard')
+      setDashboard(updatedDashboard)
+      setRenewalMessage('Your supporting document was uploaded and is now listed below.')
     } catch (err: unknown) {
       setUploadError(errorMessage(err, 'The supporting document could not be uploaded.'))
     } finally {
@@ -415,6 +426,18 @@ export function TenantDashboard({ onSignOut }: Props) {
                 />
               </label>
               {uploadError && <div className="error-banner" role="alert">{uploadError}</div>}
+              {request.documents.length > 0 && <div className="tenant-request-documents">
+                <h4>Supporting evidence</h4>
+                <ul className="tenant-document-list">
+                  {request.documents.map((document) => <li key={document.id}>
+                    <FileText size={15} />
+                    <a href={apiUrl(document.download_url)} target="_blank" rel="noreferrer">
+                      {document.title || 'Uploaded evidence'}
+                    </a>
+                    <small>{date(document.created_at)}</small>
+                  </li>)}
+                </ul>
+              </div>}
             </article>)}</div> : <div className="tenant-empty compact"><p>You have no maintenance requests to show.</p></div>}
 
             {!dashboard.tenancies.length && <div className="tenant-empty compact"><p>You need an active tenancy before you can submit a maintenance request.</p></div>}
