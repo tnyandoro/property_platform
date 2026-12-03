@@ -134,6 +134,14 @@ class TenantDashboardTest < ActionDispatch::IntegrationTest
       update_type: "update",
       status: "draft"
     )
+    extension_request = LeaseExtensionRequest.create!(
+      organization: @organization,
+      lease: @lease,
+      tenant_profile: @profile,
+      requested_by: @tenant_user,
+      requested_end_date: @lease.end_date + 3.months,
+      message: "Please consider extending my lease."
+    )
     TenantNotification.create!(
       organization: @organization,
       tenant_profile: @profile,
@@ -184,6 +192,10 @@ class TenantDashboardTest < ActionDispatch::IntegrationTest
     assert_equal "/api/v1/tenant/documents/#{evidence_document.id}/download", evidence.first.fetch("download_url")
     assert_equal 2048, evidence.first.fetch("file_size_bytes")
     assert_not_includes response.body, "Private maintenance evidence"
+    extension_payload = dashboard.fetch("extension_requests").sole
+    assert_equal extension_request.id, extension_payload.fetch("id")
+    assert_equal "pending", extension_payload.fetch("status")
+    assert_equal extension_request.requested_end_date.iso8601, extension_payload.fetch("requested_end_date")
     assert_equal [ "Lease reminder" ], dashboard.fetch("notifications").pluck("title")
     assert_not_includes response.body, "Private management note"
     assert_not_includes response.body, "Private internal update"
