@@ -1486,6 +1486,7 @@ function LeasesPanel({ propertyId, portfolio }: { propertyId: string; portfolio:
             <button className="secondary-button danger-button" type="button" disabled={invitationAction === invitation.id} onClick={() => manageInvitation(invitation.id, 'revoke')}>Revoke</button>
           </div>}
         </div>)}
+        {lease.status === 'active' && <ExtensionRequestsPanel propertyId={propertyId} lease={lease} />}
         </Fragment>)}
         {unitLeases.length > 5 && <p className="lease-history-note">Showing the latest 5 of {unitLeases.length} leases. Older lease records remain stored.</p>}
       </section>
@@ -1510,6 +1511,131 @@ function LeasesPanel({ propertyId, portfolio }: { propertyId: string; portfolio:
       }}
     />}
   </section>
+}
+
+
+type ExtensionRequestRecord = {
+  id: string
+  lease_id: string
+  tenant_name: string
+  requested_end_date: string
+  message?: string | null
+  status: string
+  created_at: string
+  responded_at?: string | null
+  response_notes?: string | null
+  renewal_proposal_id?: string | null
+}
+
+function ExtensionRequestsPanel({ propertyId, lease }: { propertyId: string; lease: LeaseRecord }) {
+  const [requests, setRequests] = useState<ExtensionRequestRecord[]>([])
+  const [loading, setLoading] = useState(true)
+  const [busyId, setBusyId] = useState('')
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [proposalFor, setProposalFor] = useState('')
+  const [startDate, setStartDate] = useState(() => {
+    const next = new Date(`${lease.end_date}T00:00:00`)
+    next.setDate(next.getDate() + 1)
+    return localDateKey(next)
+  })
+  const [endDate, setEndDate] = useState('')
+  const [rent, setRent] = useState(String(lease.monthly_rent))
+  const [terms, setTerms] = useState('')
+  const [expiresAt, setExpiresAt] = useState(() => {
+    const expiry = new Date()
+    expiry.setDate(expiry.getDate() + 7)
+    expiry.setHours(23, 59, 0, 0)
+    return localDateTimeKey(expiry)
+  })
+
+  async function load() {
+    try {
+      const result = await api<ExtensionRequestRecord[]>(`/properties/${propertyId}/leases/${lease.id}/extension_requests`)
+      setRequests(result)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Extension requests could not be loaded.')
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => { void load() }, [propertyId, lease.id])
+
+  async function rejectRequest(requestId: string) {
+    if (!window.confirm('Decline this lease extension request?')) return
+    setBusyId(requestId); setError(''); setSuccess('')
+    try {
+      await api(`/properties/${propertyId}/leases/${lease.id}/extension_requests/${requestId}/reject`, {
+        method: 'POST',
+        body: JSON.stringify({ response_notes: 'The extension request was declined by the property team.' }),
+      })
+      setSuccess('Extension request declined.')
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The extension request could not be declined.')
+    } finally { setBusyId('') }
+  }
+
+  async function createProposal(event: React.FormEvent) {
+    event.preventDefault()
+    if (!proposalFor) return
+    setBusyId(proposalFor); setError(''); setSuccess('')
+    try {
+      await api(`/properties/${propertyId}/leases/${lease.id}/extension_requests/${proposalFor}/create_proposal`, {
+        method: 'POST',
+        body: JSON.stringify({
+          renewal_proposal: {
+            proposed_start_date: startDate,
+            proposed_end_date: endDate,
+            proposed_monthly_rent: rent,
+            rent_currency: lease.rent_currency || 'ZAR',
+            proposed_terms: terms,
+            expires_at: new Date(expiresAt).toISOString(),
+          },
+          response_notes: 'A renewal proposal has been prepared for your review.',
+        }),
+      })
+      setSuccess('Renewal proposal sent to the tenant.')
+      setProposalFor('')
+      await load()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The renewal proposal could not be created.')
+    } finally { setBusyId('') }
+  }
+
+  const pending = requests.filter((request) => request.status === 'pending')
+  return <div className="lease-extension-review">
+    <div className="panel-heading"><div><h4>Tenant extension requests</h4><span>{requests.length} requests</span></div></div>
+    {error && <div className="form-error" role="alert">{error}</div>}
+    {success && <div className="success-banner" role="status">{success}</div>}
+    {loading ? <p className="lease-form-note">Loading extension requests...</p> : requests.length ? requests.map((request) => <article className="invitation-row" key={request.id}>
+      <div><strong>{request.tenant_name}</strong><span>Requested until {request.requested_end_date}</span>{request.message && <p>{request.message}</p>}<small className={`status-${request.status}`}>{request.status.replace(/_/g, ' ')}</small></div>
+      {request.status === 'pending' && <div className="invitation-actions">
+        <button className="secondary-button" type="button" disabled={busyId === request.id} onClick={() => { setProposalFor(request.id); setEndDate(request.requested_end_date) }}>Prepare renewal</button>
+        <button className="secondary-button danger-button" type="button" disabled={busyId === request.id} onClick={() => void rejectRequest(request.id)}>Decline</button>
+      </div>}
+      {request.status === 'proposal_created' && <small>Renewal proposal sent · {request.renewal_proposal_id}</small>}
+    </article>) : <EmptyPanel label="No extension requests submitted" />}
+    {proposalFor && <form className="lease-renewal-form" onSubmit={createProposal}>
+      <h4>Prepare renewal proposal</h4>
+      <label>New lease starts<input type="date" value={startDate} min={lease.end_date} onChange={(event) => setStartDate(event.target.value)} required /></label>
+      <label>New lease ends<input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} required /></label>
+      <label>Monthly rent ({lease.rent_currency || 'ZAR'})<input type="number" min="0" step="0.01" value={rent} onChange={(event) => setRent(event.target.value)} required /></label>
+      <label>Updated terms<textarea rows={3} value={terms} onChange={(event) => setTerms(event.target.value)} /></label>
+      <label>Offer expires<input type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} required /></label>
+      <div className="modal-actions">
+        <button className="secondary-button" type="button" onClick={() => setProposalFor('')}>Cancel</button>
+        <button className="primary-button" disabled={busyId === proposalFor}>{busyId === proposalFor ? 'Sending...' : 'Send renewal proposal'}</button>
+      </div>
+    </form>}
+    {pending.length > 0 && <small>{pending.length} request(s) awaiting review.</small>}
+  </div>
+}
+
+function localDateTimeKey(date: Date) {
+  const pad = (value: number) => String(value).padStart(2, '0')
+  return `${localDateKey(date)}T${pad(date.getHours())}:${pad(date.getMinutes())}`
 }
 
 function LeaseForm({ propertyId, units, onClose, onSaved }: {
