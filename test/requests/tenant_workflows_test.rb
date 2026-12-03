@@ -124,7 +124,61 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     get "/api/v1/tenant/properties/#{@property.id}/photos/#{photo.id}/download",
       headers: tenant_headers
 
-    assert_includes [200, 302], response.status
+    assert_response :success
+    assert_equal "image/png", response.media_type
+    assert_equal "tenant photo", response.body
+  end
+
+  test "tenant evidence downloads require authentication" do
+    get "/api/v1/tenant/properties/#{@property.id}/photos/#{SecureRandom.uuid}/download"
+
+    assert_response :unauthorized
+  end
+
+  test "tenant cannot download property photos for another tenant's property" do
+    other_property = @organization.properties.create!(
+      name: "Other Tenant House",
+      property_type: "residential"
+    )
+    building = other_property.buildings.create!(organization: @organization, name: "Other")
+    unit = building.units.create!(
+      organization: @organization,
+      property: other_property,
+      unit_number: "9B",
+      unit_type: "residential"
+    )
+    other_party = @organization.parties.create!(party_type: "individual", name: "Other Tenant")
+    Lease.create!(
+      organization: @organization,
+      property: other_property,
+      unit: unit,
+      tenant: other_party,
+      status: "active",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 5000,
+      rent_currency: "ZAR"
+    )
+    photo = PropertyPhoto.new(
+      organization: @organization,
+      property: other_property,
+      uploaded_by: @admin,
+      visibility: "tenant_visible",
+      published_by: @admin,
+      published_at: Time.current
+    )
+    photo.photo.attach(
+      io: StringIO.new("private photo"),
+      filename: "private.png",
+      content_type: "image/png"
+    )
+    photo.save!
+
+    get "/api/v1/tenant/properties/#{other_property.id}/photos/#{photo.id}/download",
+      headers: tenant_headers
+
+    assert_response :not_found
   end
 
   private
