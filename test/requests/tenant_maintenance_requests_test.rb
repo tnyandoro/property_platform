@@ -257,6 +257,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
       verified_at: Time.current
     )
     TenantProfile.create!(organization: @organization, party_account: account)
+    create_lease(other_party, @lease.unit)
 
     get "/api/v1/tenant/documents/#{document.id}/download",
       headers: authenticate_as(other_user, workspace: "tenant")
