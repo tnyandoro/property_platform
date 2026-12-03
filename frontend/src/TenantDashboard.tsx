@@ -228,7 +228,7 @@ export function TenantDashboard({ onSignOut }: Props) {
     }
   }
 
-  const submitExtensionRequest = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitExtensionRequest = async (event: React.FormEvent<HTMLFormElement>, leaseId: string) => {
     event.preventDefault()
     const leaseId = selectedLeaseId || dashboard?.tenancies[0]?.lease.id
     if (!leaseId || !extensionDate) return
@@ -350,7 +350,7 @@ export function TenantDashboard({ onSignOut }: Props) {
                   <img key={photo.id} src={apiUrl(photo.download_url)} alt={photo.caption || tenancy.property.name} />)}
               </div>}
               {tenancy.lease.terms_summary && <p className="tenant-property-description">{tenancy.lease.terms_summary}</p>}
-              <form className="tenant-extension-form" onSubmit={submitExtensionRequest}>
+              <form className="tenant-extension-form" onSubmit={(event) => void submitExtensionRequest(event, tenancy.lease.id)}>
                 <h3>Request a lease extension</h3>
                 <label className="tenant-form-field">
                   <span>Requested end date</span>
