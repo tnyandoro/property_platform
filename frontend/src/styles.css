@@ -405,3 +405,10 @@ button { cursor: pointer; }
   .tenant-form-actions .primary-button { width: 100%; }
   .tenant-signout { font-size: 10px; }
 }
+
+
+.tenant-notification.unread { border-left: 3px solid #697a4b; }
+.tenant-notification-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; }
+.tenant-mark-read { border: 0; background: transparent; color: #596d43; padding: 6px 0; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
+.tenant-mark-read:disabled { opacity: .55; cursor: wait; }
+@media (max-width: 520px) { .tenant-notification-footer { align-items: flex-start; flex-direction: column; gap: 4px; } .tenant-mark-read { min-height: 36px; } }
