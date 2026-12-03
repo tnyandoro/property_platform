@@ -1,6 +1,7 @@
+import React, { Fragment } from 'react';
 import { useEffect, useState } from 'react'
 import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
-import { api, apiUrl, responseError } from './api'
+import { api } from './api'
 import { MaintenanceWorkspace } from './MaintenanceWorkspace'
 import { TenantDashboard } from './TenantDashboard'
 
@@ -71,7 +72,7 @@ type Portfolio = {
   property: Property
   buildings: Array<{ id: string; name: string; building_type?: string; units_count?: number }>
   units: Array<{ id: string; building_id: string; unit_number?: string; name?: string; unit_type?: string; bedrooms: number; bathrooms: number; floor_area?: number; status?: string; condition?: string }>
-  rooms: Array<{ id: string; unit_id: string; room_name: string; room_type: string; floor_area?: number; status?: string; condition?: string }>
+  rooms: Array<{ id: string; unit_id: string; building_id: string; room_name: string; room_type: string; floor_number?: number; floor_area?: number; status?: string; condition?: string }>
   items: Array<{ id: string; name: string; room_id: string; serial_number?: string; installed_at?: string; description?: string }>
   ownership: OwnershipRecord[]
   assignments: Array<{ id: string; user: { id: string; name: string; email: string }; assignment_type: string; starts_at: string; ends_at?: string }>
@@ -126,6 +127,7 @@ function App() {
   function signOut() { localStorage.removeItem('property_platform_token'); localStorage.removeItem('property_platform_user'); setUser(null); setProperties([]); setSelected(null); setPortfolio(null) }
   const visibleProperties = properties.filter((property) => `${property.name} ${property.address.city || ''} ${property.property_type}`.toLowerCase().includes(search.toLowerCase()))
 
+  if (window.location.pathname === '/accept-tenant-invitation') return <TenantInvitationActivation />
   if (!user) return <Login onLogin={(nextUser, token) => { localStorage.setItem('property_platform_token', token); localStorage.setItem('property_platform_user', JSON.stringify(nextUser)); setUser(nextUser) }} />
   if (user.workspace === 'tenant') return <TenantDashboard onSignOut={signOut} />
 
@@ -143,12 +145,12 @@ function App() {
         {loading ? <div className="empty-state"><div className="spinner" /> Loading portfolio</div> : visibleProperties.length ? <div className="property-grid">{visibleProperties.map((property) => <button className={`property-card ${selected?.id === property.id ? 'selected' : ''}`} key={property.id} onClick={() => openProperty(property)}><div className="card-top">{property.cover_photo_url ? <img src={property.cover_photo_url} alt={property.name} style={{ height: 100, objectFit: 'cover', borderRadius: '6px 6px 0 0', display: 'block', margin: '-12px -12px 8px -12px', width: 'calc(100% + 24px)' }} /> : <span className="property-icon"><Building2 size={20} /></span>}<span className={`condition ${property.condition || 'good'}`}>{property.condition || 'active'}</span></div><div className="card-copy"><h3>{property.name}</h3><p>{property.address.city || 'Location pending'}{property.address.province ? `, ${property.address.province}` : ''}</p></div><div className="card-meta"><span>{property.property_type}</span><span>{property.cached_total_units} units <ChevronRight size={14} /></span></div></button>)}</div> : <div className="empty-state"><Building2 size={28} /><h3>No properties yet</h3><p>Create your first managed property to start building the portfolio.</p><button className="primary-button" onClick={() => setShowCreate(true)}><Plus size={17} /> Add property</button></div>}
       </section>
     </main>
-    {selected && <PropertyDetailWorkspace key={selected.id} property={selected} initialTab={propertyTab} portfolio={portfolio} loading={portfolioLoading} error={portfolioError} onInspection={(inspectionId) => setInspectionId(selected.id, inspectionId)} onSchedule={() => setShowSchedule(true)} onPhotoUploaded={(url) => { setSelected((p) => p ? { ...p, cover_photo_url: url } : p); setProperties((ps) => ps.map((p) => p.id === selected.id ? { ...p, cover_photo_url: url } : p)) }} onClose={() => { setSelected(null); setPortfolio(null) }} />}
+    {selected && <PropertyDetailWorkspace key={selected.id} property={selected} initialTab={propertyTab} portfolio={portfolio} loading={portfolioLoading} error={portfolioError} onInspection={(inspectionId) => setInspectionId(selected.id, inspectionId)} onSchedule={() => setShowSchedule(true)} onRefresh={() => openProperty(selected, 'structure')} onPhotoUploaded={(url) => { setSelected((p) => p ? { ...p, cover_photo_url: url } : p); setProperties((ps) => ps.map((p) => p.id === selected.id ? { ...p, cover_photo_url: url } : p)) }} onClose={() => { setSelected(null); setPortfolio(null) }} />}
     {showMaintenancePropertyPicker && <div className="modal-backdrop" onClick={() => setShowMaintenancePropertyPicker(false)}><section className="modal maintenance-property-picker" role="dialog" aria-modal="true" aria-labelledby="maintenance-property-picker-title" onClick={(event) => event.stopPropagation()}><div className="modal-header"><div><p className="eyebrow">Operations</p><h2 id="maintenance-property-picker-title">Choose a property</h2><p className="picker-help">Open maintenance for one of your managed properties.</p></div><button className="icon-button" type="button" aria-label="Close property picker" onClick={() => setShowMaintenancePropertyPicker(false)}><X size={18} /></button></div><div className="maintenance-property-list">{properties.length ? properties.map((property) => <button className="maintenance-property-option" type="button" key={property.id} onClick={() => { setShowMaintenancePropertyPicker(false); openProperty(property, 'maintenance') }}><span className="property-icon"><Building2 size={18} /></span><span className="maintenance-property-copy"><strong>{property.name}</strong><small>{property.address.city || 'Location pending'}{property.address.province ? `, ${property.address.province}` : ''}</small></span><ChevronRight size={16} /></button>) : <div className="picker-empty">No properties are available in your portfolio.</div>}</div></section></div>}
     {inspection && selected && <InspectionReview propertyId={selected.id} inspection={inspection} onStart={() => { setInspectionForm(inspection); setInspection(null) }} onClose={() => setInspection(null)} />}
     {inspectionForm && selected && <InspectionForm propertyId={selected.id} inspection={inspectionForm} onClose={() => setInspectionForm(null)} onSaved={() => { setInspectionForm(null); setInspection(null); openProperty(selected) }} />}
     {showSchedule && selected && <ScheduleInspection propertyId={selected.id} onClose={() => setShowSchedule(false)} onCreated={() => { setShowSchedule(false); openProperty(selected) }} />}
-    {showCreate && <CreateProperty onClose={() => setShowCreate(false)} onCreated={(property) => { setProperties((current) => [...current, property]); setShowCreate(false); openProperty(property) }} />}
+    {showCreate && <CreateProperty onClose={() => setShowCreate(false)} onCreated={(property) => { setProperties((current) => [...current, property]); setShowCreate(false); openProperty(property, 'structure') }} />}
   </div>
 
   async function setInspectionId(propertyId: string, inspectionId: string) {
@@ -156,10 +158,108 @@ function App() {
   }
 }
 
+
+function TenantInvitationActivation() {
+  const token = new URLSearchParams(window.location.search).get('token') || ''
+  const [invitation, setInvitation] = useState<{ email: string; organisation: string; property: string; lease_start_date: string; lease_end_date?: string | null } | null>(null)
+  const [firstName, setFirstName] = useState('')
+  const [lastName, setLastName] = useState('')
+  const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [loading, setLoading] = useState(true)
+  const [submitting, setSubmitting] = useState(false)
+  const [error, setError] = useState('')
+  const [activated, setActivated] = useState(false)
+
+  useEffect(() => {
+    let active = true
+    if (!token) {
+      setError('This invitation link is missing its security token.')
+      setLoading(false)
+      return
+    }
+    api<typeof invitation>(`/tenant/invitations/${encodeURIComponent(token)}`)
+      .then((data) => { if (active) setInvitation(data) })
+      .catch((err) => { if (active) setError((err as Error).message) })
+      .finally(() => { if (active) setLoading(false) })
+    return () => { active = false }
+  }, [token])
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    setError('')
+    if (password.length < 8) {
+      setError('Use a password with at least 8 characters.')
+      return
+    }
+    if (password !== passwordConfirmation) {
+      setError('Your password confirmation does not match.')
+      return
+    }
+    setSubmitting(true)
+    try {
+      await api('/tenant/invitations/' + encodeURIComponent(token) + '/accept', {
+        method: 'POST',
+        body: JSON.stringify({
+          user: {
+            first_name: firstName,
+            last_name: lastName,
+            password,
+            password_confirmation: passwordConfirmation,
+          },
+        }),
+      })
+      setActivated(true)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return <div className="login-page">
+    <div className="login-art">
+      <div className="brand light"><span className="brand-mark"><Building2 size={18} /></span><span>Estate360</span></div>
+      <div className="art-copy">
+        <p className="eyebrow">Tenant account activation</p>
+        <h1>Your home,<br /><em>in view.</em></h1>
+        <p>Activate your secure tenant account to access your tenancy information and communicate with your property team.</p>
+      </div>
+      <div className="art-footer">02 <span /> Tenant access</div>
+    </div>
+    <form className="login-card" onSubmit={submit}>
+      <div className="mobile-brand brand"><span className="brand-mark"><Building2 size={18} /></span><span>Estate360</span></div>
+      {activated ? <>
+        <p className="eyebrow">Account activated</p>
+        <h2>You’re all set.</h2>
+        <p className="login-help">Your tenant account has been created. Sign in with your invited email address and the password you just chose.</p>
+        <button className="primary-button full" type="button" onClick={() => { localStorage.removeItem('property_platform_token'); localStorage.removeItem('property_platform_user'); window.location.href = '/' }}>Go to sign in <ChevronRight size={17} /></button>
+      </> : <>
+        <p className="eyebrow">Accept your invitation</p>
+        <h2>Create your tenant account</h2>
+        {loading ? <p className="login-help">Checking your invitation...</p> : error && !invitation ? <div className="form-error" role="alert">{error}</div> : invitation && <>
+          <div className="login-help">
+            <strong>{invitation.property}</strong><br />
+            {invitation.organisation}<br />
+            Invited email: {invitation.email}<br />
+            Lease: {invitation.lease_start_date} – {invitation.lease_end_date || 'Ongoing'}
+          </div>
+          <label>First name<input value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" required /></label>
+          <label>Last name<input value={lastName} onChange={(event) => setLastName(event.target.value)} autoComplete="family-name" required /></label>
+          <label>Create password<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="new-password" minLength={8} required /></label>
+          <label>Confirm password<input value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} type="password" autoComplete="new-password" minLength={8} required /></label>
+          {error && <div className="form-error" role="alert">{error}</div>}
+          <button className="primary-button full" disabled={submitting}>{submitting ? 'Activating account...' : 'Activate account'} <ChevronRight size={17} /></button>
+        </>}
+      </>}
+    </form>
+  </div>
+}
+
 function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
   const [workspace, setWorkspace] = useState<Workspace>('management')
   const [email, setEmail] = useState('admin@acme.example')
-  const [password, setPassword] = useState('password123')
+  const [password, setPassword] = useState('')
   const [organizationId, setOrganizationId] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
@@ -173,6 +273,14 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
 
   async function submit(event: React.FormEvent) {
     event.preventDefault()
+    const normalizedOrganizationId = organizationId.trim()
+    const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+    if (normalizedOrganizationId && !uuidPattern.test(normalizedOrganizationId)) {
+      setError('Organization ID must be a UUID. Leave it blank unless you need to select a specific organization; do not enter the workspace name.')
+      return
+    }
+
     setLoading(true)
     setError('')
     try {
@@ -181,7 +289,7 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
         body: JSON.stringify({
           email,
           password,
-          organization_id: organizationId.trim() || undefined,
+          ...(normalizedOrganizationId ? { organization_id: normalizedOrganizationId } : {}),
           workspace,
         }),
       })
@@ -214,7 +322,7 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
       <p className="login-help">{workspace === 'tenant' ? 'Use the tenant account linked to your lease. Enter your organization ID if your email is used by more than one organization.' : 'Use your organization account to open the portfolio.'}</p>
       <label>Email address<input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" required /></label>
       <label>Password<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" required /></label>
-      <label>Organization ID <span className="optional-label">(optional if your email is unique)</span><input value={organizationId} onChange={(event) => setOrganizationId(event.target.value)} autoComplete="off" /></label>
+      <label>Organization ID <span className="optional-label">(optional UUID; leave blank for normal sign-in)</span><input value={organizationId} onChange={(event) => setOrganizationId(event.target.value)} autoComplete="off" placeholder="Only enter an organization UUID" /></label>
       {error && <div className="form-error" role="alert">{error}</div>}
       <button className="primary-button full" disabled={loading}>{loading ? 'Signing in...' : workspace === 'tenant' ? 'Open tenant workspace' : 'Enter workspace'} <ChevronRight size={17} /></button>
       {workspace === 'management' && <p className="demo-hint">Demo access is prefilled for local development.</p>}
@@ -222,11 +330,11 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
   </div>
 }
 
-function PropertyDetailWorkspace({ property, initialTab, portfolio, loading, error, onInspection, onSchedule, onPhotoUploaded, onClose }: { property: Property; initialTab: string; portfolio: Portfolio | null; loading: boolean; error: string; onInspection: (inspectionId: string) => void; onSchedule: () => void; onPhotoUploaded: (url: string) => void; onClose: () => void }) {
+function PropertyDetailWorkspace({ property, initialTab, portfolio, loading, error, onInspection, onSchedule, onRefresh, onPhotoUploaded, onClose }: { property: Property; initialTab: string; portfolio: Portfolio | null; loading: boolean; error: string; onInspection: (inspectionId: string) => void; onSchedule: () => void; onRefresh: () => Promise<void>; onPhotoUploaded: (url: string) => void; onClose: () => void }) {
   const [tab, setTab] = useState(initialTab)
   useEffect(() => setTab(initialTab), [initialTab, property.id])
   const tabs = [['overview', 'Overview'], ['structure', 'Structure'], ['inventory', 'Inventory'], ['ownership', 'Ownership'], ['access', 'Access'], ['inspections', 'Inspections'], ['leases', 'Leases'], ['maintenance', 'Maintenance']]
-  return <div className="drawer-backdrop" onClick={onClose}><aside className="detail-workspace" onClick={(event) => event.stopPropagation()}><div className="detail-header"><div><p className="eyebrow">Property workspace</p><h2>{property.name}</h2><p>{property.address.city || 'Location pending'}{property.address.province ? `, ${property.address.province}` : ''}</p></div><button className="icon-button" onClick={onClose}><X size={18} /></button></div><div className="detail-tabs">{tabs.map(([value, label]) => <button className={tab === value ? 'active' : ''} key={value} onClick={() => setTab(value)}>{label}</button>)}</div>{loading ? <div className="detail-loading"><div className="spinner" /> Loading property workspace</div> : error ? <div className="detail-error"><X size={17} /><p>{error}</p></div> : portfolio && <div className="detail-content">{tab === 'overview' && <OverviewPanel property={property} portfolio={portfolio} onPhotoUploaded={onPhotoUploaded} />}{tab === 'structure' && <StructurePanel portfolio={portfolio} />}{tab === 'inventory' && <InventoryPanel portfolio={portfolio} />}{tab === 'ownership' && <OwnershipPanel property={property} portfolio={portfolio} />}{tab === 'access' && <AccessPanel portfolio={portfolio} />}{tab === 'inspections' && <InspectionsPanel portfolio={portfolio} onInspection={onInspection} onSchedule={onSchedule} />}{tab === 'leases' && <LeasesPanel propertyId={property.id} portfolio={portfolio} />  }{tab === 'maintenance' && <MaintenanceWorkspace propertyId={property.id} portfolio={portfolio} />}</div>}</aside></div>
+  return <div className="drawer-backdrop" onClick={onClose}><aside className="detail-workspace" onClick={(event) => event.stopPropagation()}><div className="detail-header"><div><p className="eyebrow">Property workspace</p><h2>{property.name}</h2><p>{property.address.city || 'Location pending'}{property.address.province ? `, ${property.address.province}` : ''}</p></div><button className="icon-button" onClick={onClose}><X size={18} /></button></div><div className="detail-tabs">{tabs.map(([value, label]) => <button className={tab === value ? 'active' : ''} key={value} onClick={() => setTab(value)}>{label}</button>)}</div>{loading ? <div className="detail-loading"><div className="spinner" /> Loading property workspace</div> : error ? <div className="detail-error"><X size={17} /><p>{error}</p></div> : portfolio && <div className="detail-content">{tab === 'overview' && <OverviewPanel property={property} portfolio={portfolio} onPhotoUploaded={onPhotoUploaded} />}{tab === 'structure' && <StructurePanel propertyId={property.id} portfolio={portfolio} onRefresh={onRefresh} />}{tab === 'inventory' && <InventoryPanel portfolio={portfolio} />}{tab === 'ownership' && <OwnershipPanel property={property} portfolio={portfolio} />}{tab === 'access' && <AccessPanel portfolio={portfolio} />}{tab === 'inspections' && <InspectionsPanel portfolio={portfolio} onInspection={onInspection} onSchedule={onSchedule} />}{tab === 'leases' && <LeasesPanel propertyId={property.id} portfolio={portfolio} />  }{tab === 'maintenance' && <MaintenanceWorkspace propertyId={property.id} portfolio={portfolio} />}</div>}</aside></div>
 }
 
 function OverviewPanel({ property, portfolio, onPhotoUploaded }: { property: Property; portfolio: Portfolio; onPhotoUploaded: (url: string) => void }) {
@@ -244,14 +352,10 @@ function OverviewPanel({ property, portfolio, onPhotoUploaded }: { property: Pro
     try {
       const form = new FormData()
       form.append('file', file)
-      const token = localStorage.getItem('property_platform_token')
-      const res = await fetch(apiUrl(`/properties/${property.id}/photos`), {
+      const data = await api<{ cover_photo_url?: string }> (`/properties/${property.id}/photos`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: form,
       })
-      if (!res.ok) throw new Error(await responseError(res))
-      const data = await res.json()
       if (!data.cover_photo_url) throw new Error('The upload did not return a cover photo URL.')
       onPhotoUploaded(data.cover_photo_url)
     } catch (err) {
@@ -281,7 +385,311 @@ function OverviewPanel({ property, portfolio, onPhotoUploaded }: { property: Pro
     <div className="detail-callout"><ShieldCheck size={17} /><div><strong>Protected portfolio</strong><p>Every record shown here is scoped to your active property assignment.</p></div></div>
   </>
 }
-function StructurePanel({ portfolio }: { portfolio: Portfolio }) { return <DataPanel title="Buildings & units" count={portfolio.units.length}>{portfolio.buildings.length ? portfolio.buildings.map((building) => <div className="data-group" key={building.id}><div className="data-row"><div><strong>{building.name}</strong><span>{building.building_type || 'Building'} · {building.units_count || portfolio.units.filter((unit) => unit.building_id === building.id).length} units</span></div><Building2 size={16} /></div>{portfolio.units.filter((unit) => unit.building_id === building.id).map((unit) => <div className="nested-row" key={unit.id}><span>{unit.unit_number || unit.name || 'Unit'}</span><small>{unit.bedrooms} bed · {unit.bathrooms} bath · {unit.status || 'active'}</small></div>)}</div>) : <EmptyPanel label="No buildings recorded yet" />}</DataPanel> }
+function StructurePanel({ propertyId, portfolio, onRefresh }: { propertyId: string; portfolio: Portfolio; onRefresh: () => Promise<void> }) {
+  const initialBuildingId = portfolio.buildings[0]?.id ?? ''
+  const [buildingId, setBuildingId] = useState(initialBuildingId)
+  const [unitId, setUnitId] = useState(portfolio.units.find((unit) => unit.building_id === initialBuildingId)?.id ?? '')
+  const [buildingName, setBuildingName] = useState('')
+  const [buildingType, setBuildingType] = useState('')
+  const [unitNumber, setUnitNumber] = useState('')
+  const [unitName, setUnitName] = useState('')
+  const [unitType, setUnitType] = useState(portfolio.property.property_type === 'commercial' ? 'commercial' : 'residential')
+  const [bedrooms, setBedrooms] = useState('0')
+  const [bathrooms, setBathrooms] = useState('0')
+  const [roomName, setRoomName] = useState('')
+  const [roomType, setRoomType] = useState('bedroom')
+  const [floorNumber, setFloorNumber] = useState('')
+  const [floorArea, setFloorArea] = useState('')
+  const [editingRoom, setEditingRoom] = useState<{
+    id: string
+    room_name: string
+    room_type: string
+    floor_number: string
+    floor_area: string
+  } | null>(null)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const availableUnits = portfolio.units.filter((unit) => unit.building_id === buildingId)
+  const roomsInSelectedUnit = portfolio.rooms.filter((room) => room.unit_id === unitId)
+
+  async function submitBuilding(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      const building = await api<{ id: string }>(`/properties/${propertyId}/buildings`, {
+        method: 'POST',
+        body: JSON.stringify({ building: { name: buildingName.trim(), building_type: buildingType || undefined } }),
+      })
+      setBuildingName('')
+      setBuildingType('')
+      setBuildingId(building.id)
+      setUnitId('')
+      await onRefresh()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function submitUnit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      const unit = await api<{ id: string }>(`/properties/${propertyId}/units`, {
+        method: 'POST',
+        body: JSON.stringify({
+          unit: {
+            building_id: buildingId,
+            unit_number: unitNumber.trim(),
+            name: unitName.trim() || undefined,
+            unit_type: unitType,
+            bedrooms: Number(bedrooms),
+            bathrooms: Number(bathrooms),
+          },
+        }),
+      })
+      setUnitNumber('')
+      setUnitName('')
+      setUnitId(unit.id)
+      await onRefresh()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function submitRoom(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    try {
+      const createdRoom = await api<{ unit_id: string }>(`/properties/${propertyId}/rooms`, {
+        method: 'POST',
+        body: JSON.stringify({
+          room: {
+            building_id: buildingId,
+            unit_id: unitId || undefined,
+            room_name: roomName.trim(),
+            room_type: roomType,
+            floor_number: floorNumber === '' ? null : Number(floorNumber),
+            floor_area: floorArea === '' ? null : Number(floorArea),
+          },
+        }),
+      })
+      setUnitId(createdRoom.unit_id)
+      setRoomName('')
+      setFloorNumber('')
+      setFloorArea('')
+      await onRefresh()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function saveRoom(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!editingRoom) return
+
+    setSaving(true)
+    setError('')
+    try {
+      await api(`/properties/${propertyId}/rooms/${editingRoom.id}`, {
+        method: 'PATCH',
+        body: JSON.stringify({
+          room: {
+            room_name: editingRoom.room_name.trim(),
+            room_type: editingRoom.room_type,
+            floor_number: editingRoom.floor_number === '' ? null : Number(editingRoom.floor_number),
+            floor_area: editingRoom.floor_area === '' ? null : Number(editingRoom.floor_area),
+          },
+        }),
+      })
+      setEditingRoom(null)
+      await onRefresh()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  return <>
+    <DataPanel title="Buildings & units" count={portfolio.units.length}>
+      {portfolio.buildings.length ? portfolio.buildings.map((building) => <div className="data-group" key={building.id}>
+        <div className="data-row">
+          <div><strong>{building.name}</strong><span>{building.building_type || 'Building'} · {building.units_count || portfolio.units.filter((unit) => unit.building_id === building.id).length} units</span></div>
+          <Building2 size={16} />
+        </div>
+        {portfolio.units.filter((unit) => unit.building_id === building.id).map((unit) => <Fragment key={unit.id}>
+          <div className="nested-row">
+            <span>{unit.unit_number || unit.name || 'Unit'}</span>
+            <small>{unit.bedrooms} bed · {unit.bathrooms} bath · {unit.status || 'active'}</small>
+          </div>
+        </Fragment>)}
+      </div>) : <EmptyPanel label="No buildings recorded yet" />}
+    </DataPanel>
+
+    {error && <div className="form-error" role="alert">{error}</div>}
+
+    <section className="data-panel" style={{ marginTop: 16 }}>
+      <div className="panel-heading"><h3>Add a building</h3></div>
+      <form onSubmit={submitBuilding}>
+        <div className="form-grid">
+          <label>Building name
+            <input value={buildingName} onChange={(event) => setBuildingName(event.target.value)} required placeholder="e.g. Main House" />
+          </label>
+          <label>Building type
+            <input value={buildingType} onChange={(event) => setBuildingType(event.target.value)} placeholder="Optional" />
+          </label>
+        </div>
+        <div className="modal-actions">
+          <button className="primary-button" disabled={saving}>{saving ? 'Saving building...' : 'Add building'} <Plus size={16} /></button>
+        </div>
+      </form>
+    </section>
+
+    <section className="data-panel" style={{ marginTop: 16 }}>
+      <div className="panel-heading"><h3>Add a unit</h3></div>
+      <form onSubmit={submitUnit}>
+        <div className="form-grid">
+          <label>Building
+            <select required value={buildingId} onChange={(event) => {
+              const nextBuildingId = event.target.value
+              setBuildingId(nextBuildingId)
+              setUnitId(portfolio.units.find((unit) => unit.building_id === nextBuildingId)?.id ?? '')
+            }} disabled={!portfolio.buildings.length}>
+              {portfolio.buildings.map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}
+            </select>
+          </label>
+          <label>Unit number
+            <input value={unitNumber} onChange={(event) => setUnitNumber(event.target.value)} required placeholder="e.g. 1" />
+          </label>
+          <label>Unit name
+            <input value={unitName} onChange={(event) => setUnitName(event.target.value)} placeholder="Optional" />
+          </label>
+          <label>Unit type
+            <select value={unitType} onChange={(event) => setUnitType(event.target.value)}>
+              <option value="residential">Residential</option>
+              <option value="commercial">Commercial</option>
+              <option value="office">Office</option>
+              <option value="retail">Retail</option>
+              <option value="industrial">Industrial</option>
+              <option value="mixed_use">Mixed use</option>
+              <option value="other">Other</option>
+            </select>
+          </label>
+          <label>Bedrooms
+            <input type="number" min="0" step="1" value={bedrooms} onChange={(event) => setBedrooms(event.target.value)} />
+          </label>
+          <label>Bathrooms
+            <input type="number" min="0" step="1" value={bathrooms} onChange={(event) => setBathrooms(event.target.value)} />
+          </label>
+        </div>
+        <div className="modal-actions">
+          <button className="primary-button" disabled={saving || !portfolio.buildings.length}>{saving ? 'Saving unit...' : 'Add unit'} <Plus size={16} /></button>
+        </div>
+      </form>
+    </section>
+
+    <section className="data-panel" style={{ marginTop: 16 }}>
+      <div className="panel-heading"><h3>Add a room</h3><span>{roomsInSelectedUnit.length} rooms in selected unit</span></div>
+      <form onSubmit={submitRoom}>
+        <div className="form-grid">
+          <label>Building
+            <select required value={buildingId} onChange={(event) => {
+              const nextBuildingId = event.target.value
+              setBuildingId(nextBuildingId)
+              setUnitId(portfolio.units.find((unit) => unit.building_id === nextBuildingId)?.id ?? '')
+            }} disabled={!portfolio.buildings.length}>
+              {portfolio.buildings.map((building) => <option key={building.id} value={building.id}>{building.name}</option>)}
+            </select>
+          </label>
+          <label>Unit
+            <select value={unitId} onChange={(event) => setUnitId(event.target.value)} disabled={!availableUnits.length}>
+              {availableUnits.map((unit) => <option key={unit.id} value={unit.id}>{unit.unit_number || unit.name || 'Unit'}</option>)}
+            </select>
+          </label>
+          <label>Room name
+            <input value={roomName} onChange={(event) => setRoomName(event.target.value)} placeholder="e.g. Main bedroom" required />
+          </label>
+          <label>Room type
+            <select value={roomType} onChange={(event) => setRoomType(event.target.value)}>
+              <option value="bedroom">Bedroom</option>
+              <option value="living_room">Living room</option>
+              <option value="kitchen">Kitchen</option>
+              <option value="bathroom">Bathroom</option>
+              <option value="patio">Patio</option>
+            </select>
+          </label>
+          <label>Floor number
+            <input type="number" min="0" step="1" value={floorNumber} onChange={(event) => setFloorNumber(event.target.value)} placeholder="Optional" />
+          </label>
+          <label>Floor area (m²)
+            <input type="number" min="0" step="0.01" value={floorArea} onChange={(event) => setFloorArea(event.target.value)} placeholder="Optional" />
+          </label>
+        </div>
+        <div className="modal-actions">
+          <button className="primary-button" disabled={saving || !portfolio.buildings.length}>
+            {saving ? 'Saving room...' : 'Add room'} <Plus size={16} />
+          </button>
+        </div>
+      </form>
+      {!portfolio.buildings.length
+        ? <p className="structure-help">Add a building first.</p>
+        : !availableUnits.length
+          ? <p className="structure-help">No unit exists in this building yet. The first room you add will automatically create a default unit.</p>
+          : null}
+      {roomsInSelectedUnit.map((room) => <Fragment key={room.id}>
+        <div className="nested-row room-edit-row">
+          <span>↳ {room.room_name}</span>
+          <small>{room.room_type.replace(/_/g, ' ')}</small>
+          <button type="button" className="text-button" onClick={() => {
+            setError('')
+            setEditingRoom({
+              id: room.id,
+              room_name: room.room_name,
+              room_type: room.room_type,
+              floor_number: room.floor_number == null ? '' : String(room.floor_number),
+              floor_area: room.floor_area == null ? '' : String(room.floor_area),
+            })
+          }}>Edit</button>
+        </div>
+        {editingRoom?.id === room.id && <form className="room-edit-form" onSubmit={saveRoom}>
+          <div className="form-grid">
+            <label>Room name
+              <input value={editingRoom.room_name} onChange={(event) => setEditingRoom({ ...editingRoom, room_name: event.target.value })} required />
+            </label>
+            <label>Room type
+              <select value={editingRoom.room_type} onChange={(event) => setEditingRoom({ ...editingRoom, room_type: event.target.value })}>
+                <option value="bedroom">Bedroom</option>
+                <option value="living_room">Living room</option>
+                <option value="kitchen">Kitchen</option>
+                <option value="bathroom">Bathroom</option>
+                <option value="patio">Patio</option>
+              </select>
+            </label>
+            <label>Floor number
+              <input type="number" min="0" step="1" value={editingRoom.floor_number} onChange={(event) => setEditingRoom({ ...editingRoom, floor_number: event.target.value })} />
+            </label>
+            <label>Floor area (m²)
+              <input type="number" min="0" step="0.01" value={editingRoom.floor_area} onChange={(event) => setEditingRoom({ ...editingRoom, floor_area: event.target.value })} />
+            </label>
+          </div>
+          <div className="modal-actions">
+            <button type="button" className="secondary-button" onClick={() => { setEditingRoom(null); setError('') }}>Cancel</button>
+            <button className="primary-button" disabled={saving}>{saving ? 'Saving room...' : 'Save room'}</button>
+          </div>
+        </form>}
+      </Fragment>)}
+    </section>
+  </>
+}
 function InventoryPanel({ portfolio }: { portfolio: Portfolio }) { return <DataPanel title="Inventory" count={portfolio.items.length}>{portfolio.items.length ? portfolio.items.map((item) => <div className="data-row" key={item.id}><div><strong>{item.name}</strong><span>{item.description || 'No description'}</span></div><small>{item.serial_number || 'Unserialized'}</small></div>) : <EmptyPanel label="No inventory recorded yet" />}</DataPanel> }
 const ownershipTransferTypes = [
   ['sale_purchase', 'Sale / purchase'],
@@ -911,13 +1319,10 @@ function OwnershipDocuments({ propertyId, record, onUploaded }: {
       body.append('file', file)
       body.append('title', title || file.name)
       body.append('document_type', documentType)
-      const token = localStorage.getItem('property_platform_token')
-      const response = await fetch(apiUrl(`/properties/${propertyId}/ownership/${record.id}/documents`), {
+      await api(`/properties/${propertyId}/ownership/${record.id}/documents`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body,
       })
-      if (!response.ok) throw new Error(await responseError(response))
       setFile(null)
       setTitle('')
       setFileInputKey((key) => key + 1)
@@ -971,8 +1376,74 @@ function LeasesPanel({ propertyId, portfolio }: { propertyId: string; portfolio:
   const [leases, setLeases] = useState(portfolio.leases ?? [])
   const [showForm, setShowForm] = useState(false)
   const [error, setError] = useState('')
+  const [inviteLease, setInviteLease] = useState<string | null>(null)
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteMessage, setInviteMessage] = useState('')
+  const [inviting, setInviting] = useState(false)
+  const [invitations, setInvitations] = useState<Array<{
+    id: string
+    lease_id: string
+    email: string
+    status: 'pending' | 'accepted' | 'revoked' | 'expired'
+    expires_at: string
+  }>>([])
+  const [invitationAction, setInvitationAction] = useState<string | null>(null)
+
+  async function loadInvitations() {
+    const result = await api<{ invitations: typeof invitations }>(`/tenant_invitations?property_id=${encodeURIComponent(propertyId)}`)
+    setInvitations(result.invitations)
+  }
 
   useEffect(() => setLeases(portfolio.leases ?? []), [portfolio.leases])
+  useEffect(() => {
+    let active = true
+    api<{ invitations: typeof invitations }>(`/tenant_invitations?property_id=${encodeURIComponent(propertyId)}`)
+      .then((result) => { if (active) setInvitations(result.invitations) })
+      .catch((err) => { if (active) setError((err as Error).message) })
+    return () => { active = false }
+  }, [propertyId])
+
+  async function sendInvitation(event: React.FormEvent) {
+    event.preventDefault()
+    if (!inviteLease) return
+    setInviting(true)
+    setError('')
+    setInviteMessage('')
+    try {
+      await api('/tenant_invitations', {
+        method: 'POST',
+        body: JSON.stringify({ tenant_invitation: { lease_id: inviteLease, email: inviteEmail } }),
+      })
+      setInviteMessage('Invitation created. In development, inspect tmp/mails; in production, the tenant receives the activation email.')
+      await loadInvitations()
+      setInviteLease(null)
+      setInviteEmail('')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setInviting(false)
+    }
+  }
+
+  async function manageInvitation(id: string, action: 'resend' | 'revoke') {
+    if (action === 'revoke' && !window.confirm('Revoke this tenant invitation? Its current activation link will stop working.')) return
+    setInvitationAction(id)
+    setError('')
+    setInviteMessage('')
+    try {
+      await api(`/tenant_invitations/${id}/${action}`, { method: 'POST' })
+     setInviteMessage(
+        action === 'resend'
+          ? "A new activation link has been generated. Check the development mail output or the tenant's inbox."
+          : 'Invitation revoked. Its activation link can no longer be used.'
+      )
+      await loadInvitations()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setInvitationAction(null)
+    }
+  }
 
   const unitHistories = portfolio.units.map((unit) => ({
     unit,
@@ -992,7 +1463,8 @@ function LeasesPanel({ propertyId, portfolio }: { propertyId: string; portfolio:
       const visibleLeases = unitLeases.slice(0, 5)
       return <section className="lease-unit-history" key={unit.id}>
         <h4>{label}</h4>
-        {visibleLeases.map((lease) => <div className="lease-row" key={lease.id}>
+        {visibleLeases.map((lease) => <Fragment key={lease.id}>
+        <div className="lease-row">
           <div className="lease-row-main">
             <strong>{lease.tenant_name || 'Tenant not recorded'}</strong>
             <span>{lease.lease_type.replace(/_/g, ' ')} · {lease.start_date} to {lease.end_date || 'End date not recorded'}</span>
@@ -1003,11 +1475,31 @@ function LeasesPanel({ propertyId, portfolio }: { propertyId: string; portfolio:
             {lease.pdf_url
               ? <a href={lease.pdf_url} target="_blank" rel="noreferrer">{lease.pdf_filename || 'View lease PDF'}</a>
               : <span>PDF not attached</span>}
+            {lease.status === 'active' && <button className="secondary-button" type="button" onClick={() => { setError(''); setInviteMessage(''); setInviteEmail(''); setInviteLease(lease.id) }}>Invite tenant</button>}
           </div>
+        </div>
+        {invitations.filter((invitation) => invitation.lease_id === lease.id).map((invitation) => <div className="invitation-row" key={invitation.id}>
+          <div><strong>{invitation.email}</strong><span>Tenant invitation · expires {new Date(invitation.expires_at).toLocaleDateString()}</span></div>
+          <small className={`status-${invitation.status}`}>{invitation.status.replace('_', ' ')}</small>
+          {invitation.status === 'pending' && <div className="invitation-actions">
+            <button className="secondary-button" type="button" disabled={invitationAction === invitation.id} onClick={() => manageInvitation(invitation.id, 'resend')}>{invitationAction === invitation.id ? 'Working...' : 'Resend'}</button>
+            <button className="secondary-button danger-button" type="button" disabled={invitationAction === invitation.id} onClick={() => manageInvitation(invitation.id, 'revoke')}>Revoke</button>
+          </div>}
         </div>)}
+        </Fragment>)}
         {unitLeases.length > 5 && <p className="lease-history-note">Showing the latest 5 of {unitLeases.length} leases. Older lease records remain stored.</p>}
       </section>
     }) : <EmptyPanel label={portfolio.units.length ? 'No leases recorded yet' : 'Add a unit before recording a lease'} />}
+    {inviteMessage && <div className="success-banner" role="status">{inviteMessage}</div>}
+    {inviteLease && <div className="modal-backdrop" onClick={() => setInviteLease(null)}>
+      <form className="modal" onClick={(event) => event.stopPropagation()} onSubmit={sendInvitation}>
+        <div className="modal-header"><div><p className="eyebrow">Tenant access</p><h2>Invite tenant</h2></div><button type="button" className="icon-button" onClick={() => setInviteLease(null)}><X size={18} /></button></div>
+        <p className="login-help">Send a secure account activation link to the tenant on this lease.</p>
+        <label>Tenant email address<input type="email" value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} autoComplete="email" required /></label>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <div className="modal-actions"><button type="button" className="secondary-button" onClick={() => setInviteLease(null)}>Cancel</button><button className="primary-button" disabled={inviting}>{inviting ? 'Sending...' : 'Send invitation'}</button></div>
+      </form>
+    </div>}
     {showForm && <LeaseForm
       propertyId={propertyId}
       units={portfolio.units}
@@ -1083,14 +1575,10 @@ function LeaseForm({ propertyId, units, onClose, onSaved }: {
       if (termsSummary) body.append('lease[terms_summary]', termsSummary)
       body.append('lease_pdf', file)
 
-      const token = localStorage.getItem('property_platform_token')
-      const response = await fetch(apiUrl(`/properties/${propertyId}/leases`), {
+      onSaved(await api<LeaseRecord>(`/properties/${propertyId}/leases`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body,
-      })
-      if (!response.ok) throw new Error(await responseError(response))
-      onSaved(await response.json() as LeaseRecord)
+      }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Lease could not be saved.')
     } finally {
@@ -1224,25 +1712,29 @@ function InspectionReview({ propertyId, inspection, onStart, onClose }: { proper
       <div className="inspection-body">
         {photosLoading && <p className="inspection-photo-status">Loading inspection images...</p>}
         {photoError && <p className="inspection-photo-error" role="alert">Inspection images could not be loaded: {photoError}</p>}
-        {inspection.inspection.status !== 'locked' && <button className="primary-button full" onClick={onStart}>Start room inspection</button>}
-        {inspection.rooms.length ? inspection.rooms.map((room) => <section className="review-room" key={room.id}>
-          <div className="review-room-heading">
-            <div><p className="eyebrow">{room.room_type}</p><h3>{room.room_name}</h3></div>
-            <span>{room.items.length} items</span>
-          </div>
-          {room.items.length ? room.items.map((item) => <button type="button" className="review-item" key={item.id} onClick={() => setSelectedItem(item)}>
-            <div className="review-item-copy">
-              <strong>{item.item_name}</strong>
-              <span>{item.item_type_name} · Condition: {item.condition}</span>
-              <p className="review-item-description">{item.notes?.trim() || 'No condition description added.'}</p>
-              {item.damage_description && <p className="review-item-damage">Damage: {item.damage_description}</p>}
-              {photosByItem.get(item.id)?.some((photo) => photo.url) && <span className="review-thumbnails">
-                {photosByItem.get(item.id)?.filter((photo) => photo.url).map((photo) => <img key={photo.id} src={photo.url ?? undefined} alt={`${item.item_name} inspection thumbnail`} loading="lazy" />)}
-              </span>}
+        {inspection.rooms.length ? <>
+          {inspection.inspection.status !== 'locked' && <button className="primary-button full" onClick={onStart}>Start room inspection</button>}
+          {inspection.rooms.map((room) => <section className="review-room" key={room.id}>
+            <div className="review-room-heading">
+              <div><p className="eyebrow">{room.room_type}</p><h3>{room.room_name}</h3></div>
+              <span>{room.items.length} items</span>
             </div>
-            <b className={`score score-${item.condition_score}`}>{item.condition_score}/5</b>
-          </button>) : <EmptyPanel label="No snapshot items" />}
-        </section>) : <EmptyPanel label="No inspection rooms recorded" />}
+            {room.items.length ? room.items.map((item) => <button type="button" className="review-item" key={item.id} onClick={() => setSelectedItem(item)}>
+              <div className="review-item-copy">
+                <strong>{item.item_name}</strong>
+                <span>{item.item_type_name} · Condition: {item.condition}</span>
+                <p className="review-item-description">{item.notes?.trim() || 'No condition description added.'}</p>
+                {item.damage_description && <p className="review-item-damage">Damage: {item.damage_description}</p>}
+                {photosByItem.get(item.id)?.some((photo) => photo.url) && <span className="review-thumbnails">
+                  {photosByItem.get(item.id)?.filter((photo) => photo.url).map((photo) => <img key={photo.id} src={photo.url ?? undefined} alt={`${item.item_name} inspection thumbnail`} loading="lazy" />)}
+                </span>}
+              </div>
+              <b className={`score score-${item.condition_score}`}>{item.condition_score}/5</b>
+            </button>) : <EmptyPanel label="No snapshot items" />}
+          </section>)}
+        </> : <p className="inspection-empty-state" role="status">
+          This inspection has no room snapshots yet. Close it and add at least one room in the property&apos;s Structure tab, then reopen the inspection to add photos.
+        </p>}
       </div>
       {selectedItem && <div className="inspection-item-backdrop" onClick={() => setSelectedItem(null)}>
         <section className="inspection-item-report" role="dialog" aria-modal="true" aria-labelledby="inspection-item-title" onClick={(event) => event.stopPropagation()}>
@@ -1312,16 +1804,13 @@ function InspectionForm({ propertyId, inspection, onClose, onSaved }: { property
       form.append('file', file)
       form.append('inspection_room_id', inspectionRoomId)
       form.append('inspection_item_id', itemId)
-      const token = localStorage.getItem('property_platform_token')
-      const res = await fetch(apiUrl(`/properties/${propertyId}/inspections/${inspection.inspection.id}/photos`), {
+      const photo = await api<{ url?: string }>(`/properties/${propertyId}/inspections/${inspection.inspection.id}/photos`, {
         method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
         body: form,
       })
-      if (!res.ok) throw new Error(await responseError(res))
-      const photo = await res.json()
-      if (!photo.url) throw new Error('The upload did not return a photo URL.')
-      setPhotoUrls((prev) => ({ ...prev, [itemId]: photo.url }))
+      if (typeof photo.url !== 'string' || !photo.url) throw new Error('The upload did not return a photo URL.')
+      const photoUrl = photo.url
+      setPhotoUrls((prev) => ({ ...prev, [itemId]: photoUrl }))
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Photo upload failed.')
     } finally { setUploading(null) }
@@ -1427,15 +1916,12 @@ function CreateProperty({ onClose, onCreated }: { onClose: () => void; onCreated
       if (photoFile) {
         const form = new FormData()
         form.append('file', photoFile)
-        const token = localStorage.getItem('property_platform_token')
-        const res = await fetch(apiUrl(`/properties/${property.id}/photos`), {
-          method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form,
+        const data = await api<{ cover_photo_url?: string }>(`/properties/${property.id}/photos`, {
+          method: 'POST',
+          body: form,
         })
-        if (res.ok) {
-          const data = await res.json()
-          onCreated({ ...property, cover_photo_url: data.cover_photo_url })
-          return
-        }
+        onCreated({ ...property, cover_photo_url: data.cover_photo_url })
+        return
       }
       onCreated(property)
     } catch (err) { setError((err as Error).message) } finally { setLoading(false) }

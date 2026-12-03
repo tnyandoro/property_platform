@@ -121,6 +121,23 @@ class InspectionDetailTest < ActionDispatch::IntegrationTest
     assert_equal "completed", @inspection.reload.status
   end
 
+  test "does not complete an inspection when the property has no rooms" do
+    @room.destroy!
+    @inspection.update!(status: "draft")
+
+    post api_v1_login_path, params: { email: @user.email, password: "password123" }, as: :json
+    token = JSON.parse(response.body).fetch("token")
+    patch api_v1_inspection_detail_path(@property, @inspection),
+          params: { status: "completed", rooms: [] },
+          headers: { "Authorization" => "Bearer #{token}" },
+          as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "Add at least one room to the property before completing this inspection.",
+                 JSON.parse(response.body).fetch("error")
+    assert_equal "draft", @inspection.reload.status
+  end
+
   test "provisions a complete checklist when an inspection has no snapshots" do
     post api_v1_login_path, params: { email: @user.email, password: "password123" }, as: :json
     token = JSON.parse(response.body).fetch("token")
