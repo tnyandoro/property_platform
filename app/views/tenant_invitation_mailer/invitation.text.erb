@@ -1,6 +1,6 @@
 Hello,
 
-<%= @invitation.invited_by.first_name %> has invited you to access your tenancy information on Estate360.
+<%= @invitation.invited_by.first_name %> has invited you to access your tenancy information on PropaKeep.
 
 Property: <%= @invitation.property.name %>
 Organisation: <%= @invitation.organization.name %>
@@ -13,4 +13,4 @@ To activate your tenant account and create your password, open this secure link:
 
 This invitation expires on <%= @invitation.expires_at.to_fs(:long) %>. If you were not expecting this invitation, you can ignore this email.
 
-Estate360
+PropaKeep
