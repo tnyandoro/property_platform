@@ -85,6 +85,8 @@ Rails.application.routes.draw do
         post "maintenance_requests/:maintenance_request_id/payments/:payment_id/mark_paid", to: "maintenance_requests#mark_payment_paid"
         get "maintenance_requests/:maintenance_request_id/documents", to: "maintenance_request_documents#index"
         post "maintenance_requests/:maintenance_request_id/documents", to: "maintenance_request_documents#create"
+        post "maintenance_requests/:maintenance_request_id/documents/:document_id/publish", to: "maintenance_request_documents#publish"
+        post "maintenance_requests/:maintenance_request_id/documents/:document_id/unpublish", to: "maintenance_request_documents#unpublish"
         get "maintenance_schedules", to: "maintenance_schedules#index"
         post "maintenance_schedules", to: "maintenance_schedules#create"
         patch "maintenance_schedules/:maintenance_schedule_id", to: "maintenance_schedules#update"
