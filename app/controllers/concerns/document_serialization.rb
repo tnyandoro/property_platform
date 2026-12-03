@@ -13,6 +13,9 @@ module DocumentSerialization
       file_size_bytes: document.file_size_bytes,
       url: blob&.url(expires_in: 1.hour),
       uploaded_by_id: document.uploaded_by_id,
+      visibility: document.visibility,
+      published_by_id: document.published_by_id,
+      published_at: document.published_at,
       created_at: document.created_at
     }
   end
