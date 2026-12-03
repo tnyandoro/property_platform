@@ -24,15 +24,18 @@ module Api
 
         def document_authorized?(document)
           lease_ids = eligible_leases.select(:id)
-          return true if document.lease_id && lease_ids.where(id: document.lease_id).exists?
-          return true if document.property_id && eligible_leases.where(property_id: document.property_id).exists?
-          return true if document.maintenance_request_id &&
-            MaintenanceRequest.where(
+
+          if document.maintenance_request_id
+            return MaintenanceRequest.where(
               id: document.maintenance_request_id,
               organization_id: current_organization.id,
               lease_id: lease_ids,
               reported_by_id: current_user.id
             ).exists?
+          end
+
+          return lease_ids.where(id: document.lease_id).exists? if document.lease_id
+          return eligible_leases.where(property_id: document.property_id).exists? if document.property_id
 
           false
         end
