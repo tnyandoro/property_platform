@@ -677,6 +677,8 @@ class MaintenanceRequestsTest < ActionDispatch::IntegrationTest
   end
 
   test "cannot publish a document attached to a different work order" do
+    assignment = @property.property_assignments.find_by!(user: @manager)
+    assignment.update!(capabilities: [ "publish_tenant_information" ])
     request = create_request
     other_request = create_request
     document = other_request.documents.create!(
