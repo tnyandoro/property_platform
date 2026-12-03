@@ -11,8 +11,13 @@ module Api
           authorized = document_authorized?(document)
           return render_not_found unless authorized
 
-          blob = ActiveStorage::Blob.find_by!(key: document.storage_key)
-          redirect_to rails_blob_url(blob, disposition: "inline"), allow_other_host: true
+          blob = ActiveStorage::Blob.find_by(key: document.storage_key)
+          return render_not_found unless blob
+
+          send_data blob.download,
+            filename: blob.filename.to_s,
+            type: blob.content_type,
+            disposition: "inline"
         end
 
         private
