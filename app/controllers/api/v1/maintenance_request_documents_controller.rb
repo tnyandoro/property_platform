@@ -82,7 +82,7 @@ module Api
       private
 
       def authorize_request_manager
-        return true if MaintenanceRequestPolicy.new(current_user, @request).manage?
+        return true if current_user.authorized_for_property?(@request.property, "publish_tenant_information")
 
         render json: { error: "Only an active property manager can publish maintenance evidence." }, status: :forbidden
         false
