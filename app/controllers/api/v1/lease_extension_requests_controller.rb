@@ -64,7 +64,6 @@ module Api
             response_notes: params[:response_notes],
             lease_renewal_proposal: proposal
           )
-          notify_tenant(@extension_request, "A lease renewal proposal has been prepared in response to your extension request.")
           TenantNotification.create!(
             organization: current_organization,
             tenant_profile: @extension_request.tenant_profile,
