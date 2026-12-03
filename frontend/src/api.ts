@@ -1,7 +1,7 @@
 type ApiErrorBody = { error?: string; errors?: string[] }
 
-// Use the deployed API as the default so Vercel builds still work when
-// VITE_API_URL is missing. Set VITE_API_URL in Vercel to override per environment.
+// Keep production pointed at the deployed Rails API even if a Vercel environment
+// variable is accidentally missing. VITE_API_URL can still override this per environment.
 const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://property-platform-0iwe.onrender.com').replace(/\/+$/, '')
 
 export function apiUrl(path: string): string {
@@ -15,10 +15,11 @@ export async function responseError(response: Response): Promise<string> {
 
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
   const token = localStorage.getItem('property_platform_token')
+  const isFormData = options.body instanceof FormData
   const response = await fetch(apiUrl(path), {
     ...options,
     headers: {
-      'Content-Type': 'application/json',
+      ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...options.headers,
     },

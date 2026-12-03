@@ -9,7 +9,36 @@ Rails.application.routes.draw do
     namespace :v1 do
       post "login", to: "sessions#create"
       delete "logout", to: "sessions#destroy"
+      resources :organization_memberships, only: %i[index create update destroy]
+      get "owner/dashboard", to: "owner/dashboard#show"
+
+      get "tenant/invitations/:token", to: "tenant/invitations#show"
+      post "tenant/invitations/:token/accept", to: "tenant/invitations#accept"
+
+      get "tenant/profile", to: "tenant/profile#show"
+      patch "tenant/profile", to: "tenant/profile#update"
       get "tenant/dashboard", to: "tenant/dashboard#show"
+      get "tenant/leases", to: "tenant/leases#index"
+      get "tenant/leases/:lease_id", to: "tenant/leases#show"
+      post "tenant/leases/:lease_id/extension_requests", to: "tenant/lease_extension_requests#create"
+      get "tenant/renewal_proposals", to: "tenant/renewal_proposals#index"
+      post "tenant/renewal_proposals/:proposal_id/accept", to: "tenant/renewal_proposals#accept"
+      post "tenant/renewal_proposals/:proposal_id/reject", to: "tenant/renewal_proposals#reject"
+      get "tenant/notifications", to: "tenant/notifications#index"
+      patch "tenant/notifications/:notification_id/read", to: "tenant/notifications#read"
+      get "tenant/maintenance_requests", to: "tenant/maintenance_requests#index"
+      post "tenant/maintenance_requests", to: "tenant/maintenance_requests#create"
+      get "tenant/maintenance_requests/:maintenance_request_id", to: "tenant/maintenance_requests#show"
+      get "tenant/maintenance_requests/:maintenance_request_id/documents", to: "tenant/maintenance_request_documents#index"
+      post "tenant/maintenance_requests/:maintenance_request_id/documents", to: "tenant/maintenance_request_documents#create"
+      get "tenant/documents/:document_id/download", to: "tenant/documents#download"
+      get "tenant/properties/:property_id/photos/:photo_id/download", to: "tenant/property_photos#download"
+
+      get "tenant_invitations", to: "tenant_invitations#index"
+      post "tenant_invitations", to: "tenant_invitations#create"
+      post "tenant_invitations/:id/resend", to: "tenant_invitations#resend"
+      post "tenant_invitations/:id/revoke", to: "tenant_invitations#revoke"
+
       get "parties", to: "parties#index"
       resources :properties
       scope "properties/:property_id" do
@@ -18,6 +47,11 @@ Rails.application.routes.draw do
         get  "portfolio",    to: "portfolio#show"
         get  "buildings",    to: "buildings#index"
         get  "units",        to: "units#index"
+        get  "rooms",        to: "rooms#index"
+        post "buildings",    to: "buildings#create"
+        post "units",        to: "units#create"
+        post "rooms",        to: "rooms#create"
+        patch "rooms/:room_id", to: "rooms#update"
         get  "inspections",  to: "inspections#index"
         post "inspections",  to: "inspections#create"
         get  "inspections/:inspection_id",   to: "inspection_detail#show",   as: :inspection_detail
@@ -26,6 +60,7 @@ Rails.application.routes.draw do
         post "inspections/:inspection_id/photos", to: "inspection_photos#create"
         get  "leases", to: "leases#index"
         post "leases", to: "leases#create"
+        post "leases/:lease_id/renewal_proposals", to: "lease_renewal_proposals#create"
         get "maintenance_requests", to: "maintenance_requests#index"
         post "maintenance_requests", to: "maintenance_requests#create"
         get "maintenance_requests/:maintenance_request_id", to: "maintenance_requests#show", as: :maintenance_request

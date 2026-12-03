@@ -2,6 +2,8 @@ module Api
   module V1
     module Tenant
       class DashboardController < Api::V1::ApplicationController
+        skip_before_action :require_management_workspace!
+        before_action :require_tenant_workspace!
         TENANT_STATUSES = {
           "open" => "submitted",
           "acknowledged" => "under_review",
@@ -95,6 +97,7 @@ module Api
             property: {
               name: property.name,
               description: property.description,
+              photos: tenant_property_photos(property),
               address: {
                 line_1: property.address_line_1,
                 line_2: property.address_line_2,
@@ -145,6 +148,21 @@ module Api
               created_at: document.created_at
             }
           end
+        end
+
+        def tenant_property_photos(property)
+          property.property_photos
+            .tenant_visible
+            .where(organization_id: current_organization.id)
+            .order(position: :asc, created_at: :asc)
+            .map do |photo|
+              {
+                id: photo.id,
+                caption: photo.caption,
+                position: photo.position,
+                download_url: "/api/v1/tenant/properties/#{property.id}/photos/#{photo.id}/download"
+              }
+            end
         end
 
         def renewal_proposal_payloads(leases)

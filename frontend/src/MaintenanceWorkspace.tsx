@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, FileText, History, Plus, Search, Wrench, X } from 'lucide-react'
-import { api, responseError } from './api'
+import { api } from './api'
 import {
   activePropertyAssignments,
   calendarGridDates,
@@ -330,12 +330,10 @@ export function MaintenanceWorkspace({ propertyId, portfolio }: Props) {
     setError('')
     setNotice('')
     try {
-      const token = localStorage.getItem('property_platform_token')
-      const response = await fetch(
-        `/api/v1/properties/${propertyId}/maintenance_requests/${request.id}/documents`,
-        { method: 'POST', headers: token ? { Authorization: `Bearer ${token}` } : {}, body: form },
-      )
-      if (!response.ok) throw new Error(await responseError(response))
+      await api(`/properties/${propertyId}/maintenance_requests/${request.id}/documents`, {
+        method: 'POST',
+        body: form,
+      })
       setNotice('Evidence attached.')
       const loaded = await load()
       await refreshSelected(loaded)
