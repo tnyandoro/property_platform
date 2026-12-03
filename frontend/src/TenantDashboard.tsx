@@ -159,6 +159,8 @@ export function TenantDashboard({ onSignOut }: Props) {
   const [uploadingRequestId, setUploadingRequestId] = useState('')
   const [uploadError, setUploadError] = useState('')
   const [downloadError, setDownloadError] = useState('')
+  const [notificationError, setNotificationError] = useState('')
+  const [markingNotificationId, setMarkingNotificationId] = useState('')
 
   useEffect(() => {
     let active = true
@@ -250,6 +252,26 @@ export function TenantDashboard({ onSignOut }: Props) {
       setRenewalError('')
     } catch (err: unknown) {
       setRenewalError(errorMessage(err, 'The extension request could not be submitted.'))
+    }
+  }
+
+  const markNotificationRead = async (notificationId: string) => {
+    setNotificationError('')
+    setMarkingNotificationId(notificationId)
+    try {
+      await api(`/tenant/notifications/${notificationId}/read`, { method: 'PATCH' })
+      setDashboard((current) => current ? {
+        ...current,
+        notifications: current.notifications.map((notification) =>
+          notification.id === notificationId
+            ? { ...notification, read_at: new Date().toISOString() }
+            : notification,
+        ),
+      } : current)
+    } catch (err: unknown) {
+      setNotificationError(errorMessage(err, 'This notification could not be marked as read.'))
+    } finally {
+      setMarkingNotificationId('')
     }
   }
 
@@ -472,9 +494,11 @@ export function TenantDashboard({ onSignOut }: Props) {
 
           <section className="tenant-section">
             <div className="tenant-section-heading"><div><p className="eyebrow">From your property team</p><h2>Notifications</h2></div><Bell size={19} /></div>
-            {dashboard.notifications.length ? <div className="tenant-feed">{dashboard.notifications.map((notification) => <article className="tenant-notification" key={notification.id}>
+            {notificationError && <div className="error-banner" role="alert">{notificationError}</div>}
+            {dashboard.notifications.length ? <div className="tenant-feed">{dashboard.notifications.map((notification) => <article className={`tenant-notification${notification.read_at ? '' : ' unread'}`} key={notification.id}>
               <div className="tenant-feed-heading"><h3>{notification.title}</h3>{!notification.read_at && <span className="tenant-unread">New</span>}</div>
-              <p>{notification.body}</p><small>{date(notification.created_at)}</small>
+              <p>{notification.body}</p>
+              <div className="tenant-notification-footer"><small>{date(notification.created_at)}</small>{!notification.read_at && <button type="button" className="tenant-mark-read" disabled={markingNotificationId === notification.id} onClick={() => void markNotificationRead(notification.id)}>{markingNotificationId === notification.id ? 'Saving…' : 'Mark as read'}</button>}</div>
             </article>)}</div> : <div className="tenant-empty compact"><p>You’re all caught up.</p></div>}
           </section>
         </div>
