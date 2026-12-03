@@ -207,6 +207,7 @@ module Api
             priority: request.priority,
             status: TENANT_STATUSES.fetch(request.status, "under_review"),
             submitted_at: request.reported_at,
+            documents: tenant_request_documents(request),
             updates: request.updates.select { |update| update.status == "published" }
               .sort_by(&:published_at).reverse.map do |update|
                 {
@@ -219,6 +220,26 @@ module Api
                 }
               end
           }
+        end
+
+        def tenant_request_documents(request)
+          request.documents
+            .where(
+              organization_id: current_organization.id,
+              visibility: "tenant_visible"
+            )
+            .order(created_at: :desc)
+            .map do |document|
+              {
+                id: document.id,
+                title: document.title,
+                document_type: document.document_type,
+                content_type: document.content_type,
+                file_size_bytes: document.file_size_bytes,
+                created_at: document.created_at,
+                download_url: "/api/v1/tenant/documents/#{document.id}/download"
+              }
+            end
         end
 
         def notification_payloads(profile, lease_ids)
