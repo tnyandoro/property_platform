@@ -53,7 +53,7 @@ module Api
 
         def eligible_leases(profile)
           Lease.joins(:property, :unit)
-            .includes(:property, :unit, :documents, renewal_proposals: :document)
+            .includes(:property, :unit, :documents, renewal_proposals: :document, extension_requests: :tenant_profile)
             .where(
               organization_id: current_organization.id,
               tenant_id: profile.party_id,
