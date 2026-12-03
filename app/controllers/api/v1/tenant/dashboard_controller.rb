@@ -31,6 +31,7 @@ module Api
             tenancies: leases.map { |lease| tenancy_payload(lease) },
             maintenance_requests: requests.map { |request| maintenance_request_payload(request) },
             renewal_proposals: renewal_proposal_payloads(leases),
+            extension_requests: extension_request_payloads(leases, profile),
             notifications: notification_payloads(profile, lease_ids)
           }
         end
@@ -163,6 +164,28 @@ module Api
                 download_url: "/api/v1/tenant/properties/#{property.id}/photos/#{photo.id}/download"
               }
             end
+        end
+
+        def extension_request_payloads(leases, profile)
+          leases.flat_map do |lease|
+            lease.extension_requests.filter_map do |request|
+              next unless request.organization_id == current_organization.id &&
+                request.tenant_profile_id == profile.id
+
+              {
+                id: request.id,
+                lease_id: lease.id,
+                property_name: lease.property.name,
+                requested_end_date: request.requested_end_date,
+                message: request.message,
+                status: request.status,
+                created_at: request.created_at,
+                responded_at: request.responded_at,
+                response_notes: request.response_notes,
+                renewal_proposal_id: request.lease_renewal_proposal_id
+              }
+            end
+          end
         end
 
         def renewal_proposal_payloads(leases)
