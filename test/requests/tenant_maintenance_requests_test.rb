@@ -144,6 +144,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
   test "tenant can list and view only their own submitted requests" do
     own_request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Leaking tap")
     other_user = create_user(@organization, "other-tenant")
+    other_user.update!(email_verified_at: Time.current)
     other_party = @organization.parties.create!(party_type: "individual", name: "Other Tenant")
     account = PartyAccount.create!(
       organization: @organization,
