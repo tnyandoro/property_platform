@@ -330,6 +330,9 @@ export function TenantDashboard({ onSignOut }: Props) {
           <div><span>Unread updates</span><strong>{unreadNotifications.toString().padStart(2, '0')}</strong></div>
         </section>
 
+        {renewalError && <div className="error-banner" role="alert">{renewalError}</div>}
+        {renewalMessage && <div className="success-banner" role="status">{renewalMessage}</div>}
+
         <section className="tenant-section">
           <div className="tenant-section-heading"><div><p className="eyebrow">Your tenancy</p><h2>Your home</h2></div></div>
           {dashboard.tenancies.length ? <div className="tenant-home-grid">{dashboard.tenancies.map((tenancy) => {
