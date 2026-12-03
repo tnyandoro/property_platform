@@ -16,7 +16,32 @@ class TenantNotification < ApplicationRecord
   validate :exactly_one_source
   validate :source_is_visible_to_tenant
 
+  DELIVERY_STATUSES = %w[not_requested pending delivered failed skipped].freeze
+
+  validates :email_delivery_status, inclusion: { in: DELIVERY_STATUSES }
+
+  after_create_commit :enqueue_email_delivery
+
   scope :unread, -> { where(read_at: nil) }
+
+  private
+
+  def enqueue_email_delivery
+    recipient = tenant_profile&.user
+    unless recipient&.email_verified_at.present? && recipient.email.present?
+      update_columns(email_delivery_status: "skipped")
+      return
+    end
+
+    update_columns(email_delivery_status: "pending")
+    TenantNotificationDeliveryJob.perform_later(id)
+  rescue StandardError => error
+    update_columns(
+      email_delivery_status: "failed",
+      email_delivery_error: error.message.to_s.truncate(1000)
+    )
+    Rails.logger.error("Tenant notification email could not be queued: #{error.class}: #{error.message}")
+  end
 
   private
 
