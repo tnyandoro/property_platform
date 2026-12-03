@@ -6,7 +6,7 @@ class TenantInvitationMailer < ApplicationMailer
 
     mail(
       to: @invitation.target_email,
-      subject: "You're invited to access your property tenancy on Estate360"
+      subject: "You're invited to access your property tenancy on PropaKeep"
     )
   end
 end
