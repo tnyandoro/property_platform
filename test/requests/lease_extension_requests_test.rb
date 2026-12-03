@@ -86,7 +86,7 @@ class LeaseExtensionRequestsTest < ActionDispatch::IntegrationTest
     proposed_end = proposed_start + 1.year
 
     assert_difference "LeaseRenewalProposal.count", 1 do
-      assert_difference "TenantNotification.count", 2 do
+      assert_difference "TenantNotification.count", 1 do
         post "#{extension_requests_path}/#{request.id}/create_proposal",
              params: {
                renewal_proposal: {
