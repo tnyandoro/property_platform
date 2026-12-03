@@ -130,7 +130,7 @@ module Api
         {
           id: request.id,
           lease_id: request.lease_id,
-          tenant_name: request.tenant_profile.user.full_name,
+          tenant_name: [request.tenant_profile.user.first_name, request.tenant_profile.user.last_name].compact.join(" "),
           requested_end_date: request.requested_end_date,
           message: request.message,
           status: request.status,
