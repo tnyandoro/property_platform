@@ -860,7 +860,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.index ["organization_id"], name: "index_tenant_notifications_on_organization_id"
     t.index ["tenant_profile_id"], name: "index_tenant_notifications_on_tenant_profile_id"
     t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying, 'lease_renewal_proposal'::character varying, 'lease_extension_request'::character varying, 'maintenance_request_update'::character varying]::text[])", name: "tenant_notifications_type_check"
-    t.check_constraint "email_delivery_status::text = ANY (ARRAY[\'not_requested\'::character varying, \'pending\'::character varying, \'delivered\'::character varying, \'failed\'::character varying, \'skipped\'::character varying]::text[])", name: "tenant_notifications_email_delivery_status_check"
+    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying, 'pending'::character varying, 'delivered'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "tenant_notifications_email_delivery_status_check"
     t.check_constraint "num_nonnulls(lease_id, lease_renewal_proposal_id, lease_extension_request_id, maintenance_request_update_id) = 1", name: "tenant_notifications_single_source_check"
   end
 
