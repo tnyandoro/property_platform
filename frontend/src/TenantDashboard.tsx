@@ -77,6 +77,18 @@ type TenantDashboardData = {
     expires_at?: string | null
     shared_document?: { id: string; title: string; document_type: string } | null
   }>
+  extension_requests: Array<{
+    id: string
+    lease_id: string
+    property_name: string
+    requested_end_date: string
+    message?: string | null
+    status: string
+    created_at: string
+    responded_at?: string | null
+    response_notes?: string | null
+    renewal_proposal_id?: string | null
+  }>
   notifications: Array<{
     id: string
     notification_type: string
@@ -463,6 +475,16 @@ export function TenantDashboard({ onSignOut }: Props) {
           </section>
         </div>
 
+
+        {dashboard.extension_requests.length > 0 && <section className="tenant-section">
+          <div className="tenant-section-heading"><div><p className="eyebrow">Lease updates</p><h2>Extension requests</h2></div></div>
+          <div className="tenant-feed">{dashboard.extension_requests.map((request) => <article className="tenant-feed-item" key={request.id}>
+            <div className="tenant-feed-heading"><div><h3>{request.property_name}</h3><p>Requested end date: {date(request.requested_end_date)}</p></div><span className="tenant-status">{label(request.status)}</span></div>
+            {request.message && <p className="tenant-feed-body">{request.message}</p>}
+            {request.response_notes && <p className="tenant-published-update">{request.response_notes}</p>}
+            <small>Submitted {date(request.created_at)}{request.responded_at ? ` · Reviewed ${date(request.responded_at)}` : ''}</small>
+          </article>)}</div>
+        </section>}
         {dashboard.renewal_proposals.length > 0 && <section className="tenant-section">
           <div className="tenant-section-heading"><div><p className="eyebrow">Lease updates</p><h2>Renewal proposals</h2></div></div>
           <div className="tenant-feed">{dashboard.renewal_proposals.map((proposal) => <article className="tenant-feed-item" key={proposal.id}>
