@@ -248,6 +248,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     )
 
     other_user = create_user(@organization, "other-tenant")
+    other_user.update!(email_verified_at: Time.current)
     other_party = @organization.parties.create!(party_type: "individual", name: "Other Tenant")
     account = PartyAccount.create!(
       organization: @organization,
