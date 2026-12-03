@@ -61,6 +61,9 @@ Rails.application.routes.draw do
         get  "leases", to: "leases#index"
         post "leases", to: "leases#create"
         post "leases/:lease_id/renewal_proposals", to: "lease_renewal_proposals#create"
+        get "leases/:lease_id/extension_requests", to: "lease_extension_requests#index"
+        post "leases/:lease_id/extension_requests/:extension_request_id/reject", to: "lease_extension_requests#reject"
+        post "leases/:lease_id/extension_requests/:extension_request_id/create_proposal", to: "lease_extension_requests#create_proposal"
         get "maintenance_requests", to: "maintenance_requests#index"
         post "maintenance_requests", to: "maintenance_requests#create"
         get "maintenance_requests/:maintenance_request_id", to: "maintenance_requests#show", as: :maintenance_request
