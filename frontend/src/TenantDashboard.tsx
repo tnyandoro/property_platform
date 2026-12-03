@@ -1,7 +1,7 @@
 
 import { useEffect, useState } from 'react'
 import { Bell, Building2, CalendarDays, FileText, LogOut, Wrench } from 'lucide-react'
-import { api, apiUrl } from './api'
+import { api, apiUrl, downloadFile } from './api'
 
 type TenantDashboardData = {
   profile: {
@@ -145,6 +145,7 @@ export function TenantDashboard({ onSignOut }: Props) {
   const [renewalError, setRenewalError] = useState('')
   const [uploadingRequestId, setUploadingRequestId] = useState('')
   const [uploadError, setUploadError] = useState('')
+  const [downloadError, setDownloadError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -274,6 +275,15 @@ export function TenantDashboard({ onSignOut }: Props) {
       setUploadError(errorMessage(err, 'The supporting document could not be uploaded.'))
     } finally {
       setUploadingRequestId('')
+    }
+  }
+
+  const downloadTenantDocument = async (document: TenantDashboardData['maintenance_requests'][number]['documents'][number]) => {
+    setDownloadError('')
+    try {
+      await downloadFile(document.download_url, document.title || 'tenant-evidence')
+    } catch (err: unknown) {
+      setDownloadError(errorMessage(err, 'The evidence file could not be downloaded.'))
     }
   }
 
@@ -426,14 +436,15 @@ export function TenantDashboard({ onSignOut }: Props) {
                 />
               </label>
               {uploadError && <div className="error-banner" role="alert">{uploadError}</div>}
+              {downloadError && <div className="error-banner" role="alert">{downloadError}</div>}
               {request.documents.length > 0 && <div className="tenant-request-documents">
                 <h4>Supporting evidence</h4>
                 <ul className="tenant-document-list">
                   {request.documents.map((document) => <li key={document.id}>
                     <FileText size={15} />
-                    <a href={apiUrl(document.download_url)} target="_blank" rel="noreferrer">
+                    <button type="button" className="tenant-document-download" onClick={() => void downloadTenantDocument(document)}>
                       {document.title || 'Uploaded evidence'}
-                    </a>
+                    </button>
                     <small>{date(document.created_at)}</small>
                   </li>)}
                 </ul>
