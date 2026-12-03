@@ -383,7 +383,7 @@ DEPENDENCIES
   cloudinary (~> 2.0)
   debug
   dotenv-rails (~> 3.2)
-  image_processing (~> 1.2)
+  image_processing (~> 2.2)
   kamal
   pg (~> 1.1)
   puma (>= 5.0)
