@@ -608,6 +608,94 @@ class MaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+
+  test "property manager can publish and withdraw maintenance evidence for tenants" do
+    request = create_request
+    assignment = @property.property_assignments.find_by!(user: @manager)
+    assignment.update!(capabilities: [ "publish_tenant_information" ])
+    document = request.documents.create!(
+      organization: @organization,
+      property: @property,
+      uploaded_by: @manager,
+      document_type: "other",
+      title: "Repair invoice",
+      storage_key: "maintenance-evidence-#{SecureRandom.hex(6)}"
+    )
+
+    post "#{requests_path}/#{request.id}/documents/#{document.id}/publish",
+         headers: @auth_headers,
+         as: :json
+
+    assert_response :success
+    document.reload
+    assert_equal "tenant_visible", document.visibility
+    assert_equal @manager.id, document.published_by_id
+    assert_not_nil document.published_at
+    assert_equal "tenant_visible", JSON.parse(response.body).fetch("visibility")
+
+    post "#{requests_path}/#{request.id}/documents/#{document.id}/unpublish",
+         headers: @auth_headers,
+         as: :json
+
+    assert_response :success
+    document.reload
+    assert_equal "internal", document.visibility
+    assert_nil document.published_by_id
+    assert_nil document.published_at
+  end
+
+  test "users without maintenance management access cannot publish evidence" do
+    request = create_request
+    viewer = @organization.users.create!(
+      email: "maintenance.evidence.viewer@example.com",
+      first_name: "Vera",
+      last_name: "Viewer",
+      password: "password123"
+    )
+    @property.property_assignments.create!(
+      organization: @organization,
+      user: viewer,
+      assignment_type: "viewer",
+      starts_at: 1.hour.ago
+    )
+    document = request.documents.create!(
+      organization: @organization,
+      property: @property,
+      uploaded_by: @manager,
+      document_type: "other",
+      title: "Private invoice",
+      storage_key: "private-maintenance-evidence-#{SecureRandom.hex(6)}"
+    )
+    authenticate_as(viewer)
+
+    post "#{requests_path}/#{request.id}/documents/#{document.id}/publish",
+         headers: @auth_headers,
+         as: :json
+
+    assert_response :forbidden
+    assert_equal "internal", document.reload.visibility
+  end
+
+  test "cannot publish a document attached to a different work order" do
+    request = create_request
+    other_request = create_request
+    document = other_request.documents.create!(
+      organization: @organization,
+      property: @property,
+      uploaded_by: @manager,
+      document_type: "other",
+      title: "Other work order evidence",
+      storage_key: "other-work-order-evidence-#{SecureRandom.hex(6)}"
+    )
+
+    post "#{requests_path}/#{request.id}/documents/#{document.id}/publish",
+         headers: @auth_headers,
+         as: :json
+
+    assert_response :not_found
+    assert_equal "internal", document.reload.visibility
+  end
+
   private
 
   def create_request(status: "open", approved_cost: nil)
