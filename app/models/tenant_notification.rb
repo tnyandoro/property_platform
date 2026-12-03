@@ -16,8 +16,6 @@ class TenantNotification < ApplicationRecord
   validate :exactly_one_source
   validate :source_is_visible_to_tenant
 
-  DELIVERY_STATUSES = %w[not_requested pending delivered failed skipped].freeze
-
   validates :email_delivery_status, inclusion: { in: DELIVERY_STATUSES }
 
   after_create_commit :enqueue_email_delivery
@@ -29,11 +27,11 @@ class TenantNotification < ApplicationRecord
   def enqueue_email_delivery
     recipient = tenant_profile&.user
     unless recipient&.email_verified_at.present? && recipient.email.present?
-      update_columns(email_delivery_status: "skipped")
+      update_columns(email_delivery_status: "skipped", updated_at: Time.current)
       return
     end
 
-    update_columns(email_delivery_status: "pending")
+    update_columns(email_delivery_status: "pending", updated_at: Time.current)
     TenantNotificationDeliveryJob.perform_later(id)
   rescue StandardError => error
     update_columns(
