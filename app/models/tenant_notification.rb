@@ -4,6 +4,7 @@ class TenantNotification < ApplicationRecord
 
   TYPES = %w[lease_expiring lease_renewal_proposal lease_extension_request maintenance_request_update].freeze
   SOURCES = %w[lease lease_renewal_proposal lease_extension_request maintenance_request_update].freeze
+  DELIVERY_STATUSES = %w[not_requested pending delivered failed skipped].freeze
 
   belongs_to :tenant_profile
   belongs_to :lease, optional: true
