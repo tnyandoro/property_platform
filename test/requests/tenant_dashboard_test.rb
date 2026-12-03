@@ -88,6 +88,27 @@ class TenantDashboardTest < ActionDispatch::IntegrationTest
       published_by: @manager,
       published_at: Time.current
     )
+    evidence_document = Document.create!(
+      organization: @organization,
+      uploaded_by: @tenant_user,
+      maintenance_request: @request,
+      document_type: "other",
+      title: "Leaking tap photo",
+      storage_key: "tenant-evidence-#{SecureRandom.hex(4)}",
+      content_type: "image/jpeg",
+      file_size_bytes: 2048,
+      visibility: "tenant_visible",
+      published_by: @tenant_user,
+      published_at: Time.current
+    )
+    Document.create!(
+      organization: @organization,
+      uploaded_by: @manager,
+      maintenance_request: @request,
+      document_type: "internal_note",
+      title: "Private maintenance evidence",
+      storage_key: "private-evidence-#{SecureRandom.hex(4)}"
+    )
     Document.create!(
       organization: @organization,
       uploaded_by: @manager,
@@ -158,6 +179,11 @@ class TenantDashboardTest < ActionDispatch::IntegrationTest
     request_payload = dashboard.fetch("maintenance_requests").first
     assert_equal "submitted", request_payload.fetch("status")
     assert_equal [ published_update.body ], request_payload.fetch("updates").pluck("body")
+    evidence = request_payload.fetch("documents")
+    assert_equal [ evidence_document.id ], evidence.pluck("id")
+    assert_equal "/api/v1/tenant/documents/#{evidence_document.id}/download", evidence.first.fetch("download_url")
+    assert_equal 2048, evidence.first.fetch("file_size_bytes")
+    assert_not_includes response.body, "Private maintenance evidence"
     assert_equal [ "Lease reminder" ], dashboard.fetch("notifications").pluck("title")
     assert_not_includes response.body, "Private management note"
     assert_not_includes response.body, "Private internal update"
