@@ -7,7 +7,7 @@ module Api
       before_action :set_extension_request, only: %i[reject create_proposal]
 
       def index
-        return unless authorize_active_property_manager
+        return unless authorize_extension_manager
 
         requests = @lease.extension_requests
           .includes(:tenant_profile, :requested_by)
@@ -18,7 +18,7 @@ module Api
       end
 
       def reject
-        return unless authorize_active_property_manager
+        return unless authorize_extension_manager
         return render_unavailable unless @extension_request.status == "pending"
 
         @extension_request.update!(
@@ -34,7 +34,7 @@ module Api
       end
 
       def create_proposal
-        return unless authorize_active_property_manager
+        return unless authorize_extension_manager
         return render_unavailable unless @extension_request.status == "pending"
 
         attributes = params.require(:renewal_proposal).permit(
@@ -93,6 +93,13 @@ module Api
       end
 
       private
+
+      def authorize_extension_manager
+        return true if current_user.authorized_for_property?(@lease.property, "propose_lease_renewals")
+
+        render json: { error: "You are not authorised to review lease extension requests for this property." }, status: :forbidden
+        false
+      end
 
       def set_lease
         @lease = property.leases.find(params[:lease_id])
