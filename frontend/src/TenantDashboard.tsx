@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Bell, Building2, CalendarDays, FileText, LogOut, Wrench } from 'lucide-react'
 import { api, apiUrl, downloadFile } from './api'
+import propakeepLogo from './assets/PropaKeep logo.png'
 
 type TenantDashboardData = {
   profile: {
@@ -309,7 +310,7 @@ export function TenantDashboard({ onSignOut }: Props) {
 
   return <div className="tenant-shell">
     <header className="tenant-header">
-      <div className="brand"><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / tenant</span></div>
+      <div className="brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <button className="tenant-signout" type="button" onClick={onSignOut}><LogOut size={15} /> Sign out</button>
     </header>
 
