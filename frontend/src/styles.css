@@ -10,6 +10,9 @@ button { cursor: pointer; }
 .app-shell { min-height: 100vh; display: flex; background: #f4f0e8; }
 .sidebar { width: 254px; background: #1f302a; color: #dfe7dd; display: flex; flex-direction: column; padding: 28px 18px 20px; }
 .brand { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800; letter-spacing: -.03em; }
+.brand .brand-logo { display: block; width: 100%; max-width: 190px; height: auto; object-fit: contain; padding: 9px 11px; background: #faf8f3; border: 1px solid #e6e0d5; border-radius: 10px; }
+.sidebar > .brand { width: 100%; max-width: 190px; }
+.mobile-brand .brand-logo, .tenant-header .brand-logo { max-width: 176px; }
 .brand-mark { width: 31px; height: 31px; display: grid; place-items: center; background: #d1e15a; color: #1f302a; border-radius: 9px; }
 .light { color: #f4f0e8; }
 .sidebar nav { display: grid; gap: 7px; margin-top: 72px; }
