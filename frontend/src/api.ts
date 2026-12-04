@@ -1,11 +1,11 @@
 type ApiErrorBody = { error?: string; errors?: string[] }
 
-// Keep production pointed at the deployed Rails API even if a Vercel environment
-// variable is accidentally missing. VITE_API_URL can still override this per environment.
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://property-platform-0iwe.onrender.com').replace(/\/+$/, '')
+// Local development uses Vite's /api proxy. Set VITE_API_BASE_URL to the
+// deployed Rails API base URL in Vercel (for example, https://...onrender.com/api/v1).
+const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
 
 export function apiUrl(path: string): string {
-  return `${API_BASE_URL}/api/v1${path}`
+  return `${API_BASE_URL}${path}`
 }
 
 export async function responseError(response: Response): Promise<string> {
@@ -28,7 +28,6 @@ export async function api<T>(path: string, options: RequestInit = {}): Promise<T
   if (!response.ok) throw new Error(await responseError(response))
   return response.status === 204 ? (undefined as T) : response.json()
 }
-
 
 export async function downloadFile(path: string, filename: string): Promise<void> {
   const token = localStorage.getItem('property_platform_token')
