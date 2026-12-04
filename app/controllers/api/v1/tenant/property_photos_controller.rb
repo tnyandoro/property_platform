@@ -10,7 +10,13 @@ module Api
             .where(organization_id: current_organization.id, property_id: params[:property_id])
             .find(params[:photo_id])
 
-          redirect_to rails_blob_url(photo.photo, disposition: "inline"), allow_other_host: true
+          return render_not_found unless photo.photo.attached?
+
+          blob = photo.photo.blob
+          send_data blob.download,
+            filename: blob.filename.to_s,
+            type: blob.content_type,
+            disposition: "inline"
         end
       end
     end

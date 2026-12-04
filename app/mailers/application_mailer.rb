@@ -1,4 +1,4 @@
 class ApplicationMailer < ActionMailer::Base
-  default from: -> { ENV.fetch("MAILER_FROM", "Estate360 <estate360@saraphim.co.za>") }
+  default from: -> { ENV.fetch("MAILER_FROM", "PropaKeep <estate360@saraphim.co.za>") }
   layout false
 end

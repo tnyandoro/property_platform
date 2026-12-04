@@ -13,7 +13,7 @@ class User < ApplicationRecord
   has_many :platform_administrator_grants, dependent: :restrict_with_error
 
   ORGANIZATION_ROLES = %w[member administrator].freeze
-  OWNER_CAPABILITIES = %w[view_owner_portfolio propose_lease_renewals].freeze
+  OWNER_CAPABILITIES = %w[view_owner_portfolio propose_lease_renewals publish_tenant_information].freeze
 
   attr_accessor :skip_initial_organization_membership
 

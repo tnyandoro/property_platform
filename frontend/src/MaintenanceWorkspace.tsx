@@ -1270,7 +1270,15 @@ function MaintenanceRequestDetails({
       {request.documents.length > 0
         ? request.documents.map((document) => <div className="maintenance-document-row" key={document.id}>
           <FileText size={16} />
-          <span>{document.url ? <a href={document.url} target="_blank" rel="noreferrer">{document.title}</a> : document.title}<small>{readable(document.document_type)} · {new Date(document.created_at).toLocaleDateString()}</small></span>
+          <span>{document.url ? <a href={document.url} target="_blank" rel="noreferrer">{document.title}</a> : document.title}<small>{readable(document.document_type)} · {new Date(document.created_at).toLocaleDateString()} · {document.visibility === 'tenant_visible' ? 'Published to tenant' : 'Private'}</small></span>
+          <button type="button" className="secondary-button" disabled={saving} onClick={() => void onAction(
+            request,
+            `documents/${document.id}/${document.visibility === 'tenant_visible' ? 'unpublish' : 'publish'}`,
+            {},
+            document.visibility === 'tenant_visible'
+              ? 'Withdraw this document from the tenant portal?'
+              : 'Publish this document to the tenant portal?',
+          )}>{document.visibility === 'tenant_visible' ? 'Unpublish' : 'Publish to tenant'}</button>
         </div>)
         : <p className="maintenance-muted">No supporting documents have been attached.</p>}
       <div className="maintenance-upload-form">

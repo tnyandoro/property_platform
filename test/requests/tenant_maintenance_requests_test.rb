@@ -73,6 +73,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
 
   test "tenant cannot submit against another tenant's lease" do
     other_user = create_user(@organization, "other-tenant")
+    other_user.update!(email_verified_at: Time.current)
     other_party = @organization.parties.create!(party_type: "individual", name: "Other Tenant")
     account = PartyAccount.create!(
       organization: @organization,
@@ -143,6 +144,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
   test "tenant can list and view only their own submitted requests" do
     own_request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Leaking tap")
     other_user = create_user(@organization, "other-tenant")
+    other_user.update!(email_verified_at: Time.current)
     other_party = @organization.parties.create!(party_type: "individual", name: "Other Tenant")
     account = PartyAccount.create!(
       organization: @organization,
@@ -193,6 +195,76 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :unprocessable_entity
+  end
+
+  test "tenant can upload and securely download supporting evidence for their own request" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Leaking kitchen tap")
+    upload = Rack::Test::UploadedFile.new(
+      StringIO.new("%PDF-1.4 tenant evidence"),
+      "application/pdf",
+      true,
+      original_filename: "leak-evidence.pdf"
+    )
+
+    assert_difference("Document.count", 1) do
+      post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+        params: { file: upload, title: "Leak evidence" },
+        headers: authenticate_as(@tenant_user, workspace: "tenant")
+    end
+
+    assert_response :created
+    document_id = response.parsed_body.fetch("id")
+    document = Document.find(document_id)
+    assert_equal @tenant_user.id, document.uploaded_by_id
+    assert_equal "tenant_visible", document.visibility
+
+    get "/api/v1/tenant/documents/#{document.id}/download",
+      headers: authenticate_as(@tenant_user, workspace: "tenant")
+
+    assert_response :success
+    assert_equal "application/pdf", response.media_type
+    assert_equal "%PDF-1.4 tenant evidence", response.body
+  end
+
+  test "tenant cannot download another tenant's maintenance evidence" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Leaking kitchen tap")
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("private evidence"),
+      filename: "private.pdf",
+      content_type: "application/pdf"
+    )
+    document = request.documents.create!(
+      organization: @organization,
+      property: @property,
+      uploaded_by: @tenant_user,
+      document_type: "other",
+      title: "Private evidence",
+      storage_key: blob.key,
+      content_type: blob.content_type,
+      file_size_bytes: blob.byte_size,
+      visibility: "tenant_visible",
+      published_by: @tenant_user,
+      published_at: Time.current
+    )
+
+    other_user = create_user(@organization, "other-tenant")
+    other_user.update!(email_verified_at: Time.current)
+    other_party = @organization.parties.create!(party_type: "individual", name: "Other Tenant")
+    account = PartyAccount.create!(
+      organization: @organization,
+      user: other_user,
+      party: other_party,
+      status: "verified",
+      verified_by: @manager,
+      verified_at: Time.current
+    )
+    TenantProfile.create!(organization: @organization, party_account: account)
+    create_lease(other_party, @lease.unit)
+
+    get "/api/v1/tenant/documents/#{document.id}/download",
+      headers: authenticate_as(other_user, workspace: "tenant")
+
+    assert_response :not_found
   end
 
   private

@@ -108,6 +108,9 @@ export type MaintenanceDocument = {
   file_size_bytes?: number | null
   url?: string | null
   uploaded_by_id?: string | null
+  visibility?: "internal" | "tenant_visible"
+  published_by_id?: string | null
+  published_at?: string | null
   created_at: string
 }
 
