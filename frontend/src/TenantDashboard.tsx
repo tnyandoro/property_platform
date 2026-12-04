@@ -183,7 +183,7 @@ export function TenantDashboard({ onSignOut }: Props) {
 
   const submitMaintenanceRequest = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-
+    const leaseId = selectedLeaseId || dashboard?.tenancies[0]?.lease.id
 
     if (!leaseId) {
       setFormError('No active tenancy is available for this request.')
@@ -232,7 +232,6 @@ export function TenantDashboard({ onSignOut }: Props) {
 
   const submitExtensionRequest = async (event: React.FormEvent<HTMLFormElement>, leaseId: string) => {
     event.preventDefault()
-    const leaseId = selectedLeaseId || dashboard?.tenancies[0]?.lease.id
     if (!leaseId || !extensionDate) return
 
     try {
