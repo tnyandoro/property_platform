@@ -1620,7 +1620,7 @@ function ExtensionRequestsPanel({ propertyId, lease }: { propertyId: string; lea
     </article>) : <EmptyPanel label="No extension requests submitted" />}
     {proposalFor && <form className="lease-renewal-form" onSubmit={createProposal}>
       <h4>Prepare renewal proposal</h4>
-      <label>New lease starts<input type="date" value={startDate} min={lease.end_date} onChange={(event) => setStartDate(event.target.value)} required /></label>
+      <label>New lease starts<input type="date" value={startDate} min={lease.end_date || undefined} onChange={(event) => setStartDate(event.target.value)} required /></label>
       <label>New lease ends<input type="date" value={endDate} min={startDate} onChange={(event) => setEndDate(event.target.value)} required /></label>
       <label>Monthly rent ({lease.rent_currency || 'ZAR'})<input type="number" min="0" step="0.01" value={rent} onChange={(event) => setRent(event.target.value)} required /></label>
       <label>Updated terms<textarea rows={3} value={terms} onChange={(event) => setTerms(event.target.value)} /></label>
