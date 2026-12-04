@@ -3,7 +3,11 @@ frontend_origin = frontend_origin.delete_suffix("/")
 
 Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
-    origins "https://property-platform.vercel.app", frontend_origin
+    origins(
+      "https://property-platform.vercel.app",
+      frontend_origin,
+      %r{\Ahttps://property-platform-[a-z0-9-]+-tnyandoro-5563s-projects\.vercel\.app\z}
+    )
 
     resource "*",
       headers: %w[Authorization Content-Type Accept Origin],
