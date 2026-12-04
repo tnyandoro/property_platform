@@ -1,11 +1,13 @@
+import { buildApiUrl } from './apiUrl'
+
 type ApiErrorBody = { error?: string; errors?: string[] }
 
-// Local development uses Vite's /api proxy. Set VITE_API_BASE_URL to the
-// deployed Rails API base URL in Vercel (for example, https://...onrender.com/api/v1).
-const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api/v1').replace(/\/+$/, '')
-
+// VITE_API_URL is the API origin (for example, https://api.example.com).
+// In development, an empty origin lets Vite proxy /api/v1 to localhost:3000.
+// Production has a safe Render fallback so a missing Vercel variable cannot
+// silently send API requests to the frontend domain.
 export function apiUrl(path: string): string {
-  return `${API_BASE_URL}${path}`
+  return buildApiUrl(path, import.meta.env.VITE_API_URL, import.meta.env.DEV)
 }
 
 export async function responseError(response: Response): Promise<string> {
