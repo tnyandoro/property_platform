@@ -1,0 +1,192 @@
+require "test_helper"
+
+class PasswordResetsTest < ActionDispatch::IntegrationTest
+  setup do
+    ActionMailer::Base.deliveries.clear
+
+    @organization = Organization.create!(name: "Password reset #{SecureRandom.hex(4)}")
+    @user = create_user(@organization, "reset-user")
+  end
+
+  test "unknown email receives the same generic response without sending mail" do
+    post "/api/v1/password/forgot",
+      params: { email: "unknown-#{SecureRandom.hex(4)}@example.com" },
+      as: :json
+
+    assert_response :ok
+    assert_equal(
+      "If an account exists for that email, password reset instructions have been sent.",
+      response.parsed_body.fetch("message")
+    )
+    assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "requesting a reset stores only a digest and emails a reset link" do
+    post "/api/v1/password/forgot",
+      params: { email: @user.email.upcase },
+      as: :json
+
+    assert_response :ok
+    assert_equal 1, ActionMailer::Base.deliveries.length
+
+    mail = ActionMailer::Base.deliveries.last
+    assert_equal [@user.email], mail.to
+    token = extract_token(mail)
+    assert token.present?
+
+    @user.reload
+    assert_equal Digest::SHA256.hexdigest(token), @user.password_reset_token_digest
+    assert_not_equal token, @user.password_reset_token_digest
+    assert @user.password_reset_sent_at.present?
+  end
+
+  test "reset changes the password once and invalidates existing access tokens" do
+    post "/api/v1/login",
+      params: {
+        email: @user.email,
+        password: "OldPassword123!",
+        organization_id: @organization.id,
+        workspace: "management"
+      },
+      as: :json
+
+    assert_response :created
+    old_access_token = response.parsed_body.fetch("token")
+
+    token = request_reset
+    post "/api/v1/password/reset",
+      params: reset_params(token, "NewPassword123!"),
+      as: :json
+
+    assert_response :ok
+    @user.reload
+    assert @user.authenticate("NewPassword123!")
+    assert_nil @user.password_reset_token_digest
+    assert_nil @user.password_reset_sent_at
+    assert @user.password_changed_at.present?
+
+    get "/api/v1/parties",
+      headers: { "Authorization" => "Bearer #{old_access_token}" }
+    assert_response :unauthorized
+
+    post "/api/v1/password/reset",
+      params: reset_params(token, "AnotherPassword123!"),
+      as: :json
+    assert_response :unprocessable_entity
+
+    post "/api/v1/login",
+      params: {
+        email: @user.email,
+        password: "NewPassword123!",
+        organization_id: @organization.id,
+        workspace: "management"
+      },
+      as: :json
+    assert_response :created
+  end
+
+  test "expired reset links are rejected" do
+    token = request_reset
+    @user.update!(password_reset_sent_at: 3.hours.ago)
+
+    post "/api/v1/password/reset",
+      params: reset_params(token, "NewPassword123!"),
+      as: :json
+
+    assert_response :unprocessable_entity
+    assert_match(/invalid or has expired/, response.parsed_body.fetch("error"))
+    assert @user.reload.password_reset_token_digest.present?
+  end
+
+  test "short passwords and mismatched confirmations do not consume the token" do
+    token = request_reset
+
+    post "/api/v1/password/reset",
+      params: reset_params(token, "short"),
+      as: :json
+    assert_response :unprocessable_entity
+
+    post "/api/v1/password/reset",
+      params: reset_params(token, "NewPassword123!", "DifferentPassword123!"),
+      as: :json
+    assert_response :unprocessable_entity
+
+    assert @user.reload.password_reset_token_digest.present?
+  end
+
+  test "same email in different organizations receives a reset email for each account" do
+    shared_email = "shared-#{SecureRandom.hex(4)}@example.com"
+    @user.update!(email: shared_email)
+
+    other_organization = Organization.create!(name: "Other reset org #{SecureRandom.hex(4)}")
+    other_user = create_user(other_organization, "other-reset-user", email: shared_email)
+
+    post "/api/v1/password/forgot",
+      params: { email: shared_email },
+      as: :json
+
+    assert_response :ok
+    assert_equal 2, ActionMailer::Base.deliveries.length
+    assert_equal [shared_email], ActionMailer::Base.deliveries.first.to
+    assert_equal [shared_email], ActionMailer::Base.deliveries.second.to
+    assert @user.reload.password_reset_token_digest.present?
+    assert other_user.reload.password_reset_token_digest.present?
+  end
+
+  test "legacy 24-hour access tokens are invalidated after a password change" do
+    membership = @user.membership_for(@organization)
+    expires_at = 24.hours.from_now
+    token = Rails.application.message_verifier(:authentication).generate(
+      {
+        token_id: SecureRandom.uuid,
+        expires_at: expires_at.to_i,
+        user_id: @user.id,
+        organization_id: @organization.id,
+        membership_id: membership.id,
+        workspace: "management"
+      },
+      purpose: :access_token,
+      expires_at: expires_at
+    )
+
+    @user.update!(password_changed_at: Time.current)
+
+    get "/api/v1/parties",
+      headers: { "Authorization" => "Bearer #{token}" }
+
+    assert_response :unauthorized
+  end
+
+  private
+
+  def create_user(organization, prefix, email: nil)
+    organization.users.create!(
+      email: email || "#{prefix}-#{SecureRandom.hex(4)}@example.com",
+      first_name: "Test",
+      last_name: "User",
+      password: "OldPassword123!",
+      organization_role: "administrator"
+    )
+  end
+
+  def request_reset
+    post "/api/v1/password/forgot",
+      params: { email: @user.email },
+      as: :json
+
+    assert_response :ok
+    extract_token(ActionMailer::Base.deliveries.last)
+  end
+
+  def extract_token(mail)
+    mail.body.decoded[/reset-password\?token=([A-Za-z0-9_-]+)/, 1]
+  end
+
+  def reset_params(token, password, confirmation = password)
+    {
+      token: token,
+      password: password,
+      password_confirmation: confirmation
+    }
+  end
+end

@@ -23,6 +23,7 @@ module Authentication
     user_id = token_value(payload, "user_id")
     user = User.find_by(id: user_id)
     return authentication_required unless user
+    return authentication_required if token_issued_before_password_change?(payload, user)
 
     workspace = token_value(payload, "workspace").presence || "management"
     organization_id = token_value(payload, "organization_id")
@@ -62,14 +63,18 @@ module Authentication
   end
 
   def issue_token(user, organization:, workspace:, membership: nil)
-    expires_at = 24.hours.from_now
+    issued_at = Time.current
+    expires_at = issued_at + 24.hours
+
     payload = {
       token_id: SecureRandom.uuid,
+      issued_at: issued_at.to_f,
       expires_at: expires_at.to_i,
       user_id: user.id,
       organization_id: organization.id,
       workspace: workspace
     }
+
     payload[:membership_id] = membership.id if membership
 
     Rails.application.message_verifier(:authentication).generate(
@@ -121,6 +126,24 @@ module Authentication
 
     payload[key] || payload[key.to_sym]
   end
+
+  def token_issued_before_password_change?(payload, user)
+    changed_at = user.password_changed_at
+    return false unless changed_at
+
+    issued_at = token_value(payload, "issued_at")
+
+    # Existing 24-hour tokens predate issued_at; infer their issue time.
+    if issued_at.blank?
+      expires_at = token_value(payload, "expires_at")
+      return true if expires_at.blank?
+
+      issued_at = expires_at.to_i - 24.hours.to_i
+    end
+
+    issued_at.to_f <= changed_at.to_f
+  end
+
 
   def resolve_management_membership(user, organization_id, membership_id)
     membership = if organization_id.present?

@@ -333,3 +333,8 @@ button { cursor: pointer; }
     width: 100%;
   }
 }
+
+/* Password reset */
+.text-link { display: inline-flex; border: 0; padding: 0; margin: -7px 0 16px; background: transparent; color: #687b48; font-size: 11px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
+.text-link:hover { color: #26322d; }
+.login-success { margin: 0 0 16px; padding: 12px 14px; background: #e7edd0; color: #52633a; font-size: 11px; line-height: 1.6; }
