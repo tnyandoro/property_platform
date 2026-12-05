@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { Bell, Building2, CalendarDays, FileText, LogOut, Wrench } from 'lucide-react'
 import { api, apiUrl, downloadFile } from './api'
 import propakeepLogo from './assets/PropaKeep logo.png'
+import { PhotoPicker } from './PhotoPicker'
 
 type TenantDashboardData = {
   profile: {
@@ -460,17 +461,17 @@ export function TenantDashboard({ onSignOut }: Props) {
               {request.description && <p className="tenant-feed-body">{request.description}</p>}
               {request.updates[0] && <div className="tenant-published-update"><strong>Latest update</strong><p>{request.updates[0].body}</p>{request.updates[0].scheduled_start_at && <small>Visit planned for {date(request.updates[0].scheduled_start_at)}. </small>}<small>{date(request.updates[0].published_at)}</small></div>}
               <label className="tenant-form-field">
-                <span>Upload supporting evidence</span>
-                <input
-                  type="file"
-                  accept=".pdf,image/jpeg,image/png,image/webp"
-                  disabled={uploadingRequestId === request.id}
-                  onChange={(event) => {
-                    const file = event.target.files?.[0]
-                    if (file) void uploadMaintenanceDocument(request.id, file)
-                  }}
-                />
+                <span>Upload supporting document</span>
+                <input type="file" accept=".pdf" disabled={uploadingRequestId === request.id} onChange={(event) => {
+                  const file = event.currentTarget.files?.[0]
+                  if (file) void uploadMaintenanceDocument(request.id, file)
+                  event.currentTarget.value = ''
+                }} />
               </label>
+              <div className="tenant-form-field">
+                <span>Upload photo evidence</span>
+                <PhotoPicker disabled={uploadingRequestId === request.id} onSelect={(file) => void uploadMaintenanceDocument(request.id, file)} />
+              </div>
               {uploadError && <div className="error-banner" role="alert">{uploadError}</div>}
               {downloadError && <div className="error-banner" role="alert">{downloadError}</div>}
               {request.documents.length > 0 && <div className="tenant-request-documents">
