@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { CalendarDays, Check, ChevronDown, ChevronLeft, ChevronRight, Clock3, FileText, History, Plus, Search, Wrench, X } from 'lucide-react'
 import { api } from './api'
+import { PhotoPicker } from './PhotoPicker'
 import {
   activePropertyAssignments,
   calendarGridDates,
@@ -1283,7 +1284,19 @@ function MaintenanceRequestDetails({
         : <p className="maintenance-muted">No supporting documents have been attached.</p>}
       <div className="maintenance-upload-form">
         <label>Evidence type<select value={documentType} onChange={(event) => setDocumentType(event.target.value)}>{['quotation', 'approval', 'work_order', 'before_photo', 'after_photo', 'invoice', 'receipt', 'payment_proof', 'completion_report', 'compliance_certificate', 'other'].map((value) => <option key={value} value={value}>{readable(value)}</option>)}</select></label>
-        <label>Attach document or photo<input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.doc,.docx" disabled={saving} onChange={(event) => { void onUpload(request, event.target.files?.[0], documentType); event.currentTarget.value = '' }} /></label>
+        <div className="maintenance-upload-controls">
+          <label>
+            Attach document
+            <input type="file" accept=".pdf,.doc,.docx" disabled={saving} onChange={(event) => {
+              void onUpload(request, event.currentTarget.files?.[0], documentType)
+              event.currentTarget.value = ''
+            }} />
+          </label>
+          <div className="maintenance-photo-control">
+            <span>Attach photo evidence</span>
+            <PhotoPicker disabled={saving} onSelect={(file) => void onUpload(request, file, documentType)} />
+          </div>
+        </div>
       </div>
     </section>
 
