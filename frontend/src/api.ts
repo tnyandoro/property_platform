@@ -9,7 +9,7 @@ type ApiErrorBody = { error?: string; errors?: string[] }
  * Production falls back to the deployed Render API.
  */
 export function apiUrl(path: string): string {
-  return buildApiUrl(path, import.meta.env.VITE_API_URL, import.meta.env.DEV)
+  return buildApiUrl(path, import.meta.env.VITE_API_URL, !import.meta.env.PROD)
 }
 
 export async function responseError(response: Response): Promise<string> {

@@ -124,9 +124,6 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     get "/api/v1/tenant/properties/#{@property.id}/photos/#{photo.id}/download",
       headers: tenant_headers
 
-<<<<<<< HEAD
-    assert_includes [200, 302], response.status
-=======
     assert_response :success
     assert_equal "image/png", response.media_type
     assert_equal "tenant photo", response.body
@@ -182,7 +179,6 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       headers: tenant_headers
 
     assert_response :not_found
->>>>>>> origin/feature/tenant-evidence-and-workflows
   end
 
   private
