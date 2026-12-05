@@ -414,3 +414,24 @@
   .maintenance-table td::before { color: #87938a; content: attr(data-label); flex: 0 0 38%; font-size: 8px; text-align: left; text-transform: uppercase; }
   .maintenance-table tr.selected td { background: transparent; }
 }
+
+
+/* Mobile property and inspection workspaces */
+@media (max-width: 600px) {
+  .detail-workspace, .inspection-form, .inspection-review { position: fixed; inset: 0; width: 100%; height: 100%; max-height: 100dvh; border-radius: 0; overflow-x: hidden; overflow-y: auto; padding-bottom: env(safe-area-inset-bottom); }
+  .detail-header { gap: 12px; padding: 20px 16px 16px; }
+  .detail-header h2 { font-size: 21px; overflow-wrap: anywhere; }
+  .detail-tabs { gap: 5px; padding: 10px 12px 0; }
+  .detail-tabs button { flex: 0 0 auto; min-height: 42px; }
+  .detail-content, .inspection-form-body, .inspection-body { padding: 18px 16px 30px; }
+  .form-item-header { align-items: flex-start; flex-wrap: wrap; gap: 12px; }
+  .form-item-header > div:first-child { min-width: 0; overflow-wrap: anywhere; }
+  .rating-control { flex-wrap: wrap; }
+  .rating-control button { width: 38px; height: 38px; }
+  .inspection-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .inspection-item-report { max-height: calc(100dvh - 24px - env(safe-area-inset-bottom)); }
+}
+@media (max-width: 380px) {
+  .detail-header, .detail-content, .inspection-form-body, .inspection-body { padding-left: 12px; padding-right: 12px; }
+  .inspection-summary { grid-template-columns: 1fr; }
+}
