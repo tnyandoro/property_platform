@@ -1,7 +1,8 @@
 
 import { useEffect, useState } from 'react'
 import { Bell, Building2, CalendarDays, FileText, LogOut, Wrench } from 'lucide-react'
-import { api, apiUrl } from './api'
+import { api, apiUrl, downloadFile } from './api'
+import propakeepLogo from './assets/PropaKeep logo.png'
 
 type TenantDashboardData = {
   profile: {
@@ -49,6 +50,15 @@ type TenantDashboardData = {
     priority: string
     status: string
     submitted_at: string
+    documents: Array<{
+      id: string
+      title: string
+      document_type: string
+      content_type?: string | null
+      file_size_bytes?: number | null
+      created_at: string
+      download_url: string
+    }>
     updates: Array<{
       id: string
       update_type: string
@@ -67,6 +77,18 @@ type TenantDashboardData = {
     proposed_rent: { amount: number | string; currency: string }
     expires_at?: string | null
     shared_document?: { id: string; title: string; document_type: string } | null
+  }>
+  extension_requests: Array<{
+    id: string
+    lease_id: string
+    property_name: string
+    requested_end_date: string
+    message?: string | null
+    status: string
+    created_at: string
+    responded_at?: string | null
+    response_notes?: string | null
+    renewal_proposal_id?: string | null
   }>
   notifications: Array<{
     id: string
@@ -136,6 +158,9 @@ export function TenantDashboard({ onSignOut }: Props) {
   const [renewalError, setRenewalError] = useState('')
   const [uploadingRequestId, setUploadingRequestId] = useState('')
   const [uploadError, setUploadError] = useState('')
+  const [downloadError, setDownloadError] = useState('')
+  const [notificationError, setNotificationError] = useState('')
+  const [markingNotificationId, setMarkingNotificationId] = useState('')
 
   useEffect(() => {
     let active = true
@@ -158,7 +183,6 @@ export function TenantDashboard({ onSignOut }: Props) {
 
   const submitMaintenanceRequest = async (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault()
-
     const leaseId = selectedLeaseId || dashboard?.tenancies[0]?.lease.id
 
     if (!leaseId) {
@@ -206,9 +230,8 @@ export function TenantDashboard({ onSignOut }: Props) {
     }
   }
 
-  const submitExtensionRequest = async (event: React.FormEvent<HTMLFormElement>) => {
+  const submitExtensionRequest = async (event: React.FormEvent<HTMLFormElement>, leaseId: string) => {
     event.preventDefault()
-    const leaseId = selectedLeaseId || dashboard?.tenancies[0]?.lease.id
     if (!leaseId || !extensionDate) return
 
     try {
@@ -227,6 +250,26 @@ export function TenantDashboard({ onSignOut }: Props) {
       setRenewalError('')
     } catch (err: unknown) {
       setRenewalError(errorMessage(err, 'The extension request could not be submitted.'))
+    }
+  }
+
+  const markNotificationRead = async (notificationId: string) => {
+    setNotificationError('')
+    setMarkingNotificationId(notificationId)
+    try {
+      await api(`/tenant/notifications/${notificationId}/read`, { method: 'PATCH' })
+      setDashboard((current) => current ? {
+        ...current,
+        notifications: current.notifications.map((notification) =>
+          notification.id === notificationId
+            ? { ...notification, read_at: new Date().toISOString() }
+            : notification,
+        ),
+      } : current)
+    } catch (err: unknown) {
+      setNotificationError(errorMessage(err, 'This notification could not be marked as read.'))
+    } finally {
+      setMarkingNotificationId('')
     }
   }
 
@@ -258,11 +301,22 @@ export function TenantDashboard({ onSignOut }: Props) {
         method: 'POST',
         body: form,
       })
-      setRenewalMessage('Your supporting document was uploaded.')
+      const updatedDashboard = await api<TenantDashboardData>('/tenant/dashboard')
+      setDashboard(updatedDashboard)
+      setRenewalMessage('Your supporting document was uploaded and is now listed below.')
     } catch (err: unknown) {
       setUploadError(errorMessage(err, 'The supporting document could not be uploaded.'))
     } finally {
       setUploadingRequestId('')
+    }
+  }
+
+  const downloadTenantDocument = async (document: TenantDashboardData['maintenance_requests'][number]['documents'][number]) => {
+    setDownloadError('')
+    try {
+      await downloadFile(document.download_url, document.title || 'tenant-evidence')
+    } catch (err: unknown) {
+      setDownloadError(errorMessage(err, 'The evidence file could not be downloaded.'))
     }
   }
 
@@ -276,7 +330,7 @@ export function TenantDashboard({ onSignOut }: Props) {
 
   return <div className="tenant-shell">
     <header className="tenant-header">
-      <div className="brand"><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / tenant</span></div>
+      <div className="brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <button className="tenant-signout" type="button" onClick={onSignOut}><LogOut size={15} /> Sign out</button>
     </header>
 
@@ -296,6 +350,9 @@ export function TenantDashboard({ onSignOut }: Props) {
           <div><span>Open maintenance</span><strong>{openRequests.toString().padStart(2, '0')}</strong></div>
           <div><span>Unread updates</span><strong>{unreadNotifications.toString().padStart(2, '0')}</strong></div>
         </section>
+
+        {renewalError && <div className="error-banner" role="alert">{renewalError}</div>}
+        {renewalMessage && <div className="success-banner" role="status">{renewalMessage}</div>}
 
         <section className="tenant-section">
           <div className="tenant-section-heading"><div><p className="eyebrow">Your tenancy</p><h2>Your home</h2></div></div>
@@ -317,7 +374,7 @@ export function TenantDashboard({ onSignOut }: Props) {
                   <img key={photo.id} src={apiUrl(photo.download_url)} alt={photo.caption || tenancy.property.name} />)}
               </div>}
               {tenancy.lease.terms_summary && <p className="tenant-property-description">{tenancy.lease.terms_summary}</p>}
-              <form className="tenant-extension-form" onSubmit={submitExtensionRequest}>
+              <form className="tenant-extension-form" onSubmit={(event) => void submitExtensionRequest(event, tenancy.lease.id)}>
                 <h3>Request a lease extension</h3>
                 <label className="tenant-form-field">
                   <span>Requested end date</span>
@@ -415,6 +472,19 @@ export function TenantDashboard({ onSignOut }: Props) {
                 />
               </label>
               {uploadError && <div className="error-banner" role="alert">{uploadError}</div>}
+              {downloadError && <div className="error-banner" role="alert">{downloadError}</div>}
+              {request.documents.length > 0 && <div className="tenant-request-documents">
+                <h4>Supporting evidence</h4>
+                <ul className="tenant-document-list">
+                  {request.documents.map((document) => <li key={document.id}>
+                    <FileText size={15} />
+                    <button type="button" className="tenant-document-download" onClick={() => void downloadTenantDocument(document)}>
+                      {document.title || 'Uploaded evidence'}
+                    </button>
+                    <small>{date(document.created_at)}</small>
+                  </li>)}
+                </ul>
+              </div>}
             </article>)}</div> : <div className="tenant-empty compact"><p>You have no maintenance requests to show.</p></div>}
 
             {!dashboard.tenancies.length && <div className="tenant-empty compact"><p>You need an active tenancy before you can submit a maintenance request.</p></div>}
@@ -422,13 +492,25 @@ export function TenantDashboard({ onSignOut }: Props) {
 
           <section className="tenant-section">
             <div className="tenant-section-heading"><div><p className="eyebrow">From your property team</p><h2>Notifications</h2></div><Bell size={19} /></div>
-            {dashboard.notifications.length ? <div className="tenant-feed">{dashboard.notifications.map((notification) => <article className="tenant-notification" key={notification.id}>
+            {notificationError && <div className="error-banner" role="alert">{notificationError}</div>}
+            {dashboard.notifications.length ? <div className="tenant-feed">{dashboard.notifications.map((notification) => <article className={`tenant-notification${notification.read_at ? '' : ' unread'}`} key={notification.id}>
               <div className="tenant-feed-heading"><h3>{notification.title}</h3>{!notification.read_at && <span className="tenant-unread">New</span>}</div>
-              <p>{notification.body}</p><small>{date(notification.created_at)}</small>
+              <p>{notification.body}</p>
+              <div className="tenant-notification-footer"><small>{date(notification.created_at)}</small>{!notification.read_at && <button type="button" className="tenant-mark-read" disabled={markingNotificationId === notification.id} onClick={() => void markNotificationRead(notification.id)}>{markingNotificationId === notification.id ? 'Saving…' : 'Mark as read'}</button>}</div>
             </article>)}</div> : <div className="tenant-empty compact"><p>You’re all caught up.</p></div>}
           </section>
         </div>
 
+
+        {dashboard.extension_requests.length > 0 && <section className="tenant-section">
+          <div className="tenant-section-heading"><div><p className="eyebrow">Lease updates</p><h2>Extension requests</h2></div></div>
+          <div className="tenant-feed">{dashboard.extension_requests.map((request) => <article className="tenant-feed-item" key={request.id}>
+            <div className="tenant-feed-heading"><div><h3>{request.property_name}</h3><p>Requested end date: {date(request.requested_end_date)}</p></div><span className="tenant-status">{label(request.status)}</span></div>
+            {request.message && <p className="tenant-feed-body">{request.message}</p>}
+            {request.response_notes && <p className="tenant-published-update">{request.response_notes}</p>}
+            <small>Submitted {date(request.created_at)}{request.responded_at ? ` · Reviewed ${date(request.responded_at)}` : ''}</small>
+          </article>)}</div>
+        </section>}
         {dashboard.renewal_proposals.length > 0 && <section className="tenant-section">
           <div className="tenant-section-heading"><div><p className="eyebrow">Lease updates</p><h2>Renewal proposals</h2></div></div>
           <div className="tenant-feed">{dashboard.renewal_proposals.map((proposal) => <article className="tenant-feed-item" key={proposal.id}>

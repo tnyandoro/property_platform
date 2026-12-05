@@ -4,7 +4,7 @@ module Api
       include PropertyManagerAuthorization
 
       def create
-        return unless authorize_active_property_manager
+        return unless authorize_renewal_proposer
 
         lease = property.leases.find(params[:lease_id])
         attributes = params.require(:renewal_proposal).permit(

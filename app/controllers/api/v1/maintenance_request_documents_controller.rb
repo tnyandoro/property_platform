@@ -26,6 +26,26 @@ module Api
         render json: @request.documents.order(:created_at, :id).map { |document| document_payload(document) }
       end
 
+      def publish
+        return unless authorize_request_manager
+
+        document = @request.documents.where(organization_id: current_organization.id).find(params[:document_id])
+        document.update!(visibility: "tenant_visible", published_by: current_user, published_at: Time.current)
+        render json: document_payload(document)
+      rescue ActiveRecord::RecordInvalid => error
+        render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
+      end
+
+      def unpublish
+        return unless authorize_request_manager
+
+        document = @request.documents.where(organization_id: current_organization.id).find(params[:document_id])
+        document.update!(visibility: "internal", published_by: nil, published_at: nil)
+        render json: document_payload(document)
+      rescue ActiveRecord::RecordInvalid => error
+        render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
+      end
+
       def create
         return unless authorize_active_property_manager
 
@@ -60,6 +80,13 @@ module Api
       end
 
       private
+
+      def authorize_request_manager
+        return true if current_user.authorized_for_property?(@request.property, "publish_tenant_information")
+
+        render json: { error: "Only an active property manager can publish maintenance evidence." }, status: :forbidden
+        false
+      end
 
       def set_request
         @request = property.maintenance_requests.find(params[:maintenance_request_id])

@@ -61,6 +61,9 @@ Rails.application.routes.draw do
         get  "leases", to: "leases#index"
         post "leases", to: "leases#create"
         post "leases/:lease_id/renewal_proposals", to: "lease_renewal_proposals#create"
+        get "leases/:lease_id/extension_requests", to: "lease_extension_requests#index"
+        post "leases/:lease_id/extension_requests/:extension_request_id/reject", to: "lease_extension_requests#reject"
+        post "leases/:lease_id/extension_requests/:extension_request_id/create_proposal", to: "lease_extension_requests#create_proposal"
         get "maintenance_requests", to: "maintenance_requests#index"
         post "maintenance_requests", to: "maintenance_requests#create"
         get "maintenance_requests/:maintenance_request_id", to: "maintenance_requests#show", as: :maintenance_request
@@ -85,6 +88,8 @@ Rails.application.routes.draw do
         post "maintenance_requests/:maintenance_request_id/payments/:payment_id/mark_paid", to: "maintenance_requests#mark_payment_paid"
         get "maintenance_requests/:maintenance_request_id/documents", to: "maintenance_request_documents#index"
         post "maintenance_requests/:maintenance_request_id/documents", to: "maintenance_request_documents#create"
+        post "maintenance_requests/:maintenance_request_id/documents/:document_id/publish", to: "maintenance_request_documents#publish"
+        post "maintenance_requests/:maintenance_request_id/documents/:document_id/unpublish", to: "maintenance_request_documents#unpublish"
         get "maintenance_schedules", to: "maintenance_schedules#index"
         post "maintenance_schedules", to: "maintenance_schedules#create"
         patch "maintenance_schedules/:maintenance_schedule_id", to: "maintenance_schedules#update"

@@ -31,6 +31,7 @@ module Api
             tenancies: leases.map { |lease| tenancy_payload(lease) },
             maintenance_requests: requests.map { |request| maintenance_request_payload(request) },
             renewal_proposals: renewal_proposal_payloads(leases),
+            extension_requests: extension_request_payloads(leases, profile),
             notifications: notification_payloads(profile, lease_ids)
           }
         end
@@ -53,7 +54,7 @@ module Api
 
         def eligible_leases(profile)
           Lease.joins(:property, :unit)
-            .includes(:property, :unit, :documents, renewal_proposals: :document)
+            .includes(:property, :unit, :documents, renewal_proposals: :document, extension_requests: :tenant_profile)
             .where(
               organization_id: current_organization.id,
               tenant_id: profile.party_id,
@@ -165,6 +166,28 @@ module Api
             end
         end
 
+        def extension_request_payloads(leases, profile)
+          leases.flat_map do |lease|
+            lease.extension_requests.filter_map do |request|
+              next unless request.organization_id == current_organization.id &&
+                request.tenant_profile_id == profile.id
+
+              {
+                id: request.id,
+                lease_id: lease.id,
+                property_name: lease.property.name,
+                requested_end_date: request.requested_end_date,
+                message: request.message,
+                status: request.status,
+                created_at: request.created_at,
+                responded_at: request.responded_at,
+                response_notes: request.response_notes,
+                renewal_proposal_id: request.lease_renewal_proposal_id
+              }
+            end
+          end
+        end
+
         def renewal_proposal_payloads(leases)
           leases.flat_map do |lease|
             lease.renewal_proposals.filter_map do |proposal|
@@ -207,6 +230,7 @@ module Api
             priority: request.priority,
             status: TENANT_STATUSES.fetch(request.status, "under_review"),
             submitted_at: request.reported_at,
+            documents: tenant_request_documents(request),
             updates: request.updates.select { |update| update.status == "published" }
               .sort_by(&:published_at).reverse.map do |update|
                 {
@@ -219,6 +243,26 @@ module Api
                 }
               end
           }
+        end
+
+        def tenant_request_documents(request)
+          request.documents
+            .where(
+              organization_id: current_organization.id,
+              visibility: "tenant_visible"
+            )
+            .order(created_at: :desc)
+            .map do |document|
+              {
+                id: document.id,
+                title: document.title,
+                document_type: document.document_type,
+                content_type: document.content_type,
+                file_size_bytes: document.file_size_bytes,
+                created_at: document.created_at,
+                download_url: "/api/v1/tenant/documents/#{document.id}/download"
+              }
+            end
         end
 
         def notification_payloads(profile, lease_ids)
