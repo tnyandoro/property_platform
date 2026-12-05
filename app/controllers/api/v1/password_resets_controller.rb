@@ -52,20 +52,20 @@ module Api
                  sent_at.present? &&
                  sent_at >= RESET_TOKEN_LIFETIME.ago &&
                  sent_at <= Time.current
-            return invalid_reset_link
+            next invalid_reset_link
           end
 
           password = params[:password].to_s
           confirmation = params[:password_confirmation].to_s
 
           if password.length < 8
-            return render json: {
+            next render json: {
               errors: ["Password must be at least 8 characters."]
             }, status: :unprocessable_entity
           end
 
           if password != confirmation
-            return render json: {
+            next render json: {
               errors: ["Password confirmation does not match."]
             }, status: :unprocessable_entity
           end

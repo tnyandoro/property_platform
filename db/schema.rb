@@ -920,7 +920,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_04_090000) do
     t.datetime "updated_at", null: false
     t.string "organization_role", default: "member", null: false
     t.datetime "email_verified_at"
+    t.string "password_reset_token_digest"
+    t.datetime "password_reset_sent_at"
+    t.datetime "password_changed_at"
     t.index ["organization_id", "email"], name: "index_users_on_organization_id_and_email", unique: true
+    t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
     t.index ["organization_id"], name: "index_users_on_organization_id"
     t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying, 'administrator'::character varying]::text[])", name: "users_organization_role_check"
   end
