@@ -418,3 +418,18 @@ button { cursor: pointer; }
 .tenant-mark-read { border: 0; background: transparent; color: #596d43; padding: 6px 0; font: inherit; font-size: 10px; font-weight: 700; cursor: pointer; }
 .tenant-mark-read:disabled { opacity: .55; cursor: wait; }
 @media (max-width: 520px) { .tenant-notification-footer { align-items: flex-start; flex-direction: column; gap: 4px; } .tenant-mark-read { min-height: 36px; } }
+
+
+/* Shared camera and gallery photo controls */
+.photo-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+.photo-picker-button { position: relative; display: inline-flex; align-items: center; justify-content: center; min-height: 42px; padding: 9px 13px; border: 1px solid #cbd2c8; border-radius: 6px; background: #f4f0e8; color: #26322d; font: 600 12px 'Manrope', sans-serif; cursor: pointer; touch-action: manipulation; }
+.photo-picker-button:focus-within { outline: 2px solid #697a4b; outline-offset: 2px; }
+.photo-picker-button input { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+.photo-picker-button:has(input:disabled) { opacity: .55; cursor: wait; }
+.photo-picker-compact { gap: 5px; }
+.photo-picker-compact .photo-picker-button { min-height: 36px; padding: 7px 9px; background: rgba(255,255,255,.94); font-size: 10px; }
+.photo-upload-status { color: #697a4b; font-size: 10px; }
+.maintenance-upload-controls { display: grid; gap: 12px; min-width: 0; }
+.maintenance-upload-controls > label, .maintenance-photo-control { display: grid; gap: 7px; min-width: 0; }
+.maintenance-photo-control > span { color: #647168; font: 9px 'DM Mono', monospace; letter-spacing: .04em; text-transform: uppercase; }
+@media (max-width: 520px) { .photo-picker { gap: 7px; } .photo-picker-button { min-height: 44px; flex: 1 1 auto; } .photo-picker-compact .photo-picker-button { min-height: 40px; } }
