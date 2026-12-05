@@ -9,6 +9,9 @@ Rails.application.routes.draw do
     namespace :v1 do
       post "login", to: "sessions#create"
       delete "logout", to: "sessions#destroy"
+
+      post "password/forgot", to: "password_resets#create"
+      post "password/reset", to: "password_resets#update"
       resources :organization_memberships, only: %i[index create update destroy]
       get "owner/dashboard", to: "owner/dashboard#show"
 
