@@ -5,6 +5,7 @@ import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, Fi
 import { api } from './api'
 import { MaintenanceWorkspace } from './MaintenanceWorkspace'
 import { TenantDashboard } from './TenantDashboard'
+import { PhotoPicker } from './PhotoPicker'
 
 type Workspace = 'management' | 'tenant'
 type User = { id: string; email: string; first_name: string; last_name: string; organization_id: string; workspace?: Workspace }
@@ -483,10 +484,7 @@ function OverviewPanel({ property, portfolio, onPhotoUploaded }: { property: Pro
         ? <img src={property.cover_photo_url} alt={property.name} style={{ width: '100%', height: 180, objectFit: 'cover', display: 'block' }} />
         : <div style={{ width: '100%', height: 180, background: '#f0f0ec', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Building2 size={40} color="#c0bdb5" /></div>}
       <div style={{ position: 'absolute', bottom: 10, right: 10 }}>
-        <label style={{ cursor: 'pointer', background: 'rgba(0,0,0,0.55)', color: '#fff', fontSize: 12, padding: '5px 10px', borderRadius: 5, display: 'flex', alignItems: 'center', gap: 5 }}>
-          <input type="file" accept="image/*" style={{ display: 'none' }} disabled={uploading} onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadCover(f); e.currentTarget.value = '' }} />
-          {uploading ? 'Uploading…' : '📷 Change photo'}
-        </label>
+        <PhotoPicker compact disabled={uploading} onSelect={(file) => void uploadCover(file)} />
       </div>
       <span className={`condition ${property.condition || 'good'}`} style={{ position: 'absolute', top: 10, right: 10 }}>{property.condition || 'active'}</span>
     </div>
@@ -2093,15 +2091,13 @@ function InspectionForm({ propertyId, inspection, onClose, onSaved }: { property
                 <div className="rating-control">
                   {[1, 2, 3, 4, 5].map((score) => <button type="button" className={item.condition_score === score ? 'selected' : ''} key={score} onClick={() => updateItem(room.id, item.id, { condition_score: score, condition: score <= 2 ? 'poor' : score === 3 ? 'fair' : 'good' })}>{score}</button>)}
                 </div>
-                {photoUrls[item.id]
-                  ? <a href={photoUrls[item.id]} target="_blank" rel="noreferrer" title="View photo">
-                      <img src={photoUrls[item.id]} alt="inspection photo" style={{ width: 36, height: 36, objectFit: 'cover', borderRadius: 4, border: '1px solid #e5e7eb' }} />
-                    </a>
-                  : <label title="Attach photo" style={{ cursor: 'pointer', color: '#87938a', fontSize: 14 }}>
-                      <input type="file" accept="image/*" style={{ display: 'none' }} disabled={uploading === item.id}
-                        onChange={(e) => { const f = e.target.files?.[0]; if (f) uploadPhoto(room.id, item.id, f) }} />
-                      {uploading === item.id ? <span style={{ fontSize: 10 }}>…</span> : '📎'}
-                    </label>}
+                <div style={{ display: 'grid', justifyItems: 'end', gap: 5 }}>
+                  {photoUrls[item.id] && <a href={photoUrls[item.id]} target="_blank" rel="noreferrer" title="View photo">
+                    <img src={photoUrls[item.id]} alt="Inspection evidence" style={{ width: 42, height: 42, objectFit: 'cover', borderRadius: 4, border: '1px solid #e5e7eb' }} />
+                  </a>}
+                  <PhotoPicker compact disabled={uploading === item.id} onSelect={(file) => void uploadPhoto(room.id, item.id, file)} />
+                  {uploading === item.id && <span className="photo-upload-status">Uploading…</span>}
+                </div>
               </div>
             </div>
             <label className="inspection-item-description">
@@ -2134,19 +2130,16 @@ function CreateProperty({ onClose, onCreated }: { onClose: () => void; onCreated
   const [photoPreview, setPhotoPreview] = useState<string | null>(null)
   const [photoFile, setPhotoFile] = useState<File | null>(null)
 
-  function pickFile(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0]
-    if (!f) return
-    if (f.size > MAX_PHOTO_UPLOAD_SIZE) {
+  function pickFile(file: File) {
+    if (file.size > MAX_PHOTO_UPLOAD_SIZE) {
       setPhotoFile(null)
       setPhotoPreview(null)
       setError(PHOTO_SIZE_ERROR)
-      e.currentTarget.value = ''
       return
     }
     setError('')
-    setPhotoFile(f)
-    setPhotoPreview(URL.createObjectURL(f))
+    setPhotoFile(file)
+    setPhotoPreview(URL.createObjectURL(file))
   }
 
   async function submit(event: React.FormEvent) {
@@ -2174,16 +2167,13 @@ function CreateProperty({ onClose, onCreated }: { onClose: () => void; onCreated
         <button type="button" className="icon-button" onClick={onClose}><X size={18} /></button>
       </div>
 
-      {/* Cover photo picker */}
-      <label style={{ display: 'block', cursor: 'pointer', marginBottom: 16 }}>
-        <p className="eyebrow" style={{ marginBottom: 6 }}>Cover photo <span style={{ color: '#87938a', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>— optional, up to 10 MiB</span></p>
-        <input type="file" accept="image/*" style={{ display: 'none' }} onChange={pickFile} />
-        <div style={{ width: '100%', height: 140, borderRadius: 8, overflow: 'hidden', background: '#f0f0ec', display: 'flex', alignItems: 'center', justifyContent: 'center', border: '2px dashed #d1cfc8' }}>
-          {photoPreview
-            ? <img src={photoPreview} alt="preview" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
-            : <div style={{ textAlign: 'center', color: '#87938a' }}><div style={{ fontSize: 28 }}>📷</div><p style={{ margin: '6px 0 0', fontSize: 12 }}>Click to add a photo</p></div>}
-        </div>
-      </label>
+      <div style={{ marginBottom: 16 }}>
+        <p className="eyebrow" style={{ marginBottom: 6 }}>
+          Cover photo <span style={{ color: '#87938a', fontWeight: 400, textTransform: 'none', letterSpacing: 0 }}>— optional, up to 10 MiB</span>
+        </p>
+        {photoPreview && <img src={photoPreview} alt="Property cover preview" style={{ width: '100%', height: 140, objectFit: 'cover', borderRadius: 8, marginBottom: 8 }} />}
+        <PhotoPicker onSelect={pickFile} />
+      </div>
 
       <label>Property name<input value={draft.name} onChange={(e) => setDraft({ ...draft, name: e.target.value })} placeholder="e.g. Acme House" required /></label>
       <div className="form-grid">
