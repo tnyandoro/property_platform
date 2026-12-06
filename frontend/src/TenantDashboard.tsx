@@ -2,6 +2,7 @@
 import { useEffect, useState } from 'react'
 import { Bell, Building2, CalendarDays, FileText, LogOut, Wrench } from 'lucide-react'
 import { api, apiUrl } from './api'
+import { PhotoPicker } from './PhotoPicker'
 
 type TenantDashboardData = {
   profile: {
@@ -258,9 +259,9 @@ export function TenantDashboard({ onSignOut }: Props) {
         method: 'POST',
         body: form,
       })
-      setRenewalMessage('Your supporting document was uploaded.')
+      setRenewalMessage('Your supporting evidence was uploaded.')
     } catch (err: unknown) {
-      setUploadError(errorMessage(err, 'The supporting document could not be uploaded.'))
+      setUploadError(errorMessage(err, 'The supporting evidence could not be uploaded.'))
     } finally {
       setUploadingRequestId('')
     }
@@ -402,18 +403,26 @@ export function TenantDashboard({ onSignOut }: Props) {
               <div className="tenant-feed-heading"><div><h3>{request.title}</h3><p>{label(request.category)} · Submitted {date(request.submitted_at)}</p></div><span className={`tenant-status status-${request.status}`}>{label(request.status)}</span></div>
               {request.description && <p className="tenant-feed-body">{request.description}</p>}
               {request.updates[0] && <div className="tenant-published-update"><strong>Latest update</strong><p>{request.updates[0].body}</p>{request.updates[0].scheduled_start_at && <small>Visit planned for {date(request.updates[0].scheduled_start_at)}. </small>}<small>{date(request.updates[0].published_at)}</small></div>}
-              <label className="tenant-form-field">
-                <span>Upload supporting evidence</span>
+              <div className="tenant-form-field">
+                <span>Upload supporting document (PDF)</span>
                 <input
                   type="file"
-                  accept=".pdf,image/jpeg,image/png,image/webp"
+                  accept="application/pdf,.pdf"
                   disabled={uploadingRequestId === request.id}
                   onChange={(event) => {
-                    const file = event.target.files?.[0]
+                    const file = event.currentTarget.files?.[0]
                     if (file) void uploadMaintenanceDocument(request.id, file)
+                    event.currentTarget.value = ''
                   }}
                 />
-              </label>
+              </div>
+              <div className="tenant-form-field">
+                <span>Upload photo evidence</span>
+                <PhotoPicker
+                  disabled={uploadingRequestId === request.id}
+                  onSelect={(file) => void uploadMaintenanceDocument(request.id, file)}
+                />
+              </div>
               {uploadError && <div className="error-banner" role="alert">{uploadError}</div>}
             </article>)}</div> : <div className="tenant-empty compact"><p>You have no maintenance requests to show.</p></div>}
 
