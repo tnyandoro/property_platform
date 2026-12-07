@@ -1,8 +1,11 @@
 type ApiErrorBody = { error?: string; errors?: string[] }
 
-// Keep production pointed at the deployed Rails API even if a Vercel environment
-// variable is accidentally missing. VITE_API_URL can still override this per environment.
-const API_BASE_URL = (import.meta.env.VITE_API_URL || 'https://property-platform-0iwe.onrender.com').replace(/\/+$/, '')
+// Use the local Rails API during development and Render in production.
+// VITE_API_URL can override either default.
+const DEFAULT_API_URL = import.meta.env.DEV
+  ? 'http://localhost:3000'
+  : 'https://property-platform-0iwe.onrender.com'
+const API_BASE_URL = (import.meta.env.VITE_API_URL || DEFAULT_API_URL).replace(/\/+$/, '')
 
 export function apiUrl(path: string): string {
   return `${API_BASE_URL}/api/v1${path}`
