@@ -195,7 +195,59 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+
+  test "tenant cannot list or download another tenant's maintenance evidence" do
+    own_request = create_tenant_request(@tenant_user, @tenant_party, @lease, "My leaking tap")
+
+    other_user = create_user(@organization, "other-evidence-tenant")
+    other_party = @organization.parties.create!(party_type: "individual", name: "Other Evidence Tenant")
+    account = PartyAccount.create!(
+      organization: @organization,
+      user: other_user,
+      party: other_party,
+      status: "verified",
+      verified_by: @manager,
+      verified_at: Time.current
+    )
+    TenantProfile.create!(organization: @organization, party_account: account)
+    other_lease = create_lease(other_party, @unit)
+    other_request = create_tenant_request(other_user, other_party, other_lease, "Other tenant leak")
+
+    own_document = create_tenant_evidence_document(own_request, @tenant_user)
+    other_document = create_tenant_evidence_document(other_request, other_user)
+    headers = authenticate_as(@tenant_user, workspace: "tenant")
+
+    get "/api/v1/tenant/maintenance_requests/#{other_request.id}/documents", headers: headers
+    assert_response :not_found
+
+    get "/api/v1/tenant/maintenance_requests/#{own_request.id}/documents", headers: headers
+    assert_response :success
+    assert_equal [own_document.id], response.parsed_body.pluck("id")
+    refute_includes response.parsed_body.pluck("id"), other_document.id
+
+    get "/api/v1/tenant/documents/#{other_document.id}/download", headers: headers
+    assert_response :not_found
+  end
+
   private
+
+
+  def create_tenant_evidence_document(request, user)
+    Document.create!(
+      organization: @organization,
+      property: @property,
+      maintenance_request: request,
+      uploaded_by: user,
+      document_type: "other",
+      title: "Tenant evidence",
+      storage_key: "tenant-evidence-#{SecureRandom.hex(8)}",
+      content_type: "application/pdf",
+      file_size_bytes: 128,
+      visibility: "tenant_visible",
+      published_by: user,
+      published_at: Time.current
+    )
+  end
 
   def create_user(organization, prefix, organization_role: "member")
     organization.users.create!(
