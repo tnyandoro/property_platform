@@ -84,6 +84,7 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
 
     mail = ActionMailer::Base.deliveries.last
     assert_equal [@user.email], mail.to
+    assert_includes mail.body.decoded, "Organisation: #{@organization.name}"
     token = extract_token(mail)
     assert token.present?
 
