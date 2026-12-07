@@ -107,7 +107,8 @@ button { cursor: pointer; }
 
 @media (max-width: 800px) {
   .sidebar { width: 66px; padding: 22px 12px; }
-  .sidebar .brand-logo { max-width: 42px; min-width: 0; }
+  .sidebar .brand:has(.brand-logo) { width: 42px; padding: 4px; box-sizing: border-box; }
+  .sidebar .brand-logo { max-width: 100%; min-width: 0; }
   .sidebar .brand span:last-child, .sidebar nav a:not(.active) span, .sidebar nav a:not(.active), .sidebar nav a.active span:not(.nav-count), .sidebar-footer { display: none; }
   .sidebar nav { margin-top: 58px; }
   .sidebar nav a.active { justify-content: center; }
