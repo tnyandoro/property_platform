@@ -10,9 +10,9 @@ user.assign_attributes(
   first_name: "Avery",
   last_name: "Admin",
   organization_role: "administrator",
-  email_verified_at: Time.current,
-  password: seed_password
+  email_verified_at: user.email_verified_at || Time.current
 )
+user.password = seed_password if user.new_record?
 user.save!
 
 admin_membership = organization.organization_memberships.find_or_initialize_by(user: user)
@@ -29,9 +29,9 @@ staff_users = {
     first_name: first_name,
     last_name: last_name,
     organization_role: "member",
-    email_verified_at: Time.current,
-    password: seed_password
+    email_verified_at: staff_user.email_verified_at || Time.current
   )
+  staff_user.password = seed_password if staff_user.new_record?
   staff_user.save!
 
   membership = organization.organization_memberships.find_or_initialize_by(user: staff_user)
@@ -87,8 +87,8 @@ property.property_assignments.find_or_create_by!(user: staff_users.fetch(:inspec
   )
 end
 
-previous_owner = organization.parties.find_or_create_by!(name: "Admire Smith", party_type: "individual")
-current_owner = organization.parties.find_or_create_by!(name: "Tendai Nyandoro", party_type: "individual")
+previous_owner = organization.parties.find_or_create_by!(name: "Alex Former Owner", party_type: "individual")
+current_owner = organization.parties.find_or_create_by!(name: "Jordan Sample Owner", party_type: "individual")
 
 previous_ownership = property.property_ownerships.find_or_initialize_by(
   organization: organization,
@@ -131,11 +131,11 @@ current_ownership.save!
 owner_user = User.find_or_initialize_by(email: "owner@acme.example", organization_id: nil)
 owner_user.skip_initial_organization_membership = true if owner_user.new_record?
 owner_user.assign_attributes(
-  first_name: "Tendai",
-  last_name: "Nyandoro",
-  email_verified_at: Time.current,
-  password: seed_password
+  first_name: "Jordan",
+  last_name: "Owner",
+  email_verified_at: owner_user.email_verified_at || Time.current
 )
+owner_user.password = seed_password if owner_user.new_record?
 owner_user.save!
 
 owner_party_account = organization.party_accounts.find_or_initialize_by(user: owner_user, party: current_owner)
@@ -174,9 +174,9 @@ tenant_user.skip_initial_organization_membership = true if tenant_user.new_recor
 tenant_user.assign_attributes(
   first_name: "Taylor",
   last_name: "Tenant",
-  email_verified_at: Time.current,
-  password: seed_password
+  email_verified_at: tenant_user.email_verified_at || Time.current
 )
+tenant_user.password = seed_password if tenant_user.new_record?
 tenant_user.save!
 
 tenant_party_account = organization.party_accounts.find_or_initialize_by(user: tenant_user, party: tenant_party)
