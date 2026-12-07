@@ -316,7 +316,7 @@ class TenantInvitationsTest < ActionDispatch::IntegrationTest
     encrypted_token = TenantInvitationTokenEncryptor.encrypt(token)
 
     assert_raises(ActiveSupport::MessageEncryptor::InvalidMessage) do
-      DeliverTenantInvitationJob.perform_now("#{encrypted_token}tampered")
+      DeliverTenantInvitationJob.perform_now(invitation.id, "#{encrypted_token}tampered")
     end
 
     assert_empty ActionMailer::Base.deliveries
