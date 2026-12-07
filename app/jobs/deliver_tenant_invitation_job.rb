@@ -1,8 +1,10 @@
+require "timeout"
+
 class DeliverTenantInvitationJob < ApplicationJob
   queue_as :mailers
 
   discard_on ActiveRecord::RecordNotFound
-  retry_on Net::OpenTimeout, Net::ReadTimeout, Faraday::Error,
+  retry_on Timeout::Error,
     wait: :polynomially_longer, attempts: 5
 
   def perform(invitation_id, encrypted_token)
