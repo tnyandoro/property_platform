@@ -180,8 +180,23 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
   end
 
   test "reset reports account validation errors without consuming the token" do
-    @user.update_column(:first_name, nil)
     token = request_reset
+    digest = Digest::SHA256.hexdigest(token)
+    original_find_by = User.method(:find_by)
+    original_update = @user.method(:update)
+
+    User.define_singleton_method(:find_by) do |*args, **kwargs|
+      if kwargs[:password_reset_token_digest] == digest
+        @user
+      else
+        original_find_by.call(*args, **kwargs)
+      end
+    end
+
+    @user.define_singleton_method(:update) do |*|
+      errors.add(:first_name, :blank)
+      false
+    end
 
     post "/api/v1/password/reset",
       params: reset_params(token, "NewPassword123!"),
@@ -189,7 +204,10 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
 
     assert_response :unprocessable_entity
     assert_includes response.parsed_body.fetch("errors"), "First name can't be blank"
-    assert @user.reload.password_reset_token_digest.present?
+    assert_equal digest, @user.reload.password_reset_token_digest
+  ensure
+    User.define_singleton_method(:find_by, original_find_by) if original_find_by
+    @user.define_singleton_method(:update, original_update) if original_update
   end
 
   test "short passwords and mismatched confirmations do not consume the token" do
