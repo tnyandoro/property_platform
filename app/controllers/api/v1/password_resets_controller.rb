@@ -18,7 +18,7 @@ module Api
           period: 15.minutes
         )
 
-        email_allowed = if email.present? && email.length <= 255
+        email_allowed = if ip_allowed && email.present? && email.length <= 255
           PasswordResetRateLimiter.allowed?(
             scope: "email",
             value: email,
