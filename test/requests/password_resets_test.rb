@@ -21,6 +21,44 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     assert_empty ActionMailer::Base.deliveries
   end
 
+  test "email enqueue failure is logged without exposing it in the response" do
+    original_mailer_method = PasswordResetMailer.method(:reset_instructions)
+    original_logger = Rails.logger
+    log_output = StringIO.new
+    Rails.logger = Logger.new(log_output)
+
+    PasswordResetMailer.define_singleton_method(:reset_instructions) do |*|
+      delivery = Object.new
+      delivery.define_singleton_method(:deliver_later) do
+        raise StandardError, "mail provider details"
+      end
+      delivery
+    end
+
+    post "/api/v1/password/forgot",
+      params: { email: @user.email },
+      as: :json
+
+    assert_response :ok
+    assert_equal(
+      "If an account exists for that email, password reset instructions have been sent.",
+      response.parsed_body.fetch("message")
+    )
+    assert @user.reload.password_reset_token_digest.present?
+
+    log_message = log_output.string
+    assert_includes log_message, "Password reset email delivery failed"
+    assert_includes log_message, @user.id.to_s
+    assert_includes log_message, "StandardError"
+    assert_not_includes log_message, "mail provider details"
+  ensure
+    PasswordResetMailer.define_singleton_method(
+      :reset_instructions,
+      original_mailer_method
+    ) if original_mailer_method
+    Rails.logger = original_logger if original_logger
+  end
+
   test "requesting a reset stores only a digest and emails a reset link" do
     perform_enqueued_jobs do
       post "/api/v1/password/forgot",
@@ -95,6 +133,24 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
       },
       as: :json
     assert_response :created
+  end
+
+  test "blank reset token is rejected" do
+    post "/api/v1/password/reset",
+      params: reset_params("", "NewPassword123!"),
+      as: :json
+
+    assert_response :unprocessable_entity
+    assert_match(/invalid or has expired/, response.parsed_body.fetch("error"))
+  end
+
+  test "oversized reset token is rejected" do
+    post "/api/v1/password/reset",
+      params: reset_params("a" * 257, "NewPassword123!"),
+      as: :json
+
+    assert_response :unprocessable_entity
+    assert_match(/invalid or has expired/, response.parsed_body.fetch("error"))
   end
 
   test "expired reset links are rejected" do
