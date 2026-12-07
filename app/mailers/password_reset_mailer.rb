@@ -1,6 +1,7 @@
 class PasswordResetMailer < ApplicationMailer
-  def reset_instructions(user, raw_token)
+  def reset_instructions(user, encrypted_token)
     @user = user
+    raw_token = PasswordResetTokenEncryptor.decrypt(encrypted_token)
 
     frontend_url = if Rails.env.production?
       ENV.fetch("FRONTEND_URL")
