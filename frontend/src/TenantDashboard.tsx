@@ -485,7 +485,7 @@ export function TenantDashboard({ onSignOut }: Props) {
               <div className="tenant-feed-heading"><div><h3>{request.title}</h3><p>{label(request.category)} · Submitted {date(request.submitted_at)}</p></div><span className={`tenant-status status-${request.status}`}>{label(request.status)}</span></div>
               {request.description && <p className="tenant-feed-body">{request.description}</p>}
               {request.updates[0] && <div className="tenant-published-update"><strong>Latest update</strong><p>{request.updates[0].body}</p>{request.updates[0].scheduled_start_at && <small>Visit planned for {date(request.updates[0].scheduled_start_at)}. </small>}<small>{date(request.updates[0].published_at)}</small></div>}
-              <div className="tenant-form-field">
+              <label className="tenant-form-field">
                 <span>Upload supporting document (PDF)</span>
                 <input
                   type="file"
@@ -497,7 +497,7 @@ export function TenantDashboard({ onSignOut }: Props) {
                     event.currentTarget.value = ''
                   }}
                 />
-              </div>
+              </label>
               <div className="tenant-form-field">
                 <span>Upload photo evidence</span>
                 <PhotoPicker
