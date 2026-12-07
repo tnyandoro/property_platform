@@ -56,3 +56,14 @@ The production Rails configuration uses Resend's HTTPS API delivery method; it d
 ### Production image uploads
 
 The Rails service stores uploaded images in Cloudinary. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the Rails hosting environment; never commit these values. Set `FRONTEND_URL` to the deployed frontend origin so browser uploads from that origin pass CORS checks.
+
+### Background jobs (Solid Queue)
+
+Production Active Job jobs are persisted by Solid Queue in the primary PostgreSQL database. The web service applies migrations during startup; run a separate Render Background Worker from the same repository and Dockerfile to process jobs.
+
+- Worker start command: `bundle exec ruby bin/jobs start`.
+- Give the worker the same database and Rails secrets as the web service, plus the email settings required by mail jobs (`RESEND_API_KEY`, `MAILER_FROM`, and `FRONTEND_URL`).
+- Deploy the web service and allow its migrations to complete before starting or restarting the worker.
+- Optional capacity settings: `JOB_THREADS` (default `3`) and `JOB_PROCESSES` (default `1`).
+
+The recurring maintenance scheduler runs `GenerateDueMaintenanceSchedulesJob` daily at 01:00 UTC. Keep the worker running continuously; queued jobs remain in PostgreSQL while it is stopped and resume when a worker starts.
