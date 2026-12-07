@@ -255,6 +255,73 @@ class TenantInvitationsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "queued invitation delivery ignores a token replaced by a resend" do
+    old_token = create_invitation_token
+    invitation = TenantInvitation.find_by!(
+      token_digest: Digest::SHA256.hexdigest(old_token)
+    )
+    new_token = SecureRandom.urlsafe_base64(32)
+    invitation.update!(token_digest: Digest::SHA256.hexdigest(new_token))
+
+    DeliverTenantInvitationJob.perform_now(
+      invitation.id,
+      TenantInvitationTokenEncryptor.encrypt(old_token)
+    )
+
+    assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "queued invitation delivery ignores a revoked invitation" do
+    token = create_invitation_token
+    invitation = TenantInvitation.find_by!(
+      token_digest: Digest::SHA256.hexdigest(token)
+    )
+    invitation.update!(
+      status: "revoked",
+      revoked_by: @admin,
+      revoked_at: Time.current
+    )
+
+    DeliverTenantInvitationJob.perform_now(
+      invitation.id,
+      TenantInvitationTokenEncryptor.encrypt(token)
+    )
+
+    assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "queued invitation delivery safely discards a deleted invitation" do
+    token = create_invitation_token
+    invitation = TenantInvitation.find_by!(
+      token_digest: Digest::SHA256.hexdigest(token)
+    )
+    invitation_id = invitation.id
+    invitation.destroy!
+
+    assert_nothing_raised do
+      DeliverTenantInvitationJob.perform_now(
+        invitation_id,
+        TenantInvitationTokenEncryptor.encrypt(token)
+      )
+    end
+
+    assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "queued invitation delivery rejects a tampered encrypted token" do
+    token = create_invitation_token
+    invitation = TenantInvitation.find_by!(
+      token_digest: Digest::SHA256.hexdigest(token)
+    )
+    encrypted_token = TenantInvitationTokenEncryptor.encrypt(token)
+
+    assert_raises(ActiveSupport::MessageEncryptor::InvalidMessage) do
+      DeliverTenantInvitationJob.perform_now("#{encrypted_token}tampered")
+    end
+
+    assert_empty ActionMailer::Base.deliveries
+  end
+
   test "revoking an invitation immediately invalidates its activation link" do
     token = create_invitation_token
 
