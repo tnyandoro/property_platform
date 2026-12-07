@@ -179,6 +179,19 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     assert @user.reload.password_reset_token_digest.present?
   end
 
+  test "reset reports account validation errors without consuming the token" do
+    @user.update_column(:first_name, nil)
+    token = request_reset
+
+    post "/api/v1/password/reset",
+      params: reset_params(token, "NewPassword123!"),
+      as: :json
+
+    assert_response :unprocessable_entity
+    assert_includes response.parsed_body.fetch("errors"), "First name can't be blank"
+    assert @user.reload.password_reset_token_digest.present?
+  end
+
   test "short passwords and mismatched confirmations do not consume the token" do
     token = request_reset
 
