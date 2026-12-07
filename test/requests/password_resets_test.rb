@@ -72,7 +72,11 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     Rails.logger = original_logger if original_logger
   end
 
-  test "requesting a reset stores only a digest and emails a reset link" do
+  test "requesting a reset stores only a digest and keeps the raw token out of job logs" do
+    original_logger = Rails.logger
+    log_output = StringIO.new
+    Rails.logger = Logger.new(log_output)
+
     perform_enqueued_jobs do
       post "/api/v1/password/forgot",
         params: { email: @user.email.upcase },
@@ -91,6 +95,10 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     assert_equal Digest::SHA256.hexdigest(token), @user.password_reset_token_digest
     assert_not_equal token, @user.password_reset_token_digest
     assert @user.password_reset_sent_at.present?
+    assert_not_includes log_output.string, token
+    assert_includes log_output.string, "ActionMailer::MailDeliveryJob"
+  ensure
+    Rails.logger = original_logger if original_logger
   end
 
   test "reset changes the password once and invalidates existing access tokens" do
