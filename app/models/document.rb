@@ -29,6 +29,13 @@ class Document < ApplicationRecord
 
   private
 
+  def tenant_owned_maintenance_evidence?
+    maintenance_request.present? &&
+      maintenance_request.source_type == "tenant_request" &&
+      maintenance_request.reported_by_id == published_by_id &&
+      uploaded_by_id == published_by_id
+  end
+
   def must_have_parent
     parents = [
       property_id, lease_id, inspection_id, maintenance_request_id,
@@ -40,7 +47,7 @@ class Document < ApplicationRecord
   end
 
   def ownership_must_match_property_and_organization
-    if uploaded_by && !uploaded_by.member_of?(organization_id) && !uploaded_by.platform_administrator?
+    if uploaded_by && !uploaded_by.member_of?(organization_id) && !uploaded_by.platform_administrator? && !tenant_owned_maintenance_evidence?
       errors.add(:uploaded_by, "must be an active member of the organization")
     end
     if property && property.organization_id != organization_id
@@ -86,10 +93,7 @@ class Document < ApplicationRecord
 
   def publication_metadata_is_consistent
     if published_by && !published_by.member_of?(organization_id) && !published_by.platform_administrator?
-      tenant_owned_maintenance_evidence = maintenance_request &&
-        maintenance_request.reported_by_id == published_by_id &&
-        uploaded_by_id == published_by_id
-      unless tenant_owned_maintenance_evidence
+      unless tenant_owned_maintenance_evidence?
         errors.add(:published_by, "must be an active member of the organization")
       end
     end
@@ -104,10 +108,7 @@ class Document < ApplicationRecord
       inspection&.property || damage_assessment&.property || property_ownership&.property
     if linked_property && linked_property.organization_id == organization_id &&
        !published_by.authorized_for_property?(linked_property, "publish_tenant_information")
-      tenant_owned_maintenance_evidence = maintenance_request &&
-        maintenance_request.reported_by_id == published_by_id &&
-        uploaded_by_id == published_by_id
-      unless tenant_owned_maintenance_evidence
+      unless tenant_owned_maintenance_evidence?
         errors.add(:published_by, "is not authorized to share documents for this property")
       end
     end

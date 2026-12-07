@@ -1,4 +1,5 @@
 import React, { Fragment } from 'react';
+import propakeepLogo from './assets/PropaKeep logo.png';
 import { useEffect, useState } from 'react'
 import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
 import { api } from './api'
@@ -134,7 +135,7 @@ function App() {
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / property</span></div>
+      <div className="brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <nav><a className="active"><Building2 size={17} /> Portfolio <span className="nav-count">{properties.length}</span></a><div className="sidebar-group"><button className="sidebar-group-title" type="button" aria-label="Operations" aria-expanded={operationsExpanded} aria-controls="operations-submenu" onClick={() => setOperationsExpanded((expanded) => !expanded)}><SlidersHorizontal size={17} /><span>Operations</span><ChevronDown className="sidebar-group-chevron" size={14} /></button><div id="operations-submenu" className="sidebar-submenu" hidden={!operationsExpanded}><button className="sidebar-subitem" type="button" aria-label="Maintenance" onClick={() => setShowMaintenancePropertyPicker(true)}><Wrench size={16} /><span>Maintenance</span></button></div></div></nav>
       <div className="sidebar-footer"><div className="mini-user"><CircleUserRound size={30} /><div><strong>{user.first_name} {user.last_name}</strong><span>Portfolio manager</span></div></div><button className="logout" onClick={signOut}><LogOut size={15} /> Sign out</button></div>
     </aside>
@@ -220,7 +221,7 @@ function TenantInvitationActivation() {
 
   return <div className="login-page">
     <div className="login-art">
-      <div className="brand light"><span className="brand-mark"><Building2 size={18} /></span><span>Estate360</span></div>
+      <div className="brand light"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <div className="art-copy">
         <p className="eyebrow">Tenant account activation</p>
         <h1>Your home,<br /><em>in view.</em></h1>
@@ -229,7 +230,7 @@ function TenantInvitationActivation() {
       <div className="art-footer">02 <span /> Tenant access</div>
     </div>
     <form className="login-card" onSubmit={submit}>
-      <div className="mobile-brand brand"><span className="brand-mark"><Building2 size={18} /></span><span>Estate360</span></div>
+      <div className="mobile-brand brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       {activated ? <>
         <p className="eyebrow">Account activated</p>
         <h2>You’re all set.</h2>
@@ -302,7 +303,7 @@ function PasswordReset() {
 
   return <div className="login-page">
     <div className="login-art">
-      <div className="brand light"><><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / property</span></></div>
+      <div className="brand light"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <div className="art-copy">
         <p className="eyebrow">Account security</p>
         <h1>Back in<br /><em>control.</em></h1>
@@ -311,7 +312,7 @@ function PasswordReset() {
       <div className="art-footer">03 <span /> Secure access</div>
     </div>
     <form className="login-card" onSubmit={submit}>
-      <div className="mobile-brand brand"><><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / property</span></></div>
+      <div className="mobile-brand brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       {success ? <>
         <p className="eyebrow">Password updated</p>
         <h2>Your account is secure.</h2>
@@ -404,7 +405,7 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
 
   return <div className="login-page">
     <div className="login-art">
-      <div className="brand light"><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / property</span></div>
+      <div className="brand light"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <div className="art-copy">
         <p className="eyebrow">{workspace === 'tenant' ? 'Your tenant workspace' : 'Operations, made visible'}</p>
         <h1>{workspace === 'tenant' ? <>Your home,<br /><em>in view.</em></> : <>Know every<br /><em>place</em> you manage.</>}</h1>
@@ -413,7 +414,7 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
       <div className="art-footer">01 <span /> {workspace === 'tenant' ? 'Tenant workspace' : 'Property registry'}</div>
     </div>
     <form className="login-card" onSubmit={forgotPassword ? requestPasswordReset : submit}>
-      <div className="mobile-brand brand"><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / property</span></div>
+      <div className="mobile-brand brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       {forgotPassword ? <>
         <p className="eyebrow">Account recovery</p>
         <h2>Reset your password</h2>

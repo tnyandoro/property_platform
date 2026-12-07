@@ -3,12 +3,13 @@ import type { ChangeEvent } from 'react'
 type PhotoPickerProps = {
   onSelect: (file: File) => void
   disabled?: boolean
+  multiple?: boolean
 }
 
-export function PhotoPicker({ onSelect, disabled = false }: PhotoPickerProps) {
+export function PhotoPicker({ onSelect, disabled = false, multiple = false }: PhotoPickerProps) {
   function handleChange(event: ChangeEvent<HTMLInputElement>) {
-    const file = event.currentTarget.files?.[0]
-    if (file) onSelect(file)
+    const files = Array.from(event.currentTarget.files ?? [])
+    files.forEach(onSelect)
     event.currentTarget.value = ''
   }
 
@@ -29,6 +30,7 @@ export function PhotoPicker({ onSelect, disabled = false }: PhotoPickerProps) {
         <input
           type="file"
           accept="image/jpeg,image/png,image/webp"
+          multiple={multiple}
           disabled={disabled}
           onChange={handleChange}
         />

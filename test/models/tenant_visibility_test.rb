@@ -91,6 +91,68 @@ class TenantVisibilityTest < ActiveSupport::TestCase
     assert document.valid?, document.errors.full_messages.inspect
   end
 
+  test "tenant can publish evidence for their own maintenance request without management membership" do
+    @tenant_user.organization_memberships.update_all(status: "suspended")
+    assert_not @tenant_user.member_of?(@organization)
+
+    document = Document.new(
+      organization: @organization,
+      property: @property,
+      maintenance_request: @request,
+      uploaded_by: @tenant_user,
+      published_by: @tenant_user,
+      published_at: Time.current,
+      visibility: "tenant_visible",
+      document_type: "other",
+      title: "Tenant evidence",
+      storage_key: "tenant-evidence-#{SecureRandom.hex(4)}"
+    )
+
+    assert document.valid?, document.errors.full_messages.inspect
+  end
+
+  test "tenant cannot publish evidence for another tenant's maintenance request" do
+    other_tenant = create_user(@organization, "other-tenant")
+    other_tenant.organization_memberships.update_all(status: "suspended")
+
+    document = Document.new(
+      organization: @organization,
+      property: @property,
+      maintenance_request: @request,
+      uploaded_by: other_tenant,
+      published_by: other_tenant,
+      published_at: Time.current,
+      visibility: "tenant_visible",
+      document_type: "other",
+      title: "Foreign tenant evidence",
+      storage_key: "foreign-tenant-evidence-#{SecureRandom.hex(4)}"
+    )
+
+    assert_not document.valid?
+    assert document.errors[:uploaded_by].any?
+    assert document.errors[:published_by].any?
+  end
+
+  test "tenant cannot publish a general property document without management membership" do
+    @tenant_user.organization_memberships.update_all(status: "suspended")
+
+    document = Document.new(
+      organization: @organization,
+      property: @property,
+      uploaded_by: @tenant_user,
+      published_by: @tenant_user,
+      published_at: Time.current,
+      visibility: "tenant_visible",
+      document_type: "other",
+      title: "General tenant document",
+      storage_key: "general-tenant-document-#{SecureRandom.hex(4)}"
+    )
+
+    assert_not document.valid?
+    assert document.errors[:uploaded_by].any?
+    assert document.errors[:published_by].any?
+  end
+
   test "maintenance updates are not tenant-visible until published with authorized metadata" do
     update = MaintenanceRequestUpdate.create!(
       organization: @organization,

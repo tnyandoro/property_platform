@@ -393,3 +393,43 @@ button { cursor: pointer; }
     flex: 1 1 auto;
   }
 }
+
+
+/* PropaKeep brand and initial maintenance photo attachments */
+.brand-logo {
+  display: block;
+  width: auto;
+  max-width: 172px;
+  max-height: 42px;
+  object-fit: contain;
+}
+
+.tenant-selected-photos {
+  display: grid;
+  gap: 7px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tenant-selected-photos li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 10px;
+  background: #f4f0e8;
+  border-radius: 5px;
+  color: #526057;
+  font-size: 11px;
+}
+
+.tenant-selected-photos li button {
+  flex: 0 0 auto;
+  border: 0;
+  background: transparent;
+  color: #8b493f;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+}
