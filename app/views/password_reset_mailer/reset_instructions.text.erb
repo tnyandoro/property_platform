@@ -1,6 +1,9 @@
 Hello <%= @user.first_name %>,
 
 We received a request to reset the password for your PropaKeep account.
+<% if @organization_name.present? %>
+Organisation: <%= @organization_name %>
+<% end %>
 
 Use the secure link below to choose a new password:
 
