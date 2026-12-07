@@ -105,6 +105,41 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     assert_not_nil notification.reload.read_at
   end
 
+  test "tenant cannot download maintenance evidence for another reporter through a shared lease" do
+    other_user = create_user(@organization, "other-tenant")
+    request = MaintenanceRequest.create!(
+      organization: @organization,
+      property: @property,
+      unit: @unit,
+      lease: @lease,
+      reported_by: other_user,
+      title: "Other tenant's maintenance request",
+      description: "A request reported by another tenant.",
+      priority: "medium",
+      status: "open",
+      source_type: "tenant_request",
+      reported_at: Time.current
+    )
+    document = Document.create!(
+      organization: @organization,
+      property: @property,
+      lease: @lease,
+      maintenance_request: request,
+      uploaded_by: @admin,
+      published_by: @admin,
+      published_at: Time.current,
+      visibility: "tenant_visible",
+      document_type: "other",
+      title: "Maintenance evidence",
+      storage_key: "maintenance-evidence-#{SecureRandom.hex(4)}"
+    )
+
+    get "/api/v1/tenant/documents/#{document.id}/download",
+      headers: tenant_headers
+
+    assert_response :not_found
+  end
+
   test "tenant can only download a published property photo for their tenancy" do
     photo = PropertyPhoto.new(
       organization: @organization,
