@@ -157,6 +157,12 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       reported_at: Time.current
     )
 
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("maintenance evidence"),
+      filename: "maintenance-evidence.txt",
+      content_type: "text/plain"
+    )
+
     document = Document.create!(
       organization: @organization,
       property: @property,
@@ -168,7 +174,7 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       visibility: "tenant_visible",
       document_type: "other",
       title: "Maintenance evidence",
-      storage_key: "maintenance-evidence-#{SecureRandom.hex(4)}"
+      storage_key: blob.key
     )
 
     get "/api/v1/tenant/documents/#{document.id}/download",
