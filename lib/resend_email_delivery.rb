@@ -28,6 +28,10 @@ class ResendEmailDelivery
     request["Content-Type"] = "application/json"
     request["Accept"] = "application/json"
     request["User-Agent"] = "Estate360/1.0"
+
+    idempotency_key = mail["X-Resend-Idempotency-Key"]&.value
+    request["Idempotency-Key"] = idempotency_key if idempotency_key.present?
+
     request.body = JSON.generate(payload)
 
     response = Net::HTTP.start(
