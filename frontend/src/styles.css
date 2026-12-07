@@ -397,6 +397,14 @@ button { cursor: pointer; }
 
 
 /* PropaKeep brand and initial maintenance photo attachments */
+.brand:has(.brand-logo) {
+  width: fit-content;
+  max-width: 100%;
+  padding: 8px 10px;
+  border-radius: 9px;
+  background: #f4f0e8;
+}
+
 .brand-logo {
   display: block;
   width: auto;
