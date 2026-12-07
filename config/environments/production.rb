@@ -1,15 +1,14 @@
 require "active_support/core_ext/integer/time"
 
 Rails.application.configure do
-  config.active_job.queue_adapter = :async
-  # config.solid_queue.connects_to = { database: { writing: :queue } }
+  config.active_job.queue_adapter = :solid_queue
 
   # Settings specified here will take precedence over those in config/application.rb.
 
   # Code is not reloaded between requests.
   config.enable_reloading = false
 
-  # Eager load code on boot for better performance and memory savings (ignored by Rake tasks).
+  # Eager load code on boot (ignored by Rake tasks).
   config.eager_load = true
 
   # Full error reports are disabled.
@@ -17,9 +16,6 @@ Rails.application.configure do
 
   # Cache assets for far-future expiry since they are all digest stamped.
   config.public_file_server.headers = { "cache-control" => "public, max-age=#{1.year.to_i}" }
-
-  # Enable serving of images, stylesheets, and JavaScripts from an asset server.
-  # config.asset_host = "http://assets.example.com"
 
   # Store uploaded files on Cloudinary.
   config.active_storage.service = :cloudinary
@@ -49,15 +45,18 @@ Rails.application.configure do
   # Replace the default in-process memory cache store with a durable alternative.
   # config.cache_store = :mem_cache_store
 
-  # Replace the default in-process and non-durable queuing backend for Active Job.
-  # config.active_job.queue_adapter = :resque
-
-  # Ignore bad email addresses and do not raise email delivery errors.
-  # Set this to true and configure the email server for immediate delivery to raise delivery errors.
+  # Ignore bad email addresses and raise delivery errors when Resend is configured.
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: ENV.fetch("FRONTEND_HOST", "app.example.com") }
+  frontend_uri = URI.parse(ENV.fetch("FRONTEND_URL"))
+  raise "FRONTEND_URL must use HTTPS and include a host" unless
+    frontend_uri.is_a?(URI::HTTPS) && frontend_uri.host.present?
+
+  config.action_mailer.default_url_options = {
+    host: frontend_uri.host,
+    protocol: frontend_uri.scheme
+  }
 
   # Use Resend's HTTPS API because SMTP connections may be blocked by the hosting provider.
   if ENV["RESEND_API_KEY"].present?
@@ -67,17 +66,8 @@ Rails.application.configure do
   else
     config.action_mailer.perform_deliveries = false
   end
-  # Specify outgoing SMTP server. Remember to add smtp/* credentials via bin/rails credentials:edit.
-  # config.action_mailer.smtp_settings = {
-  #   user_name: Rails.application.credentials.dig(:smtp, :user_name),
-  #   password: Rails.application.credentials.dig(:smtp, :password),
-  #   address: "smtp.example.com",
-  #   port: 587,
-  #   authentication: :plain
-  # }
 
-  # Enable locale fallbacks for I18n (makes lookups for any locale fall back to
-  # the I18n.default_locale when a translation cannot be found).
+  # Enable locale fallbacks for I18n.
   config.i18n.fallbacks = true
 
   # Do not dump schema after migrations.
@@ -86,12 +76,6 @@ Rails.application.configure do
   # Only use :id for inspections in production.
   config.active_record.attributes_for_inspect = [ :id ]
 
-  # Enable DNS rebinding protection and other `Host` header attacks.
-  # config.hosts = [
-  #   "example.com",     # Allow requests from example.com
-  #   /.*\.example\.com/ # Allow requests from subdomains like `www.example.com`
-  # ]
-  #
-  # Skip DNS rebinding protection for the default health check endpoint.
-  # config.host_authorization = { exclude: ->(request) { request.path == "/up" } }
+  # Enable DNS rebinding protection and other Host header attacks.
+  # config.hosts = [ "api.example.com" ]
 end

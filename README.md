@@ -41,17 +41,28 @@ FRONTEND_URL='http://localhost:5173'
 
 The default sender is `estate360@saraphim.co.za`. Override it with `MAILER_FROM` when required.
 
-### Production email (Resend SMTP)
+### Production email (Resend API)
 
-Production delivery remains disabled until `RESEND_API_KEY` is configured. After verifying `saraphim.co.za` in Resend and publishing the DNS records Resend supplies, set these environment variables on the Rails service:
+Production email delivery is enabled only when `RESEND_API_KEY` is configured on the Rails service. Before enabling it, verify `saraphim.co.za` in Resend and publish the DNS records Resend supplies.
+
+Set these environment variables on the Rails service:
 
 - `RESEND_API_KEY`: Resend API key (keep this secret; never commit it).
 - `MAILER_FROM`: `Estate360 <estate360@saraphim.co.za>`.
-- `FRONTEND_URL`: public frontend origin used in activation links and allowed for cross-origin API requests.
-- `FRONTEND_HOST`: frontend hostname used by Action Mailer URL defaults.
+- `FRONTEND_URL`: public frontend origin, for example `https://property-platform.vercel.app`. This is used in activation and password-reset links, validated as HTTPS in production, and allowed for cross-origin API requests.
 
-Resend SMTP uses `smtp.resend.com:587`, username `resend`, and the API key as the SMTP password. Do not enable production delivery until the sender domain is verified.
+The production Rails configuration uses Resend's HTTPS API delivery method; it does not use SMTP host, port, or username settings. `FRONTEND_HOST` is not used. Do not enable production delivery until the sender domain is verified.
 
 ### Production image uploads
 
 The Rails service stores uploaded images in Cloudinary. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the Rails hosting environment; never commit these values. Set `FRONTEND_URL` to the deployed frontend origin so browser uploads from that origin pass CORS checks.
+
+### Background jobs (Solid Queue)
+
+Production Active Job jobs are persisted by Solid Queue in the primary PostgreSQL database. The web service applies migrations during startup.
+
+For the current single-service Render deployment, start with the existing Puma integration by setting `SOLID_QUEUE_IN_PUMA=true` on the Rails web service. This runs the Solid Queue supervisor alongside Puma without requiring another paid service. Keep the service running continuously; queued jobs remain in PostgreSQL during restarts and resume when the process returns.
+
+When job volume justifies separate capacity, create a Render Background Worker from the same repository and Dockerfile, using `bundle exec ruby bin/jobs start` as its start command. Give it the same database and Rails secrets as the web service, plus the email settings required by mail jobs (`RESEND_API_KEY`, `MAILER_FROM`, and `FRONTEND_URL`). After the dedicated worker is running, unset `SOLID_QUEUE_IN_PUMA` on the web service so the queue is not needlessly processed by both configurations.
+
+Optional capacity settings: `JOB_THREADS` (default `3`) and `JOB_PROCESSES` (default `1`). The recurring maintenance scheduler runs `GenerateDueMaintenanceSchedulesJob` daily at 01:00 UTC.

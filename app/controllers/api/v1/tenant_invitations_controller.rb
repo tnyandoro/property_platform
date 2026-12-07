@@ -65,7 +65,7 @@ module Api
         )
 
         invitation.save!
-        TenantInvitationMailer.invitation(invitation, raw_token).deliver_now
+        DeliverTenantInvitationJob.perform_later(invitation.id, TenantInvitationTokenEncryptor.encrypt(raw_token))
 
         render json: invitation_payload(invitation), status: :created
       rescue ActiveRecord::RecordInvalid => error

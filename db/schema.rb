@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -71,7 +71,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["organization_id", "actor_id"], name: "index_audit_logs_on_organization_id_and_actor_id"
     t.index ["organization_id", "auditable_type", "auditable_id"], name: "idx_audit_logs_on_org_auditable"
     t.index ["organization_id"], name: "index_audit_logs_on_organization_id"
-    t.check_constraint "action::text = ANY (ARRAY['create'::character varying, 'update'::character varying, 'destroy'::character varying, 'lock'::character varying, 'unlock'::character varying]::text[])", name: "audit_logs_action_check"
+    t.check_constraint "action::text = ANY (ARRAY['create'::character varying::text, 'update'::character varying::text, 'destroy'::character varying::text, 'lock'::character varying::text, 'unlock'::character varying::text])", name: "audit_logs_action_check"
   end
 
   create_table "buildings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -110,9 +110,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["organization_id", "status"], name: "index_damage_assessments_on_organization_id_and_status"
     t.index ["organization_id"], name: "index_damage_assessments_on_organization_id"
     t.index ["property_id"], name: "index_damage_assessments_on_property_id"
-    t.check_constraint "responsibility::text = ANY (ARRAY['landlord'::character varying, 'tenant'::character varying, 'shared'::character varying, 'unknown'::character varying]::text[])", name: "damage_assessments_responsibility_check"
-    t.check_constraint "severity::text = ANY (ARRAY['minor'::character varying, 'moderate'::character varying, 'severe'::character varying, 'critical'::character varying]::text[])", name: "damage_assessments_severity_check"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'under_review'::character varying, 'agreed'::character varying, 'disputed'::character varying, 'resolved'::character varying, 'written_off'::character varying]::text[])", name: "damage_assessments_status_check"
+    t.check_constraint "responsibility::text = ANY (ARRAY['landlord'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'unknown'::character varying::text])", name: "damage_assessments_responsibility_check"
+    t.check_constraint "severity::text = ANY (ARRAY['minor'::character varying::text, 'moderate'::character varying::text, 'severe'::character varying::text, 'critical'::character varying::text])", name: "damage_assessments_severity_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'under_review'::character varying::text, 'agreed'::character varying::text, 'disputed'::character varying::text, 'resolved'::character varying::text, 'written_off'::character varying::text])", name: "damage_assessments_status_check"
   end
 
   create_table "documents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -149,7 +149,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["uploaded_by_id"], name: "index_documents_on_uploaded_by_id"
     t.check_constraint "property_id IS NOT NULL OR lease_id IS NOT NULL OR inspection_id IS NOT NULL OR maintenance_request_id IS NOT NULL OR maintenance_financial_entry_id IS NOT NULL OR damage_assessment_id IS NOT NULL OR property_ownership_id IS NOT NULL", name: "documents_must_have_parent"
     t.check_constraint "visibility::text <> 'tenant_visible'::text OR published_at IS NOT NULL AND published_by_id IS NOT NULL", name: "documents_publication_metadata_check"
-    t.check_constraint "visibility::text = ANY (ARRAY['internal'::character varying, 'tenant_visible'::character varying]::text[])", name: "documents_visibility_check"
+    t.check_constraint "visibility::text = ANY (ARRAY['internal'::character varying::text, 'tenant_visible'::character varying::text])", name: "documents_visibility_check"
   end
 
   create_table "inspection_amendments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -293,7 +293,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["responded_by_id"], name: "index_lease_extension_requests_on_responded_by_id"
     t.index ["tenant_profile_id"], name: "index_lease_extension_requests_on_tenant_profile_id"
     t.check_constraint "(responded_at IS NULL) = (responded_by_id IS NULL)", name: "lease_extension_requests_response_metadata_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'proposal_created'::character varying, 'rejected'::character varying, 'withdrawn'::character varying, 'closed'::character varying]::text[])", name: "lease_extension_requests_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'proposal_created'::character varying::text, 'rejected'::character varying::text, 'withdrawn'::character varying::text, 'closed'::character varying::text])", name: "lease_extension_requests_status_check"
   end
 
   create_table "lease_renewal_proposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -324,7 +324,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["resulting_lease_id"], name: "index_lease_renewal_proposals_on_resulting_lease_id", unique: true
     t.check_constraint "(responded_at IS NULL) = (responded_by_id IS NULL) OR status::text = 'expired'::text", name: "lease_renewal_proposals_response_metadata_check"
     t.check_constraint "rent_currency::text ~ '^[A-Z]{3}$'::text", name: "lease_renewal_proposals_currency_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'offered'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'expired'::character varying, 'withdrawn'::character varying]::text[])", name: "lease_renewal_proposals_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'offered'::character varying::text, 'accepted'::character varying::text, 'rejected'::character varying::text, 'expired'::character varying::text, 'withdrawn'::character varying::text])", name: "lease_renewal_proposals_status_check"
     t.check_constraint "version_number > 0 AND proposed_end_date >= proposed_start_date AND proposed_monthly_rent >= 0::numeric", name: "lease_renewal_proposals_terms_check"
   end
 
@@ -354,8 +354,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["property_id"], name: "index_leases_on_property_id"
     t.index ["tenant_id"], name: "index_leases_on_tenant_id"
     t.index ["unit_id"], name: "index_leases_on_unit_id"
-    t.check_constraint "lease_type::text = ANY (ARRAY['fixed_term'::character varying, 'month_to_month'::character varying, 'periodic'::character varying]::text[])", name: "leases_lease_type_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'expired'::character varying, 'terminated'::character varying, 'cancelled'::character varying]::text[])", name: "leases_status_check"
+    t.check_constraint "lease_type::text = ANY (ARRAY['fixed_term'::character varying::text, 'month_to_month'::character varying::text, 'periodic'::character varying::text])", name: "leases_lease_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'active'::character varying::text, 'expired'::character varying::text, 'terminated'::character varying::text, 'cancelled'::character varying::text])", name: "leases_status_check"
   end
 
   create_table "maintenance_cost_allocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -383,8 +383,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["property_ownership_id"], name: "index_maintenance_cost_allocations_on_property_ownership_id"
     t.check_constraint "allocated_amount >= 0::numeric", name: "maintenance_cost_allocations_amount_check"
     t.check_constraint "allocation_percentage IS NULL OR allocation_percentage >= 0::numeric AND allocation_percentage <= 100::numeric", name: "maintenance_cost_allocations_percentage_check"
-    t.check_constraint "responsible_party::text = ANY (ARRAY['owner'::character varying, 'tenant'::character varying, 'shared'::character varying, 'other'::character varying, 'organization'::character varying, 'third_party'::character varying]::text[])", name: "maintenance_cost_allocations_party_check"
-    t.check_constraint "status::text = ANY (ARRAY['approved'::character varying, 'superseded'::character varying]::text[])", name: "maintenance_cost_allocations_status_check"
+    t.check_constraint "responsible_party::text = ANY (ARRAY['owner'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'other'::character varying::text, 'organization'::character varying::text, 'third_party'::character varying::text])", name: "maintenance_cost_allocations_party_check"
+    t.check_constraint "status::text = ANY (ARRAY['approved'::character varying::text, 'superseded'::character varying::text])", name: "maintenance_cost_allocations_status_check"
   end
 
   create_table "maintenance_financial_entries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -419,10 +419,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["party_id"], name: "index_maintenance_financial_entries_on_party_id"
     t.index ["recorded_by_id"], name: "index_maintenance_financial_entries_on_recorded_by_id"
     t.check_constraint "amount >= 0::numeric", name: "maintenance_financial_entries_amount_check"
-    t.check_constraint "entry_type::text = ANY (ARRAY['quotation'::character varying, 'invoice'::character varying, 'payment'::character varying]::text[])", name: "maintenance_financial_entries_type_check"
-    t.check_constraint "status::text = ANY (ARRAY['recorded'::character varying, 'draft'::character varying, 'received'::character varying, 'selected'::character varying, 'rejected'::character varying, 'expired'::character varying, 'superseded'::character varying, 'approved'::character varying, 'partially_paid'::character varying, 'paid'::character varying, 'overdue'::character varying, 'disputed'::character varying, 'cancelled'::character varying, 'pending'::character varying, 'failed'::character varying]::text[])", name: "maintenance_financial_entries_status_check"
-    t.check_constraint "type IS NULL AND invoice_id IS NULL OR type::text = 'MaintenancePayment'::text AND invoice_id IS NOT NULL OR (type::text = ANY (ARRAY['MaintenanceQuote'::character varying, 'MaintenanceInvoice'::character varying]::text[])) AND invoice_id IS NULL", name: "maintenance_financial_entries_payment_invoice_check"
-    t.check_constraint "type IS NULL OR (type::text = ANY (ARRAY['MaintenanceQuote'::character varying, 'MaintenanceInvoice'::character varying, 'MaintenancePayment'::character varying]::text[]))", name: "maintenance_financial_entries_sti_type_check"
+    t.check_constraint "entry_type::text = ANY (ARRAY['quotation'::character varying::text, 'invoice'::character varying::text, 'payment'::character varying::text])", name: "maintenance_financial_entries_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['recorded'::character varying::text, 'draft'::character varying::text, 'received'::character varying::text, 'selected'::character varying::text, 'rejected'::character varying::text, 'expired'::character varying::text, 'superseded'::character varying::text, 'approved'::character varying::text, 'partially_paid'::character varying::text, 'paid'::character varying::text, 'overdue'::character varying::text, 'disputed'::character varying::text, 'cancelled'::character varying::text, 'pending'::character varying::text, 'failed'::character varying::text])", name: "maintenance_financial_entries_status_check"
+    t.check_constraint "type IS NULL AND invoice_id IS NULL OR type::text = 'MaintenancePayment'::text AND invoice_id IS NOT NULL OR (type::text = ANY (ARRAY['MaintenanceQuote'::character varying::text, 'MaintenanceInvoice'::character varying::text])) AND invoice_id IS NULL", name: "maintenance_financial_entries_payment_invoice_check"
+    t.check_constraint "type IS NULL OR (type::text = ANY (ARRAY['MaintenanceQuote'::character varying::text, 'MaintenanceInvoice'::character varying::text, 'MaintenancePayment'::character varying::text]))", name: "maintenance_financial_entries_sti_type_check"
     t.check_constraint "type IS NULL OR type::text = 'MaintenanceQuote'::text AND entry_type::text = 'quotation'::text OR type::text = 'MaintenanceInvoice'::text AND entry_type::text = 'invoice'::text OR type::text = 'MaintenancePayment'::text AND entry_type::text = 'payment'::text", name: "maintenance_financial_entries_sti_entry_type_check"
   end
 
@@ -446,8 +446,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["organization_id"], name: "index_maintenance_request_updates_on_organization_id"
     t.index ["published_by_id"], name: "index_maintenance_request_updates_on_published_by_id"
     t.check_constraint "(scheduled_start_at IS NULL OR scheduled_end_at IS NULL OR scheduled_end_at >= scheduled_start_at) AND (status::text <> 'published'::text OR published_at IS NOT NULL AND published_by_id IS NOT NULL)", name: "maintenance_request_updates_timing_publication_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying, 'withdrawn'::character varying]::text[])", name: "maintenance_request_updates_status_check"
-    t.check_constraint "update_type::text = ANY (ARRAY['status'::character varying, 'update'::character varying, 'scheduled_visit'::character varying, 'completion'::character varying]::text[])", name: "maintenance_request_updates_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'published'::character varying::text, 'withdrawn'::character varying::text])", name: "maintenance_request_updates_status_check"
+    t.check_constraint "update_type::text = ANY (ARRAY['status'::character varying::text, 'update'::character varying::text, 'scheduled_visit'::character varying::text, 'completion'::character varying::text])", name: "maintenance_request_updates_type_check"
   end
 
   create_table "maintenance_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -523,12 +523,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["unit_id"], name: "index_maintenance_requests_on_unit_id"
     t.index ["verified_by_id"], name: "index_maintenance_requests_on_verified_by_id"
     t.check_constraint "(estimated_cost IS NULL OR estimated_cost >= 0::numeric) AND (approved_cost IS NULL OR approved_cost >= 0::numeric) AND (actual_cost IS NULL OR actual_cost >= 0::numeric)", name: "maintenance_requests_costs_check"
-    t.check_constraint "classification::text = ANY (ARRAY['wear_and_tear'::character varying, 'accidental_damage'::character varying, 'negligence'::character varying, 'misuse'::character varying, 'structural_deterioration'::character varying, 'preventative_maintenance'::character varying, 'breakdown'::character varying, 'improvement'::character varying, 'compliance_safety'::character varying, 'other'::character varying, 'undetermined'::character varying]::text[])", name: "maintenance_requests_classification_check"
-    t.check_constraint "priority::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying]::text[])", name: "maintenance_requests_priority_check"
-    t.check_constraint "responsibility_status::text = ANY (ARRAY['pending_review'::character varying, 'approved'::character varying, 'disputed'::character varying]::text[])", name: "maintenance_requests_responsibility_status_check"
-    t.check_constraint "source_type::text = ANY (ARRAY['tenant_request'::character varying, 'schedule'::character varying, 'inspection'::character varying, 'damage_assessment'::character varying, 'manager'::character varying, 'other'::character varying]::text[])", name: "maintenance_requests_source_type_check"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'acknowledged'::character varying, 'awaiting_approval'::character varying, 'approved'::character varying, 'scheduled'::character varying, 'in_progress'::character varying, 'resolved'::character varying, 'closed'::character varying, 'rejected'::character varying, 'disputed'::character varying, 'cancelled'::character varying]::text[])", name: "maintenance_requests_status_check"
-    t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying, 'tenant'::character varying, 'shared'::character varying, 'organization'::character varying, 'third_party'::character varying, 'unknown'::character varying]::text[])", name: "maintenance_requests_suggested_responsibility_check"
+    t.check_constraint "classification::text = ANY (ARRAY['wear_and_tear'::character varying::text, 'accidental_damage'::character varying::text, 'negligence'::character varying::text, 'misuse'::character varying::text, 'structural_deterioration'::character varying::text, 'preventative_maintenance'::character varying::text, 'breakdown'::character varying::text, 'improvement'::character varying::text, 'compliance_safety'::character varying::text, 'other'::character varying::text, 'undetermined'::character varying::text])", name: "maintenance_requests_classification_check"
+    t.check_constraint "priority::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text, 'urgent'::character varying::text])", name: "maintenance_requests_priority_check"
+    t.check_constraint "responsibility_status::text = ANY (ARRAY['pending_review'::character varying::text, 'approved'::character varying::text, 'disputed'::character varying::text])", name: "maintenance_requests_responsibility_status_check"
+    t.check_constraint "source_type::text = ANY (ARRAY['tenant_request'::character varying::text, 'schedule'::character varying::text, 'inspection'::character varying::text, 'damage_assessment'::character varying::text, 'manager'::character varying::text, 'other'::character varying::text])", name: "maintenance_requests_source_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'acknowledged'::character varying::text, 'awaiting_approval'::character varying::text, 'approved'::character varying::text, 'scheduled'::character varying::text, 'in_progress'::character varying::text, 'resolved'::character varying::text, 'closed'::character varying::text, 'rejected'::character varying::text, 'disputed'::character varying::text, 'cancelled'::character varying::text])", name: "maintenance_requests_status_check"
+    t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'organization'::character varying::text, 'third_party'::character varying::text, 'unknown'::character varying::text])", name: "maintenance_requests_suggested_responsibility_check"
   end
 
   create_table "maintenance_schedules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -571,25 +571,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["property_id"], name: "index_maintenance_schedules_on_property_id"
     t.index ["room_id"], name: "index_maintenance_schedules_on_room_id"
     t.index ["unit_id"], name: "index_maintenance_schedules_on_unit_id"
-    t.check_constraint "classification::text = ANY (ARRAY['wear_and_tear'::character varying, 'accidental_damage'::character varying, 'negligence'::character varying, 'misuse'::character varying, 'structural_deterioration'::character varying, 'preventative_maintenance'::character varying, 'breakdown'::character varying, 'improvement'::character varying, 'compliance_safety'::character varying, 'other'::character varying, 'undetermined'::character varying]::text[])", name: "maintenance_schedules_classification_check"
+    t.check_constraint "classification::text = ANY (ARRAY['wear_and_tear'::character varying::text, 'accidental_damage'::character varying::text, 'negligence'::character varying::text, 'misuse'::character varying::text, 'structural_deterioration'::character varying::text, 'preventative_maintenance'::character varying::text, 'breakdown'::character varying::text, 'improvement'::character varying::text, 'compliance_safety'::character varying::text, 'other'::character varying::text, 'undetermined'::character varying::text])", name: "maintenance_schedules_classification_check"
     t.check_constraint "estimated_cost IS NULL OR estimated_cost >= 0::numeric", name: "maintenance_schedules_estimated_cost_check"
     t.check_constraint "frequency::text <> 'custom'::text OR interval_months IS NOT NULL OR interval_value IS NOT NULL AND interval_unit IS NOT NULL", name: "maintenance_schedules_custom_interval_check"
-    t.check_constraint "frequency::text = ANY (ARRAY['once'::character varying, 'daily'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'quarterly'::character varying, 'semi_annual'::character varying, 'annual'::character varying, 'custom'::character varying]::text[])", name: "maintenance_schedules_frequency_check"
-    t.check_constraint "generation_mode::text = ANY (ARRAY['automatic'::character varying, 'proposed'::character varying, 'reminder_only'::character varying]::text[])", name: "maintenance_schedules_generation_mode_check"
+    t.check_constraint "frequency::text = ANY (ARRAY['once'::character varying::text, 'daily'::character varying::text, 'weekly'::character varying::text, 'monthly'::character varying::text, 'quarterly'::character varying::text, 'semi_annual'::character varying::text, 'annual'::character varying::text, 'custom'::character varying::text])", name: "maintenance_schedules_frequency_check"
+    t.check_constraint "generation_mode::text = ANY (ARRAY['automatic'::character varying::text, 'proposed'::character varying::text, 'reminder_only'::character varying::text])", name: "maintenance_schedules_generation_mode_check"
     t.check_constraint "interval_months IS NULL OR interval_months > 0", name: "maintenance_schedules_interval_months_check"
-    t.check_constraint "interval_unit IS NULL OR (interval_unit::text = ANY (ARRAY['day'::character varying, 'week'::character varying, 'month'::character varying]::text[]))", name: "maintenance_schedules_interval_unit_check"
+    t.check_constraint "interval_unit IS NULL OR (interval_unit::text = ANY (ARRAY['day'::character varying::text, 'week'::character varying::text, 'month'::character varying::text]))", name: "maintenance_schedules_interval_unit_check"
     t.check_constraint "interval_value IS NULL OR interval_value > 0", name: "maintenance_schedules_interval_value_check"
-    t.check_constraint "priority::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying]::text[])", name: "maintenance_schedules_priority_check"
+    t.check_constraint "priority::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text, 'urgent'::character varying::text])", name: "maintenance_schedules_priority_check"
     t.check_constraint "reminder_days >= 0", name: "maintenance_schedules_reminder_days_check"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'paused'::character varying, 'completed'::character varying]::text[])", name: "maintenance_schedules_status_check"
-    t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying, 'tenant'::character varying, 'shared'::character varying, 'other'::character varying, 'pending'::character varying, 'organization'::character varying, 'third_party'::character varying, 'unknown'::character varying]::text[])", name: "maintenance_schedules_responsibility_check"
-  end
-
-  create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.string "name", null: false
-    t.datetime "updated_at", null: false
-    t.index ["name"], name: "index_organizations_on_name", unique: true
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'paused'::character varying::text, 'completed'::character varying::text])", name: "maintenance_schedules_status_check"
+    t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'other'::character varying::text, 'pending'::character varying::text, 'organization'::character varying::text, 'third_party'::character varying::text, 'unknown'::character varying::text])", name: "maintenance_schedules_responsibility_check"
   end
 
   create_table "organization_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -601,8 +594,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.datetime "updated_at", null: false
     t.index ["organization_id", "user_id"], name: "idx_organization_memberships_org_user", unique: true
     t.index ["user_id", "status"], name: "index_organization_memberships_on_user_id_and_status"
-    t.check_constraint "role::text = ANY (ARRAY['member'::character varying, 'administrator'::character varying]::text[])", name: "organization_memberships_role_check"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying, 'revoked'::character varying]::text[])", name: "organization_memberships_status_check"
+    t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "organization_memberships_role_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text, 'revoked'::character varying::text])", name: "organization_memberships_status_check"
+  end
+
+  create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.datetime "updated_at", null: false
+    t.index ["name"], name: "index_organizations_on_name", unique: true
   end
 
   create_table "parties", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -635,7 +635,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.check_constraint "(revoked_at IS NULL) = (revoked_by_id IS NULL)", name: "party_accounts_revocation_metadata_check"
     t.check_constraint "(status::text <> 'verified'::text OR verified_at IS NOT NULL) AND (status::text <> 'revoked'::text OR revoked_at IS NOT NULL)", name: "party_accounts_status_metadata_check"
     t.check_constraint "(verified_at IS NULL) = (verified_by_id IS NULL)", name: "party_accounts_verification_metadata_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending_verification'::character varying, 'verified'::character varying, 'revoked'::character varying]::text[])", name: "party_accounts_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending_verification'::character varying::text, 'verified'::character varying::text, 'revoked'::character varying::text])", name: "party_accounts_status_check"
+  end
+
+  create_table "password_reset_rate_limits", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "key_digest", null: false
+    t.datetime "window_started_at", null: false
+    t.integer "request_count", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key_digest"], name: "index_password_reset_rate_limits_on_key_digest", unique: true
+    t.index ["window_started_at"], name: "index_password_reset_rate_limits_on_window_started_at"
   end
 
   create_table "platform_administrator_grants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -754,7 +764,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["property_id"], name: "index_property_ownerships_on_property_id"
     t.index ["verified_by_id"], name: "index_property_ownerships_on_verified_by_id"
     t.check_constraint "ownership_percentage > 0::numeric AND ownership_percentage <= 100::numeric", name: "property_ownerships_ownership_percentage_range"
-    t.check_constraint "verification_status::text = ANY (ARRAY['unverified'::character varying, 'pending_review'::character varying, 'verified'::character varying]::text[])", name: "property_ownerships_verification_status_check"
+    t.check_constraint "verification_status::text = ANY (ARRAY['unverified'::character varying::text, 'pending_review'::character varying::text, 'verified'::character varying::text])", name: "property_ownerships_verification_status_check"
   end
 
   create_table "property_photos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -773,7 +783,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["property_id"], name: "index_property_photos_on_property_id"
     t.index ["published_by_id"], name: "index_property_photos_on_published_by_id"
     t.index ["uploaded_by_id"], name: "index_property_photos_on_uploaded_by_id"
-    t.check_constraint "(visibility::text = ANY (ARRAY['internal'::character varying, 'tenant_visible'::character varying]::text[])) AND \"position\" >= 0", name: "property_photos_visibility_position_check"
+    t.check_constraint "(visibility::text = ANY (ARRAY['internal'::character varying::text, 'tenant_visible'::character varying::text])) AND \"position\" >= 0", name: "property_photos_visibility_position_check"
     t.check_constraint "visibility::text <> 'tenant_visible'::text OR published_at IS NOT NULL AND published_by_id IS NOT NULL", name: "property_photos_publication_metadata_check"
   end
 
@@ -833,7 +843,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.check_constraint "(accepted_at IS NULL) = (accepted_user_id IS NULL)", name: "tenant_invitations_acceptance_metadata_check"
     t.check_constraint "(revoked_at IS NULL) = (revoked_by_id IS NULL)", name: "tenant_invitations_revocation_metadata_check"
     t.check_constraint "(status::text <> 'accepted'::text OR accepted_at IS NOT NULL) AND (status::text <> 'revoked'::text OR revoked_at IS NOT NULL) AND (status::text <> 'expired'::text OR expired_at IS NOT NULL)", name: "tenant_invitations_status_metadata_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying, 'revoked'::character varying, 'expired'::character varying]::text[])", name: "tenant_invitations_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text, 'revoked'::character varying::text, 'expired'::character varying::text])", name: "tenant_invitations_status_check"
   end
 
   create_table "tenant_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -856,7 +866,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.index ["organization_id", "tenant_profile_id", "created_at"], name: "idx_tenant_notifications_profile"
     t.index ["organization_id"], name: "index_tenant_notifications_on_organization_id"
     t.index ["tenant_profile_id"], name: "index_tenant_notifications_on_tenant_profile_id"
-    t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying, 'lease_renewal_proposal'::character varying, 'lease_extension_request'::character varying, 'maintenance_request_update'::character varying]::text[])", name: "tenant_notifications_type_check"
+    t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying::text, 'lease_renewal_proposal'::character varying::text, 'lease_extension_request'::character varying::text, 'maintenance_request_update'::character varying::text])", name: "tenant_notifications_type_check"
     t.check_constraint "num_nonnulls(lease_id, lease_renewal_proposal_id, lease_extension_request_id, maintenance_request_update_id) = 1", name: "tenant_notifications_single_source_check"
   end
 
@@ -913,14 +923,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
     t.string "organization_role", default: "member", null: false
     t.string "password_digest"
     t.datetime "updated_at", null: false
+    t.datetime "password_changed_at"
+    t.datetime "password_reset_sent_at"
+    t.string "password_reset_token_digest"
     t.index ["organization_id", "email"], name: "index_users_on_organization_id_and_email", unique: true
     t.index ["organization_id"], name: "index_users_on_organization_id"
-    t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying, 'administrator'::character varying]::text[])", name: "users_organization_role_check"
+    t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
+    t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "users_organization_role_check"
   end
 
+  add_foreign_key "access_token_revocations", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
-  add_foreign_key "access_token_revocations", "users"
   add_foreign_key "audit_logs", "organizations"
   add_foreign_key "audit_logs", "users", column: "actor_id"
   add_foreign_key "buildings", "organizations"
@@ -1012,6 +1026,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
   add_foreign_key "maintenance_schedules", "units"
   add_foreign_key "maintenance_schedules", "users", column: "assigned_to_id"
   add_foreign_key "maintenance_schedules", "users", column: "created_by_id"
+  add_foreign_key "organization_memberships", "organizations"
+  add_foreign_key "organization_memberships", "users"
   add_foreign_key "parties", "organizations"
   add_foreign_key "party_accounts", "organizations"
   add_foreign_key "party_accounts", "parties"
@@ -1062,6 +1078,4 @@ ActiveRecord::Schema[8.1].define(version: 2026_11_17_000200) do
   add_foreign_key "units", "organizations"
   add_foreign_key "units", "properties"
   add_foreign_key "users", "organizations"
-  add_foreign_key "organization_memberships", "organizations"
-  add_foreign_key "organization_memberships", "users"
 end

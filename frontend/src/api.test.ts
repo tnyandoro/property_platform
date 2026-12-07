@@ -7,7 +7,7 @@ describe('apiUrl', () => {
   })
 
   it('uses the deployed API URL when VITE_API_URL is missing in production', async () => {
-    vi.stubEnv('PROD', true)
+    vi.stubEnv('DEV', false)
     vi.stubEnv('VITE_API_URL', '')
 
     const { apiUrl } = await import('./api')
@@ -18,7 +18,7 @@ describe('apiUrl', () => {
   })
 
   it('allows VITE_API_URL to override the deployed API URL', async () => {
-    vi.stubEnv('PROD', true)
+    vi.stubEnv('DEV', false)
     vi.stubEnv('VITE_API_URL', 'https://custom-api.example.com/')
 
     const { apiUrl } = await import('./api')

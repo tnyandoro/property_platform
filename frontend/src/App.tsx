@@ -1,4 +1,5 @@
 import React, { Fragment } from 'react';
+import propakeepLogo from './assets/PropaKeep logo.png';
 import { useEffect, useState } from 'react'
 import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
 import { api } from './api'
@@ -128,12 +129,13 @@ function App() {
   const visibleProperties = properties.filter((property) => `${property.name} ${property.address.city || ''} ${property.property_type}`.toLowerCase().includes(search.toLowerCase()))
 
   if (window.location.pathname === '/accept-tenant-invitation') return <TenantInvitationActivation />
+  if (window.location.pathname === '/reset-password') return <PasswordReset />
   if (!user) return <Login onLogin={(nextUser, token) => { localStorage.setItem('property_platform_token', token); localStorage.setItem('property_platform_user', JSON.stringify(nextUser)); setUser(nextUser) }} />
   if (user.workspace === 'tenant') return <TenantDashboard onSignOut={signOut} />
 
   return <div className="app-shell">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / property</span></div>
+      <div className="brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <nav><a className="active"><Building2 size={17} /> Portfolio <span className="nav-count">{properties.length}</span></a><div className="sidebar-group"><button className="sidebar-group-title" type="button" aria-label="Operations" aria-expanded={operationsExpanded} aria-controls="operations-submenu" onClick={() => setOperationsExpanded((expanded) => !expanded)}><SlidersHorizontal size={17} /><span>Operations</span><ChevronDown className="sidebar-group-chevron" size={14} /></button><div id="operations-submenu" className="sidebar-submenu" hidden={!operationsExpanded}><button className="sidebar-subitem" type="button" aria-label="Maintenance" onClick={() => setShowMaintenancePropertyPicker(true)}><Wrench size={16} /><span>Maintenance</span></button></div></div></nav>
       <div className="sidebar-footer"><div className="mini-user"><CircleUserRound size={30} /><div><strong>{user.first_name} {user.last_name}</strong><span>Portfolio manager</span></div></div><button className="logout" onClick={signOut}><LogOut size={15} /> Sign out</button></div>
     </aside>
@@ -219,7 +221,7 @@ function TenantInvitationActivation() {
 
   return <div className="login-page">
     <div className="login-art">
-      <div className="brand light"><span className="brand-mark"><Building2 size={18} /></span><span>Estate360</span></div>
+      <div className="brand light"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <div className="art-copy">
         <p className="eyebrow">Tenant account activation</p>
         <h1>Your home,<br /><em>in view.</em></h1>
@@ -228,7 +230,7 @@ function TenantInvitationActivation() {
       <div className="art-footer">02 <span /> Tenant access</div>
     </div>
     <form className="login-card" onSubmit={submit}>
-      <div className="mobile-brand brand"><span className="brand-mark"><Building2 size={18} /></span><span>Estate360</span></div>
+      <div className="mobile-brand brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       {activated ? <>
         <p className="eyebrow">Account activated</p>
         <h2>You’re all set.</h2>
@@ -256,6 +258,85 @@ function TenantInvitationActivation() {
   </div>
 }
 
+function PasswordReset() {
+  const token = new URLSearchParams(window.location.search).get('token') || ''
+  const [password, setPassword] = useState('')
+  const [passwordConfirmation, setPasswordConfirmation] = useState('')
+  const [error, setError] = useState('')
+  const [success, setSuccess] = useState(false)
+  const [loading, setLoading] = useState(false)
+
+  async function submit(event: React.FormEvent) {
+    event.preventDefault()
+    setError('')
+
+    if (!token) {
+      setError('This password reset link is missing its security token.')
+      return
+    }
+    if (password.length < 8) {
+      setError('Use a password with at least 8 characters.')
+      return
+    }
+    if (password !== passwordConfirmation) {
+      setError('Your password confirmation does not match.')
+      return
+    }
+
+    setLoading(true)
+    try {
+      await api('/password/reset', {
+        method: 'POST',
+        body: JSON.stringify({
+          token,
+          password,
+          password_confirmation: passwordConfirmation,
+        }),
+      })
+      setSuccess(true)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  return <div className="login-page">
+    <div className="login-art">
+      <div className="brand light"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
+      <div className="art-copy">
+        <p className="eyebrow">Account security</p>
+        <h1>Back in<br /><em>control.</em></h1>
+        <p>Choose a new password to securely access your PropaKeep workspace.</p>
+      </div>
+      <div className="art-footer">03 <span /> Secure access</div>
+    </div>
+    <form className="login-card" onSubmit={submit}>
+      <div className="mobile-brand brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
+      {success ? <>
+        <p className="eyebrow">Password updated</p>
+        <h2>Your account is secure.</h2>
+        <p className="login-help">Your password has been changed and previous sessions have been signed out. You can now sign in with your new password.</p>
+        <button className="primary-button full" type="button" onClick={() => {
+          localStorage.removeItem('property_platform_token')
+          localStorage.removeItem('property_platform_user')
+          window.location.href = '/'
+        }}>Return to sign in <ChevronRight size={17} /></button>
+      </> : <>
+        <p className="eyebrow">Reset your password</p>
+        <h2>Choose a new password</h2>
+        <p className="login-help">Use at least 8 characters. This reset link can only be used once and expires after two hours.</p>
+        {!token && <div className="form-error" role="alert">This password reset link is missing its security token.</div>}
+        <label>New password<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="new-password" minLength={8} required disabled={!token} /></label>
+        <label>Confirm new password<input value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} type="password" autoComplete="new-password" minLength={8} required disabled={!token} /></label>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <button className="primary-button full" disabled={loading || !token}>{loading ? 'Updating password...' : 'Save new password'} <ChevronRight size={17} /></button>
+        <button className="text-link" type="button" onClick={() => { window.location.href = '/' }}>Back to sign in</button>
+      </>}
+    </form>
+  </div>
+}
+
 function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
   const [workspace, setWorkspace] = useState<Workspace>('management')
   const [email, setEmail] = useState('admin@acme.example')
@@ -263,12 +344,16 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
   const [organizationId, setOrganizationId] = useState('')
   const [error, setError] = useState('')
   const [loading, setLoading] = useState(false)
+  const [forgotPassword, setForgotPassword] = useState(false)
+  const [forgotMessage, setForgotMessage] = useState('')
 
   function chooseWorkspace(nextWorkspace: Workspace) {
     setWorkspace(nextWorkspace)
     setEmail('')
     setPassword('')
     setError('')
+    setForgotPassword(false)
+    setForgotMessage('')
   }
 
   async function submit(event: React.FormEvent) {
@@ -301,9 +386,27 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
     }
   }
 
+  async function requestPasswordReset(event: React.FormEvent) {
+    event.preventDefault()
+    setLoading(true)
+    setError('')
+    setForgotMessage('')
+    try {
+      const result = await api<{ message: string }>('/password/forgot', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      })
+      setForgotMessage(result.message)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
   return <div className="login-page">
     <div className="login-art">
-      <div className="brand light"><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / property</span></div>
+      <div className="brand light"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
       <div className="art-copy">
         <p className="eyebrow">{workspace === 'tenant' ? 'Your tenant workspace' : 'Operations, made visible'}</p>
         <h1>{workspace === 'tenant' ? <>Your home,<br /><em>in view.</em></> : <>Know every<br /><em>place</em> you manage.</>}</h1>
@@ -311,21 +414,33 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
       </div>
       <div className="art-footer">01 <span /> {workspace === 'tenant' ? 'Tenant workspace' : 'Property registry'}</div>
     </div>
-    <form className="login-card" onSubmit={submit}>
-      <div className="mobile-brand brand"><span className="brand-mark"><Building2 size={18} /></span><span>Atlas / property</span></div>
-      <p className="eyebrow">Welcome back</p>
-      <h2>{workspace === 'tenant' ? 'Sign in as a tenant' : 'Sign in to your workspace'}</h2>
-      <div className="workspace-switch" role="group" aria-label="Choose sign-in workspace">
-        <button type="button" className={workspace === 'management' ? 'active' : ''} aria-pressed={workspace === 'management'} onClick={() => chooseWorkspace('management')}>Property team</button>
-        <button type="button" className={workspace === 'tenant' ? 'active' : ''} aria-pressed={workspace === 'tenant'} onClick={() => chooseWorkspace('tenant')}>Tenant</button>
-      </div>
-      <p className="login-help">{workspace === 'tenant' ? 'Use the tenant account linked to your lease. Enter your organization ID if your email is used by more than one organization.' : 'Use your organization account to open the portfolio.'}</p>
-      <label>Email address<input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" required /></label>
-      <label>Password<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" required /></label>
-      <label>Organization ID <span className="optional-label">(optional UUID; leave blank for normal sign-in)</span><input value={organizationId} onChange={(event) => setOrganizationId(event.target.value)} autoComplete="off" placeholder="Only enter an organization UUID" /></label>
-      {error && <div className="form-error" role="alert">{error}</div>}
-      <button className="primary-button full" disabled={loading}>{loading ? 'Signing in...' : workspace === 'tenant' ? 'Open tenant workspace' : 'Enter workspace'} <ChevronRight size={17} /></button>
-      {workspace === 'management' && <p className="demo-hint">Demo access is prefilled for local development.</p>}
+    <form className="login-card" onSubmit={forgotPassword ? requestPasswordReset : submit}>
+      <div className="mobile-brand brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
+      {forgotPassword ? <>
+        <p className="eyebrow">Account recovery</p>
+        <h2>Reset your password</h2>
+        <p className="login-help">Enter the email address on your account. If an account exists, we’ll send instructions to reset its password.</p>
+        <label>Email address<input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" required /></label>
+        {forgotMessage && <div className="login-success" role="status">{forgotMessage}</div>}
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <button className="primary-button full" disabled={loading}>{loading ? 'Sending instructions...' : 'Send reset instructions'} <ChevronRight size={17} /></button>
+        <button className="text-link" type="button" disabled={loading} onClick={() => { setForgotPassword(false); setForgotMessage(''); setError('') }}>Back to sign in</button>
+      </> : <>
+        <p className="eyebrow">Welcome back</p>
+        <h2>{workspace === 'tenant' ? 'Sign in as a tenant' : 'Sign in to your workspace'}</h2>
+        <div className="workspace-switch" role="group" aria-label="Choose sign-in workspace">
+          <button type="button" className={workspace === 'management' ? 'active' : ''} aria-pressed={workspace === 'management'} onClick={() => chooseWorkspace('management')}>Property team</button>
+          <button type="button" className={workspace === 'tenant' ? 'active' : ''} aria-pressed={workspace === 'tenant'} onClick={() => chooseWorkspace('tenant')}>Tenant</button>
+        </div>
+        <p className="login-help">{workspace === 'tenant' ? 'Use the tenant account linked to your lease. Enter your organization ID if your email is used by more than one organization.' : 'Use your organization account to open the portfolio.'}</p>
+        <label>Email address<input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" required /></label>
+        <label>Password<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" required /></label>
+        <button className="text-link forgot-link" type="button" onClick={() => { setForgotPassword(true); setError(''); setForgotMessage('') }}>Forgot password?</button>
+        <label>Organization ID <span className="optional-label">(optional UUID; leave blank for normal sign-in)</span><input value={organizationId} onChange={(event) => setOrganizationId(event.target.value)} autoComplete="off" placeholder="Only enter an organization UUID" /></label>
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <button className="primary-button full" disabled={loading}>{loading ? 'Signing in...' : workspace === 'tenant' ? 'Open tenant workspace' : 'Enter workspace'} <ChevronRight size={17} /></button>
+        {workspace === 'management' && <p className="demo-hint">Demo access is prefilled for local development.</p>}
+      </>}
     </form>
   </div>
 }

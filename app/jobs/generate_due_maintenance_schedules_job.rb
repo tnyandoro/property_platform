@@ -1,5 +1,5 @@
 class GenerateDueMaintenanceSchedulesJob < ApplicationJob
-  queue_as :default
+  queue_as :maintenance
 
   def perform
     today = Date.current

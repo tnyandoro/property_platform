@@ -2,6 +2,8 @@
 require "test_helper"
 
 class TenantInvitationsTest < ActionDispatch::IntegrationTest
+  include ActiveJob::TestHelper
+
   setup do
     ActionMailer::Base.deliveries.clear
 
@@ -54,16 +56,18 @@ class TenantInvitationsTest < ActionDispatch::IntegrationTest
   end
 
   test "management administrator can invite a tenant and the email contains an activation link" do
-    assert_difference("TenantInvitation.count", 1) do
-      post "/api/v1/tenant_invitations",
-        params: {
-          tenant_invitation: {
-            lease_id: @lease.id,
-            email: "NEW.TENANT@example.com"
-          }
-        },
-        headers: authenticate_as(@admin, workspace: "management"),
-        as: :json
+    perform_enqueued_jobs do
+      assert_difference("TenantInvitation.count", 1) do
+        post "/api/v1/tenant_invitations",
+          params: {
+            tenant_invitation: {
+              lease_id: @lease.id,
+              email: "NEW.TENANT@example.com"
+            }
+          },
+          headers: authenticate_as(@admin, workspace: "management"),
+          as: :json
+      end
     end
 
     assert_response :created
@@ -224,9 +228,11 @@ class TenantInvitationsTest < ActionDispatch::IntegrationTest
     old_digest = invitation.token_digest
     old_expiry = invitation.expires_at
 
-    post "/api/v1/tenant_invitations/#{invitation.id}/resend",
-      headers: authenticate_as(@admin, workspace: "management"),
-      as: :json
+    perform_enqueued_jobs do
+      post "/api/v1/tenant_invitations/#{invitation.id}/resend",
+        headers: authenticate_as(@admin, workspace: "management"),
+        as: :json
+    end
 
     assert_response :success
 

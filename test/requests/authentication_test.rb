@@ -1,6 +1,20 @@
 require "test_helper"
 
 class AuthenticationTest < ActionDispatch::IntegrationTest
+  test "management login rejects a malformed organization id" do
+    organization = Organization.create!(name: "Malformed org login #{'#{'}SecureRandom.hex(4)}")
+    user = create_user(organization, "malformed-org")
+
+    post "/api/v1/login", params: {
+      email: user.email,
+      password: "password123",
+      organization_id: "not-a-uuid",
+      workspace: "management"
+    }, as: :json
+
+    assert_response :unauthorized
+  end
+
   test "management login selects an active organization membership" do
     home = Organization.create!(name: "Login home #{SecureRandom.hex(4)}")
     managed = Organization.create!(name: "Login managed #{SecureRandom.hex(4)}")

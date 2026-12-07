@@ -9,17 +9,23 @@ module Api
         return invalid_login unless %w[management tenant owner].include?(@workspace)
 
         user = matching_user
-        return invalid_login unless user&.authenticate(params[:password].to_s)
+        return invalid_login unless user
 
-        render json: {
-          token: issue_token(
-            user,
-            organization: @organization,
-            workspace: @workspace,
-            membership: @membership
-          ),
-          user: user_payload(user)
-        }, status: :created
+        user.with_lock do
+          unless user.authenticate(params[:password].to_s)
+            next invalid_login
+          end
+
+          render json: {
+            token: issue_token(
+              user,
+              organization: @organization,
+              workspace: @workspace,
+              membership: @membership
+            ),
+            user: user_payload(user)
+          }, status: :created
+        end
       end
 
       def destroy
