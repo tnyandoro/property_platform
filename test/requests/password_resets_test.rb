@@ -8,6 +8,19 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     @user = create_user(@organization, "reset-user")
   end
 
+  test "oversized email receives the generic response without sending mail" do
+    post "/api/v1/password/forgot",
+      params: { email: "#{'a' * 256}@example.com" },
+      as: :json
+
+    assert_response :ok
+    assert_equal(
+      "If an account exists for that email, password reset instructions have been sent.",
+      response.parsed_body.fetch("message")
+    )
+    assert_empty ActionMailer::Base.deliveries
+  end
+
   test "unknown email receives the same generic response without sending mail" do
     post "/api/v1/password/forgot",
       params: { email: "unknown-#{SecureRandom.hex(4)}@example.com" },
