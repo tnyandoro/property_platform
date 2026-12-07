@@ -6,6 +6,8 @@ class DeliverTenantInvitationJob < ApplicationJob
   discard_on ActiveRecord::RecordNotFound
   retry_on Timeout::Error,
     wait: :polynomially_longer, attempts: 5
+  retry_on ResendEmailDelivery::TransientError,
+    wait: :polynomially_longer, attempts: 5
 
   def perform(invitation_id, encrypted_token)
     invitation = TenantInvitation.find(invitation_id)
