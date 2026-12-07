@@ -5,6 +5,9 @@ require "uri"
 class ResendEmailDelivery
   API_ENDPOINT = URI("https://api.resend.com/emails")
 
+  class Error < StandardError; end
+  class TransientError < Error; end
+
   def initialize(settings = {})
     @settings = settings
   end
@@ -12,7 +15,7 @@ class ResendEmailDelivery
   def deliver!(mail)
     api_key = ENV.fetch("RESEND_API_KEY")
     from = mail[:from]&.decoded.to_s.strip
-    raise "Email sender address is missing" if from.empty?
+    raise Error, "Email sender address is missing" if from.empty?
 
     payload = {
       from: from,
@@ -44,9 +47,25 @@ class ResendEmailDelivery
     ) { |http| http.request(request) }
 
     unless response.is_a?(Net::HTTPSuccess)
-      raise "Resend API returned HTTP #{response.code}: #{response.body.to_s[0, 500]}"
+      message = "Resend API returned HTTP #{response.code}: #{response.body.to_s[0, 500]}"
+      if transient_response?(response)
+        raise TransientError, message
+      end
+
+      raise Error, message
     end
 
     response
+  rescue Net::OpenTimeout, Net::ReadTimeout, EOFError,
+         Errno::ECONNRESET, Errno::ETIMEDOUT, SocketError => error
+    raise TransientError, error.message
+  end
+
+  private
+
+  def transient_response?(response)
+    status = response.code.to_i
+    status == 408 || status == 429 || status >= 500 ||
+      (status == 409 && response.body.to_s.include?("concurrent_idempotent_requests"))
   end
 end
