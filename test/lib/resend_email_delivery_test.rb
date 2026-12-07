@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class ResendEmailDeliveryTest < ActiveSupport::TestCase
   test "forwards the mail idempotency key to Resend" do
