@@ -331,6 +331,7 @@ function PasswordReset() {
         <label>Confirm new password<input value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} type="password" autoComplete="new-password" minLength={8} required disabled={!token} /></label>
         {error && <div className="form-error" role="alert">{error}</div>}
         <button className="primary-button full" disabled={loading || !token}>{loading ? 'Updating password...' : 'Save new password'} <ChevronRight size={17} /></button>
+        <button className="text-link" type="button" onClick={() => { window.location.href = '/' }}>Back to sign in</button>
       </>}
     </form>
   </div>
@@ -423,7 +424,7 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
         {forgotMessage && <div className="login-success" role="status">{forgotMessage}</div>}
         {error && <div className="form-error" role="alert">{error}</div>}
         <button className="primary-button full" disabled={loading}>{loading ? 'Sending instructions...' : 'Send reset instructions'} <ChevronRight size={17} /></button>
-        <button className="text-link" type="button" onClick={() => { setForgotPassword(false); setForgotMessage(''); setError('') }}>Back to sign in</button>
+        <button className="text-link" type="button" disabled={loading} onClick={() => { setForgotPassword(false); setForgotMessage(''); setError('') }}>Back to sign in</button>
       </> : <>
         <p className="eyebrow">Welcome back</p>
         <h2>{workspace === 'tenant' ? 'Sign in as a tenant' : 'Sign in to your workspace'}</h2>
