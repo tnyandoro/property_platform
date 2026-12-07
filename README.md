@@ -59,11 +59,10 @@ The Rails service stores uploaded images in Cloudinary. Configure `CLOUDINARY_CL
 
 ### Background jobs (Solid Queue)
 
-Production Active Job jobs are persisted by Solid Queue in the primary PostgreSQL database. The web service applies migrations during startup; run a separate Render Background Worker from the same repository and Dockerfile to process jobs.
+Production Active Job jobs are persisted by Solid Queue in the primary PostgreSQL database. The web service applies migrations during startup.
 
-- Worker start command: `bundle exec ruby bin/jobs start`.
-- Give the worker the same database and Rails secrets as the web service, plus the email settings required by mail jobs (`RESEND_API_KEY`, `MAILER_FROM`, and `FRONTEND_URL`).
-- Deploy the web service and allow its migrations to complete before starting or restarting the worker.
-- Optional capacity settings: `JOB_THREADS` (default `3`) and `JOB_PROCESSES` (default `1`).
+For the current single-service Render deployment, start with the existing Puma integration by setting `SOLID_QUEUE_IN_PUMA=true` on the Rails web service. This runs the Solid Queue supervisor alongside Puma without requiring another paid service. Keep the service running continuously; queued jobs remain in PostgreSQL during restarts and resume when the process returns.
 
-The recurring maintenance scheduler runs `GenerateDueMaintenanceSchedulesJob` daily at 01:00 UTC. Keep the worker running continuously; queued jobs remain in PostgreSQL while it is stopped and resume when a worker starts.
+When job volume justifies separate capacity, create a Render Background Worker from the same repository and Dockerfile, using `bundle exec ruby bin/jobs start` as its start command. Give it the same database and Rails secrets as the web service, plus the email settings required by mail jobs (`RESEND_API_KEY`, `MAILER_FROM`, and `FRONTEND_URL`). After the dedicated worker is running, unset `SOLID_QUEUE_IN_PUMA` on the web service so the queue is not needlessly processed by both configurations.
+
+Optional capacity settings: `JOB_THREADS` (default `3`) and `JOB_PROCESSES` (default `1`). The recurring maintenance scheduler runs `GenerateDueMaintenanceSchedulesJob` daily at 01:00 UTC.
