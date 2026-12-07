@@ -39,7 +39,8 @@ module Api
             )
 
             begin
-              PasswordResetMailer.reset_instructions(user, raw_token).deliver_later
+              encrypted_token = PasswordResetTokenEncryptor.encrypt(raw_token)
+              PasswordResetMailer.reset_instructions(user, encrypted_token).deliver_later
             rescue StandardError => error
               Rails.logger.error(
                 "Password reset email delivery failed for user #{user.id}: #{error.class}"
