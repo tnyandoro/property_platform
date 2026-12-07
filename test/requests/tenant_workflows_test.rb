@@ -105,13 +105,49 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     assert_not_nil notification.reload.read_at
   end
 
-  test "tenant cannot download maintenance evidence for another reporter through a shared lease" do
+  test "tenant cannot download maintenance evidence for another reporter through a shared property" do
     other_user = create_user(@organization, "other-tenant")
+    other_party = @organization.parties.create!(
+      party_type: "individual",
+      name: "Other Tenant"
+    )
+    other_account = PartyAccount.create!(
+      organization: @organization,
+      user: other_user,
+      party: other_party,
+      status: "verified",
+      verified_by: @admin,
+      verified_at: Time.current
+    )
+    TenantProfile.create!(
+      organization: @organization,
+      party_account: other_account
+    )
+
+    other_unit = @property.buildings.first.units.create!(
+      organization: @organization,
+      property: @property,
+      unit_number: "3B",
+      unit_type: "residential"
+    )
+    other_lease = Lease.create!(
+      organization: @organization,
+      property: @property,
+      unit: other_unit,
+      tenant: other_party,
+      status: "active",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 5_000,
+      rent_currency: "ZAR"
+    )
+
     request = MaintenanceRequest.create!(
       organization: @organization,
       property: @property,
-      unit: @unit,
-      lease: @lease,
+      unit: other_unit,
+      lease: other_lease,
       reported_by: other_user,
       title: "Other tenant's maintenance request",
       description: "A request reported by another tenant.",
@@ -120,6 +156,7 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       source_type: "tenant_request",
       reported_at: Time.current
     )
+
     document = Document.create!(
       organization: @organization,
       property: @property,
