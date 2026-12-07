@@ -77,7 +77,9 @@ class ResendEmailDeliveryTest < ActiveSupport::TestCase
 
   def deliver_with_response(mail, response)
     captured_request = nil
-    response.body ||= '{"id":"email_test_id"}'
+    response_body = response.instance_variable_get(:@body) || '{"id":"email_test_id"}'
+    response.define_singleton_method(:body) { response_body }
+
     http = Object.new
     http.define_singleton_method(:request) do |request|
       captured_request = request
