@@ -128,6 +128,7 @@ export function TenantDashboard({ onSignOut }: Props) {
   const [selectedLeaseId, setSelectedLeaseId] = useState('')
   const [description, setDescription] = useState('')
   const [maintenancePhotos, setMaintenancePhotos] = useState<File[]>([])
+  const [failedMaintenancePhotos, setFailedMaintenancePhotos] = useState<Array<{ requestId: string; file: File }>>([])
   const [category, setCategory] = useState('general_repairs')
   const [priority, setPriority] = useState('medium')
   const [submitting, setSubmitting] = useState(false)
@@ -207,7 +208,7 @@ export function TenantDashboard({ onSignOut }: Props) {
       })
 
       let uploadedCount = 0
-      let failedCount = 0
+      const failedPhotos: File[] = []
 
       for (const file of maintenancePhotos) {
         const form = new FormData()
@@ -220,11 +221,17 @@ export function TenantDashboard({ onSignOut }: Props) {
           })
           uploadedCount += 1
         } catch {
-          failedCount += 1
+          failedPhotos.push(file)
         }
       }
 
       const photoCount = maintenancePhotos.length
+      if (failedPhotos.length > 0) {
+        setFailedMaintenancePhotos((current) => [
+          ...current,
+          ...failedPhotos.map((file) => ({ requestId: createdRequest.id, file })),
+        ])
+      }
 
       setDescription('')
       setCategory('general_repairs')
@@ -237,9 +244,9 @@ export function TenantDashboard({ onSignOut }: Props) {
           : `${uploadedCount} of ${photoCount} selected photo(s) uploaded with your maintenance request.`,
       )
 
-      if (failedCount > 0) {
+      if (failedPhotos.length > 0) {
         setFormError(
-          `${failedCount} photo(s) could not be uploaded. You can add evidence to your submitted request below.`,
+          `${failedPhotos.length} photo(s) could not be uploaded. They are retained below so you can retry.`,
         )
       }
 
@@ -315,6 +322,27 @@ export function TenantDashboard({ onSignOut }: Props) {
       setRenewalMessage('Your supporting evidence was uploaded.')
     } catch (err: unknown) {
       setUploadError(errorMessage(err, 'The supporting evidence could not be uploaded.'))
+    } finally {
+      setUploadingRequestId('')
+    }
+  }
+
+  const retryMaintenancePhoto = async (requestId: string, file: File) => {
+    setUploadError('')
+    setUploadingRequestId(requestId)
+    try {
+      const form = new FormData()
+      form.append('file', file)
+      await api(`/tenant/maintenance_requests/${requestId}/documents`, {
+        method: 'POST',
+        body: form,
+      })
+      setFailedMaintenancePhotos((current) => current.filter(
+        (item) => item.requestId !== requestId || item.file !== file,
+      ))
+      setRenewalMessage(`${file.name} was uploaded successfully.`)
+    } catch (err: unknown) {
+      setUploadError(errorMessage(err, `${file.name} could not be uploaded. Please retry.`))
     } finally {
       setUploadingRequestId('')
     }
@@ -484,6 +512,25 @@ export function TenantDashboard({ onSignOut }: Props) {
             {dashboard.maintenance_requests.length ? <div className="tenant-feed">{dashboard.maintenance_requests.map((request) => <article className="tenant-feed-item" key={request.id}>
               <div className="tenant-feed-heading"><div><h3>{request.title}</h3><p>{label(request.category)} · Submitted {date(request.submitted_at)}</p></div><span className={`tenant-status status-${request.status}`}>{label(request.status)}</span></div>
               {request.description && <p className="tenant-feed-body">{request.description}</p>}
+              {failedMaintenancePhotos.filter((item) => item.requestId === request.id).length > 0 && (
+                <div className="tenant-form-field">
+                  <strong>Photos awaiting upload</strong>
+                  <ul className="tenant-selected-photos">
+                    {failedMaintenancePhotos.filter((item) => item.requestId === request.id).map(({ file }) => (
+                      <li key={`${file.name}-${file.lastModified}`}>
+                        <span>{file.name} ({(file.size / (1024 * 1024)).toFixed(1)} MiB)</span>
+                        <button
+                          type="button"
+                          disabled={uploadingRequestId === request.id}
+                          onClick={() => void retryMaintenancePhoto(request.id, file)}
+                        >
+                          {uploadingRequestId === request.id ? 'Uploading...' : 'Retry upload'}
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               {request.updates[0] && <div className="tenant-published-update"><strong>Latest update</strong><p>{request.updates[0].body}</p>{request.updates[0].scheduled_start_at && <small>Visit planned for {date(request.updates[0].scheduled_start_at)}. </small>}<small>{date(request.updates[0].published_at)}</small></div>}
               <label className="tenant-form-field">
                 <span>Upload supporting document (PDF)</span>
