@@ -608,6 +608,141 @@ class MaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+
+  test "rejects foreign-organisation invoice and payment identifiers" do
+    request = create_request
+    foreign_organization = Organization.create!(name: "Foreign financial org #{SecureRandom.hex(4)}")
+    foreign_manager = foreign_organization.users.create!(
+      email: "foreign-finance-#{SecureRandom.hex(4)}@example.com",
+      first_name: "Foreign",
+      last_name: "Manager",
+      password: "password123"
+    )
+    foreign_property = foreign_organization.properties.create!(
+      name: "Foreign financial property",
+      property_type: "residential"
+    )
+    foreign_request = foreign_property.maintenance_requests.create!(
+      organization: foreign_organization,
+      reported_by: foreign_manager,
+      title: "Foreign financial work",
+      priority: "medium",
+      reported_at: Time.current
+    )
+    foreign_invoice = MaintenanceInvoice.create!(
+      organization: foreign_organization,
+      maintenance_request: foreign_request,
+      recorded_by: foreign_manager,
+      amount: 50,
+      currency: "ZAR",
+      occurred_on: Date.current,
+      invoice_reference: "FOREIGN-INV-#{SecureRandom.hex(4)}"
+    )
+    foreign_payment = MaintenancePayment.create!(
+      organization: foreign_organization,
+      maintenance_request: foreign_request,
+      invoice: foreign_invoice,
+      recorded_by: foreign_manager,
+      amount: 10,
+      currency: "ZAR",
+      occurred_on: Date.current,
+      status: "pending"
+    )
+
+    post "#{requests_path}/#{request.id}/payments",
+         params: {
+           payment: {
+             amount: "10.00",
+             currency: "ZAR",
+             occurred_on: Date.current.to_s,
+             invoice_id: foreign_invoice.id
+           }
+         },
+         headers: @auth_headers,
+         as: :json
+
+    assert_response :unprocessable_entity
+    assert_empty request.payments
+
+    post "#{requests_path}/#{request.id}/payments/#{foreign_payment.id}/mark_paid",
+         headers: @auth_headers,
+         as: :json
+
+    assert_response :not_found
+    assert_equal "pending", foreign_payment.reload.status
+  end
+
+  test "rejects foreign-organisation party and lease identifiers in cost allocations" do
+    request = create_request(status: "approved", approved_cost: 100)
+    foreign_organization = Organization.create!(name: "Foreign allocation org #{SecureRandom.hex(4)}")
+    foreign_manager = foreign_organization.users.create!(
+      email: "foreign-allocation-#{SecureRandom.hex(4)}@example.com",
+      first_name: "Foreign",
+      last_name: "Manager",
+      password: "password123"
+    )
+    foreign_property = foreign_organization.properties.create!(
+      name: "Foreign allocation property",
+      property_type: "residential"
+    )
+    foreign_party = foreign_organization.parties.create!(
+      party_type: "individual",
+      name: "Foreign Tenant"
+    )
+    building = foreign_property.buildings.create!(organization: foreign_organization, name: "Foreign Building")
+    unit = building.units.create!(
+      organization: foreign_organization,
+      property: foreign_property,
+      unit_number: "Foreign unit",
+      unit_type: "residential"
+    )
+    foreign_lease = foreign_property.leases.create!(
+      organization: foreign_organization,
+      unit: unit,
+      tenant: foreign_party,
+      status: "active",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 1000,
+      rent_currency: "ZAR"
+    )
+
+    post action_path(request, "allocations"),
+         params: {
+           rationale: "Attempted foreign tenant allocation.",
+           allocations: [ {
+             responsible_party: "tenant",
+             allocated_amount: "100",
+             currency: "ZAR",
+             party_id: foreign_party.id
+           } ]
+         },
+         headers: @auth_headers,
+         as: :json
+
+    assert_response :unprocessable_entity
+    assert_empty request.reload.cost_allocations
+
+    post action_path(request, "allocations"),
+         params: {
+           rationale: "Attempted foreign lease allocation.",
+           allocations: [ {
+             responsible_party: "tenant",
+             allocated_amount: "100",
+             currency: "ZAR",
+             party_id: foreign_party.id,
+             lease_id: foreign_lease.id
+           } ]
+         },
+         headers: @auth_headers,
+         as: :json
+
+    assert_response :unprocessable_entity
+    assert_empty request.reload.cost_allocations
+    assert_equal "pending_review", request.responsibility_status
+  end
+
   private
 
   def create_request(status: "open", approved_cost: nil)
