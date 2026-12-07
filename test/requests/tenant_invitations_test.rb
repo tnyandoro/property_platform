@@ -255,6 +255,29 @@ class TenantInvitationsTest < ActionDispatch::IntegrationTest
     assert_response :success
   end
 
+  test "invitation email idempotency key is stable per token and changes after rotation" do
+    token = create_invitation_token
+    invitation = TenantInvitation.find_by!(
+      token_digest: Digest::SHA256.hexdigest(token)
+    )
+
+    first_key = TenantInvitationMailer.invitation(invitation, token)
+      .message["X-Resend-Idempotency-Key"].value
+    repeated_key = TenantInvitationMailer.invitation(invitation, token)
+      .message["X-Resend-Idempotency-Key"].value
+
+    assert_equal first_key, repeated_key
+
+    replacement_token = SecureRandom.urlsafe_base64(32)
+    invitation.update!(token_digest: Digest::SHA256.hexdigest(replacement_token))
+
+    replacement_key = TenantInvitationMailer.invitation(invitation, replacement_token)
+      .message["X-Resend-Idempotency-Key"].value
+
+    refute_equal first_key, replacement_key
+    assert_operator replacement_key.length, :<=, 256
+  end
+
   test "queued invitation delivery ignores a token replaced by a resend" do
     old_token = create_invitation_token
     invitation = TenantInvitation.find_by!(
