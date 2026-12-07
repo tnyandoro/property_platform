@@ -57,7 +57,14 @@ Rails.application.configure do
   # config.action_mailer.raise_delivery_errors = false
 
   # Set host to be used by links generated in mailer templates.
-  config.action_mailer.default_url_options = { host: ENV.fetch("FRONTEND_HOST", "app.example.com") }
+  frontend_uri = URI.parse(ENV.fetch("FRONTEND_URL"))
+  raise "FRONTEND_URL must use HTTPS and include a host" unless
+    frontend_uri.is_a?(URI::HTTPS) && frontend_uri.host.present?
+
+  config.action_mailer.default_url_options = {
+    host: frontend_uri.host,
+    protocol: frontend_uri.scheme
+  }
 
   # Use Resend's HTTPS API because SMTP connections may be blocked by the hosting provider.
   if ENV["RESEND_API_KEY"].present?

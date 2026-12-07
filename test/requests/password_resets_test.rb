@@ -22,9 +22,11 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
   end
 
   test "requesting a reset stores only a digest and emails a reset link" do
-    post "/api/v1/password/forgot",
-      params: { email: @user.email.upcase },
-      as: :json
+    perform_enqueued_jobs do
+      post "/api/v1/password/forgot",
+        params: { email: @user.email.upcase },
+        as: :json
+    end
 
     assert_response :ok
     assert_equal 1, ActionMailer::Base.deliveries.length
@@ -67,6 +69,16 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/parties",
       headers: { "Authorization" => "Bearer #{old_access_token}" }
+    assert_response :unauthorized
+
+    post "/api/v1/login",
+      params: {
+        email: @user.email,
+        password: "OldPassword123!",
+        organization_id: @organization.id,
+        workspace: "management"
+      },
+      as: :json
     assert_response :unauthorized
 
     post "/api/v1/password/reset",
@@ -121,9 +133,11 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     other_organization = Organization.create!(name: "Other reset org #{SecureRandom.hex(4)}")
     other_user = create_user(other_organization, "other-reset-user", email: shared_email)
 
-    post "/api/v1/password/forgot",
-      params: { email: shared_email },
-      as: :json
+    perform_enqueued_jobs do
+      post "/api/v1/password/forgot",
+        params: { email: shared_email },
+        as: :json
+    end
 
     assert_response :ok
     assert_equal 2, ActionMailer::Base.deliveries.length
@@ -131,6 +145,45 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
     assert_equal [shared_email], ActionMailer::Base.deliveries.second.to
     assert @user.reload.password_reset_token_digest.present?
     assert other_user.reload.password_reset_token_digest.present?
+  end
+
+  test "email rate limit allows five requests per hour" do
+    perform_enqueued_jobs do
+      6.times do
+        post "/api/v1/password/forgot",
+          params: { email: @user.email },
+          as: :json
+
+        assert_response :ok
+      end
+    end
+
+    assert_equal 5, ActionMailer::Base.deliveries.length
+    assert @user.reload.password_reset_token_digest.present?
+  end
+
+  test "IP rate limit allows twenty requests per fifteen minutes" do
+    perform_enqueued_jobs do
+      20.times do
+        post "/api/v1/password/forgot",
+          params: { email: "unknown-#{SecureRandom.hex(8)}@example.com" },
+          as: :json
+
+        assert_response :ok
+      end
+
+      post "/api/v1/password/forgot",
+        params: { email: @user.email },
+        as: :json
+    end
+
+    assert_response :ok
+    assert_equal(
+      "If an account exists for that email, password reset instructions have been sent.",
+      response.parsed_body.fetch("message")
+    )
+    assert_empty ActionMailer::Base.deliveries
+    assert_nil @user.reload.password_reset_token_digest
   end
 
   test "legacy 24-hour access tokens are invalidated after a password change" do
@@ -170,9 +223,11 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
   end
 
   def request_reset
-    post "/api/v1/password/forgot",
-      params: { email: @user.email },
-      as: :json
+    perform_enqueued_jobs do
+      post "/api/v1/password/forgot",
+        params: { email: @user.email },
+        as: :json
+    end
 
     assert_response :ok
     extract_token(ActionMailer::Base.deliveries.last)

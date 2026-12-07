@@ -11,7 +11,25 @@ module Api
       def create
         email = params[:email].to_s.strip.downcase
 
-        if email.present? && email.length <= 255
+        ip_allowed = PasswordResetRateLimiter.allowed?(
+          scope: "ip",
+          value: request.remote_ip,
+          limit: 20,
+          period: 15.minutes
+        )
+
+        email_allowed = if email.present? && email.length <= 255
+          PasswordResetRateLimiter.allowed?(
+            scope: "email",
+            value: email,
+            limit: 5,
+            period: 1.hour
+          )
+        else
+          true
+        end
+
+        if ip_allowed && email_allowed && email.present? && email.length <= 255
           User.where(email: email).find_each do |user|
             raw_token = SecureRandom.urlsafe_base64(32)
 
@@ -21,7 +39,7 @@ module Api
             )
 
             begin
-              PasswordResetMailer.reset_instructions(user, raw_token).deliver_now
+              PasswordResetMailer.reset_instructions(user, raw_token).deliver_later
             rescue StandardError => error
               Rails.logger.error(
                 "Password reset email delivery failed for user #{user.id}: #{error.class}"
