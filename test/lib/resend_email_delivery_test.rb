@@ -1,5 +1,4 @@
 require "test_helper"
-require "minitest/mock"
 
 class ResendEmailDeliveryTest < ActiveSupport::TestCase
   test "forwards the mail idempotency key to Resend" do
@@ -87,10 +86,14 @@ class ResendEmailDeliveryTest < ActiveSupport::TestCase
       response
     end
 
-    Net::HTTP.stub(:start, ->(*_arguments, **_options, &block) { block.call(http) }) do
-      ResendEmailDelivery.new.deliver!(mail)
+    original_start = Net::HTTP.method(:start)
+    Net::HTTP.define_singleton_method(:start) do |*_arguments, **_options, &block|
+      block.call(http)
     end
 
+    ResendEmailDelivery.new.deliver!(mail)
     captured_request
+  ensure
+    Net::HTTP.define_singleton_method(:start, original_start) if original_start
   end
 end
