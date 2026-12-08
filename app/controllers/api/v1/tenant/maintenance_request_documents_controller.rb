@@ -29,6 +29,7 @@ module Api
           upload = if IMAGE_TYPES.include?(detected_type)
             SafeImageUpload.call(file: file, allowed_types: IMAGE_TYPES, max_size: MAX_SIZE)
           else
+            SafePdfUpload.call(io: file.tempfile)
             SafeImageUpload::Result.new(io: file, filename: file.original_filename, content_type: detected_type, byte_size: file.size)
           end
 
@@ -53,7 +54,7 @@ module Api
           )
 
           render json: document_payload(document), status: :created
-        rescue SafeImageUpload::Error => error
+        rescue SafeImageUpload::Error, SafePdfUpload::Error => error
           render json: { error: error.message }, status: :unprocessable_entity
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
