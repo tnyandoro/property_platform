@@ -16,7 +16,7 @@ module Api
           file = params[:file]
           return render json: { error: "file param is required" }, status: :bad_request unless file.is_a?(ActionDispatch::Http::UploadedFile)
           return render json: { error: "Document must be 10 MiB or smaller." }, status: :payload_too_large if file.size > MAX_SIZE
-          return render json: { error: "Unsupported document file type." }, status: :unprocessable_entity unless ALLOWED_TYPES.include?(file.content_type)
+          return render json: { error: "Unsupported document file type." }, status: :unprocessable_entity unless ALLOWED_TYPES.include?(detected_content_type(file))
 
           blob = ActiveStorage::Blob.create_and_upload!(
             io: file,
