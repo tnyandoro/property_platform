@@ -132,6 +132,27 @@ class PropertiesTest < ActionDispatch::IntegrationTest
     assert_equal photo_url, property.reload.cover_photo_url
   end
 
+  test "rejects a cover photo whose bytes do not match its declared MIME type" do
+    property = assigned_property
+    authenticate_as(@user)
+    upload = Rack::Test::UploadedFile.new(
+      StringIO.new("plain text pretending to be a JPEG"),
+      "image/jpeg",
+      true,
+      original_filename: "property.jpg"
+    )
+
+    assert_no_difference "ActiveStorage::Blob.count" do
+      post "/api/v1/properties/#{property.id}/photos",
+           params: { file: upload },
+           headers: @auth_headers
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal "Unsupported image file type.", JSON.parse(response.body).fetch("error")
+    assert_nil property.reload.cover_photo_url
+  end
+
   test "rejects cover photos above the storage size limit before creating a blob" do
     property = assigned_property
     authenticate_as(@user)
