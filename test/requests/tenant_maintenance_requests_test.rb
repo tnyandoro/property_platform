@@ -262,6 +262,20 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :payload_too_large
   end
 
+  test "tenant evidence upload purges a blob when document validation fails" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Failed document save")
+    pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
+    file = uploaded_file(pdf, "application/pdf", "")
+
+    assert_no_difference(["Document.count", "ActiveStorage::Blob.count"]) do
+      post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+        params: { file: file },
+        headers: authenticate_as(@tenant_user, workspace: "tenant")
+    end
+
+    assert_response :unprocessable_entity
+  end
+
   test "tenant evidence upload stores a content-verified PDF as tenant-visible evidence" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Valid upload")
     pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
@@ -270,7 +284,13 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_difference("Document.count", 1) do
       assert_difference("ActiveStorage::Blob.count", 1) do
         post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
-          params: { file: file },
+          params: {
+            file: file,
+            visibility: "internal",
+            published_by_id: @manager.id,
+            organization_id: SecureRandom.uuid,
+            property_id: SecureRandom.uuid
+          },
           headers: authenticate_as(@tenant_user, workspace: "tenant")
       end
     end
