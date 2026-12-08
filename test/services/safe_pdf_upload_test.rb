@@ -27,7 +27,7 @@ class SafePdfUploadTest < ActiveSupport::TestCase
   test "rejects validation when the upload processing budget is exhausted" do
     UploadProcessingLimiter::MAX_CONCURRENT.times { UploadProcessingLimiter::SLOTS.pop(true) }
 
-    error = assert_raises(SafePdfUpload::Error) do
+    error = assert_raises(UploadProcessingLimiter::Busy) do
       SafePdfUpload.call(io: StringIO.new(valid_pdf))
     end
 
