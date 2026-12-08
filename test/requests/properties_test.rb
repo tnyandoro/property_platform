@@ -114,7 +114,7 @@ class PropertiesTest < ActionDispatch::IntegrationTest
     property = assigned_property
     authenticate_as(@user)
     upload = Rack::Test::UploadedFile.new(
-      StringIO.new([137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "image payload"),
+      StringIO.new(Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l7sAAAAASUVORK5CYII=")),
       "image/png",
       true,
       original_filename: "property.png"
