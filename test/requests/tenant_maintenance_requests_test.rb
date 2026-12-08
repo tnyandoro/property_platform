@@ -326,10 +326,11 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     tempfile.binmode
     tempfile.write(contents)
     tempfile.rewind
-    ActionDispatch::Http::UploadedFile.new(
-      tempfile: tempfile,
-      filename: filename,
-      type: content_type
+    Rack::Test::UploadedFile.new(
+      tempfile,
+      content_type,
+      true,
+      original_filename: filename
     )
   end
 
