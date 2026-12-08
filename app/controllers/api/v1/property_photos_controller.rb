@@ -32,7 +32,7 @@ module Api
         return render json: { error: "Unsupported image file type." },
                       status: :unprocessable_entity unless PropertyPhoto::PHOTO_TYPES.include?(detected_type)
 
-        blob = ActiveStorage::Blob.create_and_upload!
+        blob = ActiveStorage::Blob.create_and_upload!(
           io:           file,
           filename:     file.original_filename,
           content_type: detected_type
