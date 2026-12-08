@@ -205,7 +205,7 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal png, response.body
-    assert_match(/\\Ainline;/, response.headers["Content-Disposition"])
+    assert_match(/\Ainline;/, response.headers["Content-Disposition"])
     assert_equal "image/png", response.media_type
     assert_equal "nosniff", response.headers["X-Content-Type-Options"]
     assert_equal "private, no-store", response.headers["Cache-Control"]
