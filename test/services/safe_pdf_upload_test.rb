@@ -25,7 +25,6 @@ class SafePdfUploadTest < ActiveSupport::TestCase
   end
 
   test "rejects validation when the upload processing budget is exhausted" do
-    SafePdfUpload::MAX_SIZE_BYTES # Keep the size contract visible in this service test.
     UploadProcessingLimiter::MAX_CONCURRENT.times { UploadProcessingLimiter::SLOTS.pop(true) }
 
     error = assert_raises(SafePdfUpload::Error) do
