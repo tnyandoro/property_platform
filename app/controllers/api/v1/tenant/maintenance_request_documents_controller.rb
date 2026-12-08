@@ -29,7 +29,7 @@ module Api
           upload = if IMAGE_TYPES.include?(detected_type)
             SafeImageUpload.call(file: file, allowed_types: IMAGE_TYPES, max_size: MAX_SIZE)
           else
-            { io: file, filename: file.original_filename, content_type: detected_type }
+            SafeImageUpload::Result.new(io: file, filename: file.original_filename, content_type: detected_type, byte_size: file.size)
           end
 
           blob = ActiveStorage::Blob.create_and_upload!(
