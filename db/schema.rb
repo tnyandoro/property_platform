@@ -849,6 +849,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
   create_table "tenant_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.text "body", null: false
     t.datetime "created_at", null: false
+    t.datetime "email_delivered_at"
+    t.text "email_delivery_error"
+    t.string "email_delivery_status", default: "not_requested", null: false
     t.uuid "lease_extension_request_id"
     t.uuid "lease_id"
     t.uuid "lease_renewal_proposal_id"
@@ -866,6 +869,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_07_100000) do
     t.index ["organization_id", "tenant_profile_id", "created_at"], name: "idx_tenant_notifications_profile"
     t.index ["organization_id"], name: "index_tenant_notifications_on_organization_id"
     t.index ["tenant_profile_id"], name: "index_tenant_notifications_on_tenant_profile_id"
+    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying::text, 'pending'::character varying::text, 'delivered'::character varying::text, 'failed'::character varying::text, 'skipped'::character varying::text])", name: "tenant_notifications_email_delivery_status_check"
     t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying::text, 'lease_renewal_proposal'::character varying::text, 'lease_extension_request'::character varying::text, 'maintenance_request_update'::character varying::text])", name: "tenant_notifications_type_check"
     t.check_constraint "num_nonnulls(lease_id, lease_renewal_proposal_id, lease_extension_request_id, maintenance_request_update_id) = 1", name: "tenant_notifications_single_source_check"
   end
