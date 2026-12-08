@@ -29,8 +29,6 @@ class SafePdfUpload
     end
 
     true
-  rescue UploadProcessingLimiter::Busy => error
-    raise Error, error.message
   rescue Errno::ENOENT
     raise Error, "PDF validation is unavailable."
   ensure
