@@ -49,7 +49,7 @@ class SafeImageUploadTest < ActiveSupport::TestCase
   private
 
   def uploaded_file(contents, content_type, filename)
-    tempfile = Tempfile.new(["safe-image", File.extname(filename)])
+    tempfile = Tempfile.new([ "safe-image", File.extname(filename) ])
     tempfile.binmode
     tempfile.write(contents)
     tempfile.rewind
