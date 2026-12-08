@@ -149,4 +149,94 @@ class InspectionDetailTest < ActionDispatch::IntegrationTest
     assert_equal 1, payload.fetch("rooms").length
     assert_operator payload.dig("rooms", 0, "items").length, :>, 1
   end
+
+  test "does not expose an inspection from another organisation through a property URL" do
+    other_organization = Organization.create!(name: "Other Inspection Group")
+    other_user = other_organization.users.create!(
+      email: "other.inspector@example.com",
+      first_name: "Olive",
+      last_name: "Inspector",
+      password: "password123"
+    )
+    other_property = other_organization.properties.create!(
+      name: "Other Inspection House",
+      property_type: "residential"
+    )
+    foreign_inspection = other_organization.inspections.create!(
+      property: other_property,
+      inspector: other_user,
+      inspection_type: "routine",
+      status: "completed"
+    )
+
+    post api_v1_login_path, params: { email: @user.email, password: "password123" }, as: :json
+    token = JSON.parse(response.body).fetch("token")
+
+    get api_v1_inspection_detail_path(@property, foreign_inspection),
+        headers: { "Authorization" => "Bearer #{token}" }
+
+    assert_response :not_found
+  end
+
+  test "does not update inspection rooms or items belonging to another inspection" do
+    own_room = @inspection.inspection_rooms.create!(
+      organization: @organization,
+      property_id: @property.id,
+      building_id: @building.id,
+      unit_id: @unit.id,
+      room_id: @room.id,
+      room_name: "Living Room",
+      room_type: "living_room"
+    )
+    own_item = own_room.inspection_items.create!(
+      organization: @organization,
+      inspection: @inspection,
+      item_name: "Windows",
+      item_type_name: "Windows",
+      condition: "good",
+      condition_score: 5
+    )
+    other_inspection = @organization.inspections.create!(
+      property: @property,
+      inspector: @user,
+      inspection_type: "routine",
+      status: "completed"
+    )
+    foreign_room = other_inspection.inspection_rooms.create!(
+      organization: @organization,
+      property_id: @property.id,
+      building_id: @building.id,
+      unit_id: @unit.id,
+      room_id: @room.id,
+      room_name: "Living Room",
+      room_type: "living_room"
+    )
+    foreign_item = foreign_room.inspection_items.create!(
+      organization: @organization,
+      inspection: other_inspection,
+      item_name: "Doors",
+      item_type_name: "Doors",
+      condition: "good",
+      condition_score: 5
+    )
+
+    post api_v1_login_path, params: { email: @user.email, password: "password123" }, as: :json
+    token = JSON.parse(response.body).fetch("token")
+    headers = { "Authorization" => "Bearer #{token}" }
+
+    patch api_v1_inspection_detail_path(@property, @inspection),
+          params: { rooms: [{ id: foreign_room.id, items: [] }] },
+          headers: headers,
+          as: :json
+    assert_response :not_found
+
+    patch api_v1_inspection_detail_path(@property, @inspection),
+          params: { rooms: [{ id: own_room.id, items: [{ id: foreign_item.id, condition: "poor" }] }] },
+          headers: headers,
+          as: :json
+    assert_response :not_found
+    assert_equal 5, own_item.reload.condition_score
+    assert_equal 5, foreign_item.reload.condition_score
+  end
+
 end

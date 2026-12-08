@@ -195,7 +195,183 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+
+  test "tenant cannot list or download another tenant's maintenance evidence" do
+    own_request = create_tenant_request(@tenant_user, @tenant_party, @lease, "My leaking tap")
+
+    other_user = create_user(@organization, "other-evidence-tenant")
+    other_party = @organization.parties.create!(party_type: "individual", name: "Other Evidence Tenant")
+    account = PartyAccount.create!(
+      organization: @organization,
+      user: other_user,
+      party: other_party,
+      status: "verified",
+      verified_by: @manager,
+      verified_at: Time.current
+    )
+    TenantProfile.create!(organization: @organization, party_account: account)
+    other_lease = create_lease(other_party, @unit)
+    other_request = create_tenant_request(other_user, other_party, other_lease, "Other tenant leak")
+
+    own_document = create_tenant_evidence_document(own_request, @tenant_user)
+    other_document = create_tenant_evidence_document(other_request, other_user)
+    internal_document = create_tenant_evidence_document(own_request, @tenant_user)
+    internal_document.update!(visibility: "internal", published_by: nil, published_at: nil)
+    headers = authenticate_as(@tenant_user, workspace: "tenant")
+
+    get "/api/v1/tenant/maintenance_requests/#{other_request.id}/documents", headers: headers
+    assert_response :not_found
+
+    get "/api/v1/tenant/maintenance_requests/#{own_request.id}/documents", headers: headers
+    assert_response :success
+    assert_equal [own_document.id], response.parsed_body.pluck("id")
+    refute_includes response.parsed_body.pluck("id"), other_document.id
+    refute_includes response.parsed_body.pluck("id"), internal_document.id
+
+    get "/api/v1/tenant/documents/#{other_document.id}/download", headers: headers
+    assert_response :not_found
+
+    get "/api/v1/tenant/documents/#{internal_document.id}/download", headers: headers
+    assert_response :not_found
+  end
+
+  test "tenant document downloads stay authenticated and force safe attachment headers" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Download evidence")
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("%PDF-1.4\\nexample"),
+      filename: "evidence.pdf",
+      content_type: "application/pdf"
+    )
+    document = create_tenant_evidence_document(request, @tenant_user)
+    document.update!(storage_key: blob.key, file_size_bytes: blob.byte_size)
+
+    get "/api/v1/tenant/documents/#{document.id}/download",
+      headers: authenticate_as(@tenant_user, workspace: "tenant")
+
+    assert_response :success
+    assert_equal "%PDF-1.4\\nexample", response.body
+    assert_match(/\Aattachment;/, response.headers["Content-Disposition"])
+    assert_equal "application/octet-stream", response.media_type
+    assert_equal "nosniff", response.headers["X-Content-Type-Options"]
+    assert_equal "private, no-store", response.headers["Cache-Control"]
+    assert_nil response.headers["Location"]
+  end
+
+  test "tenant evidence upload rejects a spoofed MIME type without storing a blob" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Upload validation")
+    file = uploaded_file("plain text pretending to be a PDF", "application/pdf", "evidence.pdf")
+
+    assert_no_difference("ActiveStorage::Blob.count") do
+      post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+        params: { file: file },
+        headers: authenticate_as(@tenant_user, workspace: "tenant")
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal "Unsupported document file type.", response.parsed_body.fetch("error")
+  end
+
+  test "tenant evidence upload rejects files over 10 MiB before creating a blob" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Oversized upload")
+    file = uploaded_file("x" * (10.megabytes + 1), "application/pdf", "large.pdf")
+
+    assert_no_difference("ActiveStorage::Blob.count") do
+      post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+        params: { file: file },
+        headers: authenticate_as(@tenant_user, workspace: "tenant")
+    end
+
+    assert_response :payload_too_large
+  end
+
+  test "tenant can upload a content-verified PNG as maintenance evidence" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Photo evidence")
+    png = [137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "image payload"
+    file = uploaded_file(png, "image/png", "leak-photo.png")
+
+    post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+      params: { file: file },
+      headers: authenticate_as(@tenant_user, workspace: "tenant")
+
+    assert_response :created
+    document = Document.find(response.parsed_body.fetch("id"))
+    assert_equal "image/png", document.content_type
+    assert_equal "tenant_visible", document.visibility
+  end
+
+  test "tenant evidence upload purges a blob when document validation fails" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Failed document save")
+    pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
+    file = uploaded_file(pdf, "application/pdf", "evidence.pdf")
+
+    assert_no_difference(["Document.count", "ActiveStorage::Blob.count"]) do
+      post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+        params: { file: file, title: "x" * 256 },
+        headers: authenticate_as(@tenant_user, workspace: "tenant")
+    end
+
+    assert_response :unprocessable_entity
+  end
+
+  test "tenant evidence upload stores a content-verified PDF as tenant-visible evidence" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Valid upload")
+    pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
+    file = uploaded_file(pdf, "application/pdf", "evidence.pdf")
+
+    assert_difference("Document.count", 1) do
+      assert_difference("ActiveStorage::Blob.count", 1) do
+        post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+          params: {
+            file: file,
+            visibility: "internal",
+            published_by_id: @manager.id,
+            organization_id: SecureRandom.uuid,
+            property_id: SecureRandom.uuid
+          },
+          headers: authenticate_as(@tenant_user, workspace: "tenant")
+      end
+    end
+
+    assert_response :created
+    document = Document.find(response.parsed_body.fetch("id"))
+    assert_equal "application/pdf", document.content_type
+    assert_equal "tenant_visible", document.visibility
+    assert_equal @tenant_user.id, document.uploaded_by_id
+    assert_equal @tenant_user.id, document.published_by_id
+    assert_equal request.id, document.maintenance_request_id
+  end
+
   private
+
+  def uploaded_file(contents, content_type, filename)
+    tempfile = Tempfile.new([ "tenant-upload", File.extname(filename) ])
+    tempfile.binmode
+    tempfile.write(contents)
+    tempfile.rewind
+    Rack::Test::UploadedFile.new(
+      tempfile,
+      content_type,
+      true,
+      original_filename: filename
+    )
+  end
+
+  def create_tenant_evidence_document(request, user)
+    Document.create!(
+      organization: @organization,
+      property: @property,
+      maintenance_request: request,
+      uploaded_by: user,
+      document_type: "other",
+      title: "Tenant evidence",
+      storage_key: "tenant-evidence-#{SecureRandom.hex(8)}",
+      content_type: "application/pdf",
+      file_size_bytes: 128,
+      visibility: "tenant_visible",
+      published_by: user,
+      published_at: Time.current
+    )
+  end
 
   def create_user(organization, prefix, organization_role: "member")
     organization.users.create!(

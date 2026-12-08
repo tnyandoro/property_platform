@@ -366,6 +366,102 @@ class TenantInvitationsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+
+  test "management users cannot resend or revoke another organisation's invitation" do
+    other_organization = Organization.create!(name: "Other invitations #{SecureRandom.hex(4)}")
+    other_admin = create_user(other_organization, "other-admin", organization_role: "administrator")
+    other_property = other_organization.properties.create!(
+      name: "Other Invitation House",
+      property_type: "residential",
+      address_line_1: "99 Other Road"
+    )
+    other_building = other_property.buildings.create!(
+      organization: other_organization,
+      name: "Other Main"
+    )
+    other_unit = other_building.units.create!(
+      organization: other_organization,
+      property: other_property,
+      unit_number: "B1",
+      unit_type: "residential"
+    )
+    other_party = other_organization.parties.create!(
+      party_type: "individual",
+      name: "Other Invited Tenant"
+    )
+    other_lease = Lease.create!(
+      organization: other_organization,
+      property: other_property,
+      unit: other_unit,
+      tenant: other_party,
+      status: "active",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 5000,
+      rent_currency: "ZAR"
+    )
+    other_invitation = TenantInvitation.create!(
+      organization: other_organization,
+      tenant_party: other_party,
+      property: other_property,
+      lease: other_lease,
+      invited_by: other_admin,
+      target_email: "foreign-tenant@example.com",
+      token_digest: Digest::SHA256.hexdigest(SecureRandom.urlsafe_base64(32)),
+      expires_at: 7.days.from_now
+    )
+    headers = authenticate_as(@admin, workspace: "management")
+
+    get "/api/v1/tenant_invitations",
+      params: { property_id: other_property.id },
+      headers: headers
+    assert_response :success
+    assert_empty response.parsed_body.fetch("invitations")
+
+    post "/api/v1/tenant_invitations",
+      params: {
+        tenant_invitation: {
+          lease_id: other_lease.id,
+          email: "attempted-foreign-tenant@example.com"
+        }
+      },
+      headers: headers,
+      as: :json
+    assert_response :not_found
+
+    post "/api/v1/tenant_invitations/#{other_invitation.id}/resend",
+      headers: headers,
+      as: :json
+    assert_response :not_found
+
+    post "/api/v1/tenant_invitations/#{other_invitation.id}/revoke",
+      headers: headers,
+      as: :json
+    assert_response :not_found
+
+    assert_equal "pending", other_invitation.reload.status
+  end
+
+  test "users without property invitation authority cannot resend or revoke invitations" do
+    create_invitation_token
+    invitation = TenantInvitation.find_by!(target_email: "new.tenant@example.com")
+    member = create_user(@organization, "unauthorised-member")
+
+    headers = authenticate_as(member, workspace: "management")
+    post "/api/v1/tenant_invitations/#{invitation.id}/resend",
+      headers: headers,
+      as: :json
+    assert_response :forbidden
+
+    post "/api/v1/tenant_invitations/#{invitation.id}/revoke",
+      headers: headers,
+      as: :json
+    assert_response :forbidden
+
+    assert_equal "pending", invitation.reload.status
+  end
+
   private
 
   def create_invitation_token

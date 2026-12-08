@@ -127,11 +127,14 @@ module Api
 
       def authorized_invitation
         invitation = TenantInvitation.where(organization_id: current_organization.id).find_by(id: params[:id])
-        return render(json: { error: "Invitation not found" }, status: :not_found) unless invitation
+        unless invitation
+          render json: { error: "Invitation not found" }, status: :not_found
+          return nil
+        end
 
         unless current_user.authorized_for_property?(invitation.property, "invite_tenants")
           render json: { error: "You are not authorised to manage this invitation" }, status: :forbidden
-          return
+          return nil
         end
 
         invitation

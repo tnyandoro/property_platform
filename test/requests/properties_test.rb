@@ -114,10 +114,10 @@ class PropertiesTest < ActionDispatch::IntegrationTest
     property = assigned_property
     authenticate_as(@user)
     upload = Rack::Test::UploadedFile.new(
-      StringIO.new("test image"),
-      "image/jpeg",
+      StringIO.new([137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "image payload"),
+      "image/png",
       true,
-      original_filename: "property.jpg"
+      original_filename: "property.png"
     )
 
     assert_difference "ActiveStorage::Blob.count", 1 do
@@ -130,6 +130,27 @@ class PropertiesTest < ActionDispatch::IntegrationTest
     photo_url = JSON.parse(response.body).fetch("cover_photo_url")
     assert photo_url.present?
     assert_equal photo_url, property.reload.cover_photo_url
+  end
+
+  test "rejects a cover photo whose bytes do not match its declared MIME type" do
+    property = assigned_property
+    authenticate_as(@user)
+    upload = Rack::Test::UploadedFile.new(
+      StringIO.new("plain text pretending to be a JPEG"),
+      "image/png",
+      true,
+      original_filename: "property.png"
+    )
+
+    assert_no_difference "ActiveStorage::Blob.count" do
+      post "/api/v1/properties/#{property.id}/photos",
+           params: { file: upload },
+           headers: @auth_headers
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal "Unsupported image file type.", JSON.parse(response.body).fetch("error")
+    assert_nil property.reload.cover_photo_url
   end
 
   test "rejects cover photos above the storage size limit before creating a blob" do
@@ -282,6 +303,52 @@ class PropertiesTest < ActionDispatch::IntegrationTest
     get api_v1_portfolio_path(property), headers: @auth_headers
 
     assert_response :not_found
+  end
+
+  test "blocks cross-organisation access to property-scoped resource collections" do
+    foreign_property = @other_organization.properties.create!(name: "Foreign Property", property_type: "residential")
+    foreign_property.property_assignments.create!(
+      organization: @other_organization,
+      user: @other_user,
+      assignment_type: "manager",
+      starts_at: 1.hour.ago
+    )
+    authenticate_as(@user)
+
+    [
+      api_v1_portfolio_path(foreign_property),
+      api_v1_buildings_path(foreign_property),
+      api_v1_units_path(foreign_property),
+      api_v1_rooms_path(foreign_property),
+      api_v1_inspections_path(foreign_property),
+      api_v1_leases_path(foreign_property),
+      api_v1_maintenance_requests_path(foreign_property),
+      api_v1_maintenance_schedules_path(foreign_property),
+      api_v1_ownership_path(foreign_property),
+      api_v1_assignments_path(foreign_property)
+    ].each do |path|
+      get path, headers: @auth_headers
+      assert_response :not_found, "Expected #{path} to be inaccessible across organisations"
+    end
+  end
+
+  test "blocks writes through a foreign organisation property identifier" do
+    foreign_property = @other_organization.properties.create!(name: "Foreign Property", property_type: "residential")
+    authenticate_as(@user)
+
+    assert_no_difference ["Building.count", "Unit.count", "Inspection.count", "Lease.count"] do
+      post api_v1_buildings_path(foreign_property),
+        params: { building: { name: "Injected Building", building_type: "residential" } },
+        headers: @auth_headers,
+        as: :json
+      assert_response :not_found
+
+      post api_v1_inspections_path(foreign_property),
+        params: { inspection: { inspection_type: "move_in", scheduled_on: Date.current } },
+        headers: @auth_headers,
+        as: :json
+      assert_response :not_found
+    end
   end
 
   private

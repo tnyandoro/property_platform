@@ -192,8 +192,9 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       published_by: @admin,
       published_at: Time.current
     )
+    png = [137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "tenant photo"
     photo.photo.attach(
-      io: StringIO.new("tenant photo"),
+      io: StringIO.new(png),
       filename: "property.png",
       content_type: "image/png"
     )
@@ -202,7 +203,107 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     get "/api/v1/tenant/properties/#{@property.id}/photos/#{photo.id}/download",
       headers: tenant_headers
 
-    assert_includes [200, 302], response.status
+    assert_response :success
+    assert_equal png, response.body
+    assert_match(/\Ainline;/, response.headers["Content-Disposition"])
+    assert_equal "image/png", response.media_type
+    assert_equal "nosniff", response.headers["X-Content-Type-Options"]
+    assert_equal "private, no-store", response.headers["Cache-Control"]
+
+    internal_photo = PropertyPhoto.new(
+      organization: @organization,
+      property: @property,
+      uploaded_by: @admin,
+      visibility: "internal"
+    )
+    internal_photo.photo.attach(
+      io: StringIO.new("internal photo"),
+      filename: "internal.png",
+      content_type: "image/png"
+    )
+    internal_photo.save!
+
+    get "/api/v1/tenant/properties/#{@property.id}/photos/#{internal_photo.id}/download",
+      headers: tenant_headers
+
+    assert_response :not_found
+  end
+
+
+  test "tenant cannot access another tenant's lease, renewal proposal, or notification IDs" do
+    other_user = create_user(@organization, "other-workflow-tenant")
+    other_party = @organization.parties.create!(
+      party_type: "individual",
+      name: "Other Workflow Tenant"
+    )
+    other_account = PartyAccount.create!(
+      organization: @organization,
+      party: other_party,
+      user: other_user,
+      status: "verified",
+      verified_by: @admin,
+      verified_at: Time.current
+    )
+    other_profile = TenantProfile.create!(
+      organization: @organization,
+      party_account: other_account
+    )
+    other_lease = Lease.create!(
+      organization: @organization,
+      property: @property,
+      unit: @unit,
+      tenant: other_party,
+      status: "active",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 6000,
+      rent_currency: "ZAR"
+    )
+    proposal = LeaseRenewalProposal.create!(
+      organization: @organization,
+      lease: other_lease,
+      created_by: @admin,
+      proposed_start_date: other_lease.end_date + 1.day,
+      proposed_end_date: other_lease.end_date + 1.year,
+      proposed_monthly_rent: 6500,
+      rent_currency: "ZAR",
+      status: "offered",
+      expires_at: 7.days.from_now
+    )
+    notification = TenantNotification.create!(
+      organization: @organization,
+      tenant_profile: other_profile,
+      lease: other_lease,
+      notification_type: "lease_expiring",
+      title: "Other tenant lease reminder",
+      body: "This notification belongs to another tenant."
+    )
+
+    get "/api/v1/tenant/leases/#{other_lease.id}", headers: tenant_headers
+    assert_response :not_found
+
+    post "/api/v1/tenant/leases/#{other_lease.id}/extension_requests",
+      params: {
+        extension_request: {
+          requested_end_date: (other_lease.end_date + 3.months).to_s
+        }
+      },
+      headers: tenant_headers,
+      as: :json
+    assert_response :not_found
+    assert_equal 0, LeaseExtensionRequest.where(lease_id: other_lease.id).count
+
+    post "/api/v1/tenant/renewal_proposals/#{proposal.id}/accept",
+      headers: tenant_headers,
+      as: :json
+    assert_response :not_found
+    assert_equal "offered", proposal.reload.status
+
+    patch "/api/v1/tenant/notifications/#{notification.id}/read",
+      headers: tenant_headers
+    assert_response :not_found
+    assert_nil notification.reload.read_at
   end
 
   private

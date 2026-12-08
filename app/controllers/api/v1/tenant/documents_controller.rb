@@ -12,10 +12,20 @@ module Api
           return render_not_found unless authorized
 
           blob = ActiveStorage::Blob.find_by!(key: document.storage_key)
-          redirect_to rails_blob_url(blob, disposition: "inline"), allow_other_host: true
+          send_data blob.download,
+            filename: blob.filename.to_s,
+            type: "application/octet-stream",
+            disposition: "attachment"
+          set_download_security_headers
         end
 
         private
+
+        def set_download_security_headers
+          response.headers["X-Content-Type-Options"] = "nosniff"
+          response.headers["Cache-Control"] = "private, no-store"
+          response.headers["Pragma"] = "no-cache"
+        end
 
         def document_authorized?(document)
           if document.maintenance_request_id
