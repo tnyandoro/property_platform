@@ -235,6 +235,28 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "tenant document downloads stay authenticated and force safe attachment headers" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Download evidence")
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("%PDF-1.4\\nexample"),
+      filename: "evidence.pdf",
+      content_type: "application/pdf"
+    )
+    document = create_tenant_evidence_document(request, @tenant_user)
+    document.update!(storage_key: blob.key, file_size_bytes: blob.byte_size)
+
+    get "/api/v1/tenant/documents/#{document.id}/download",
+      headers: authenticate_as(@tenant_user, workspace: "tenant")
+
+    assert_response :success
+    assert_equal "%PDF-1.4\\nexample", response.body
+    assert_match(/\\Aattachment;/, response.headers["Content-Disposition"])
+    assert_equal "application/octet-stream", response.media_type
+    assert_equal "nosniff", response.headers["X-Content-Type-Options"]
+    assert_equal "private, no-store", response.headers["Cache-Control"]
+    assert_nil response.headers["Location"]
+  end
+
   test "tenant evidence upload rejects a spoofed MIME type without storing a blob" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Upload validation")
     file = uploaded_file("plain text pretending to be a PDF", "application/pdf", "evidence.pdf")
