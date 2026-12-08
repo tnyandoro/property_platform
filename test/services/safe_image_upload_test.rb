@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class SafeImageUploadTest < ActiveSupport::TestCase
   test "decodes and re-encodes a supported image before storage" do
