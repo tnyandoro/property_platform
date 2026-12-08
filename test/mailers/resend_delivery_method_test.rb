@@ -62,7 +62,7 @@ class ResendDeliveryMethodTest < ActiveSupport::TestCase
   end
 
   test "requires an API key and an idempotency key" do
-    missing_api_key = ResendDeliveryMethod.new(api_key: nil)
+    missing_api_key = ResendDeliveryMethod.new(api_key: "")
     assert_raises(ResendDeliveryMethod::PermanentDeliveryError) { missing_api_key.deliver!(@mail) }
 
     @mail.delete("X-Resend-Idempotency-Key")
