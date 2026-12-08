@@ -53,7 +53,7 @@ class SafeImageUpload
       filename: "#{basename}#{extension}",
       byte_size: sanitized.bytesize
     )
-  rescue Vips::Error, Vips::ForeignError, ArgumentError => error
+  rescue Vips::Error, ArgumentError => error
     raise Error, "Image is malformed or cannot be safely decoded."
   ensure
     file.tempfile.rewind
