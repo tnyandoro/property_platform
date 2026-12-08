@@ -7,9 +7,9 @@ class SafeImageUpload
   Result = Struct.new(:io, :content_type, :filename, :byte_size, keyword_init: true)
 
   FORMATS = {
-    "image/jpeg" => [".jpg", ".jpg"],
-    "image/png" => [".png", ".png"],
-    "image/webp" => [".webp", ".webp"]
+    "image/jpeg" => [ ".jpg", ".jpg" ],
+    "image/png" => [ ".png", ".png" ],
+    "image/webp" => [ ".webp", ".webp" ]
   }.freeze
 
   def self.call(file:, allowed_types:, max_size:, max_pixels: 25_000_000, max_dimension: 10_000)
