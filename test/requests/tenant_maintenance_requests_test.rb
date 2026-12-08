@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
   setup do
