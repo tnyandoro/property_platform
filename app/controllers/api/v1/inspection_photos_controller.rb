@@ -12,6 +12,8 @@ module Api
       end
 
       def create
+        blob = nil
+        photo = nil
         inspection = scoped_inspection
         return head :forbidden unless InspectionPhotoPolicy.new(current_user, inspection).create?
 
