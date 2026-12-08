@@ -24,10 +24,15 @@ module Api
         return render json: { error: PHOTO_SIZE_ERROR },
                       status: :payload_too_large if file.size > MAX_PHOTO_UPLOAD_SIZE
 
+        detected_type = Marcel::MimeType.for(file.tempfile, declared_type: nil)
+        file.tempfile.rewind
+        return render json: { error: "Unsupported image file type." },
+                      status: :unprocessable_entity unless PropertyPhoto::PHOTO_TYPES.include?(detected_type)
+
         blob = ActiveStorage::Blob.create_and_upload!(
           io:           file,
           filename:     file.original_filename,
-          content_type: file.content_type
+          content_type: detected_type
         )
 
         photo = inspection.inspection_photos.create!(
@@ -43,6 +48,8 @@ module Api
         render json: photo_payload(photo), status: :created
       rescue ActiveRecord::RecordInvalid => error
         render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
+      ensure
+        blob&.purge unless photo&.persisted?
       end
 
       private
