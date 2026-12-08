@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
   setup do
@@ -286,7 +287,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
 
   test "tenant can upload a content-verified PNG as maintenance evidence" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Photo evidence")
-    png = [137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "image payload"
+    png = Vips::Image.black(1, 1).write_to_buffer(".png")
     file = uploaded_file(png, "image/png", "leak-photo.png")
 
     post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
