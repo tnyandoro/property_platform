@@ -11,7 +11,7 @@ module Api
 
         requests = @lease.extension_requests
           .where(organization_id: current_organization.id)
-          .includes(tenant_profile: { party_account: :user }, requested_by: [])
+          .includes(:requested_by, tenant_profile: { party_account: :user })
           .order(created_at: :desc)
 
         render json: requests.map { |request| extension_request_payload(request) }
