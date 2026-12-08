@@ -268,7 +268,7 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       headers: tenant_headers,
       as: :json
     assert_response :not_found
-    assert_empty other_lease.lease_extension_requests
+    assert_equal 0, LeaseExtensionRequest.where(lease_id: other_lease.id).count
 
     post "/api/v1/tenant/renewal_proposals/#{proposal.id}/accept",
       headers: tenant_headers,
