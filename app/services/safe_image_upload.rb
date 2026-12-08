@@ -33,6 +33,22 @@ class SafeImageUpload
   def call
     raise Error, "Image must be #{@max_size / 1.megabyte} MiB or smaller." if file.size > max_size
 
+    UploadProcessingLimiter.with_slot do
+      process_image
+    end
+  rescue UploadProcessingLimiter::Busy => error
+    raise Error, error.message
+  rescue Vips::Error, ArgumentError
+    raise Error, "Image is malformed or cannot be safely decoded."
+  ensure
+    file.tempfile.rewind
+  end
+
+  private
+
+  attr_reader :file, :allowed_types, :max_size, :max_pixels, :max_dimension
+
+  def process_image
     content_type = Marcel::MimeType.for(file.tempfile, declared_type: nil)
     format = FORMATS[content_type]
     raise Error, "Unsupported image file type." unless format && allowed_types.include?(content_type)
@@ -53,15 +69,7 @@ class SafeImageUpload
       filename: "#{basename}#{extension}",
       byte_size: sanitized.bytesize
     )
-  rescue Vips::Error, ArgumentError => error
-    raise Error, "Image is malformed or cannot be safely decoded."
-  ensure
-    file.tempfile.rewind
   end
-
-  private
-
-  attr_reader :file, :allowed_types, :max_size, :max_pixels, :max_dimension
 
   def validate_dimensions!(image)
     width = image.width
