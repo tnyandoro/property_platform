@@ -3,6 +3,7 @@ module Api
     module Tenant
       class MaintenanceRequestDocumentsController < BaseController
         ALLOWED_TYPES = %w[application/pdf image/jpeg image/png image/webp].freeze
+        IMAGE_TYPES = %w[image/jpeg image/png image/webp].freeze
         MAX_SIZE = 10 * 1024 * 1024
 
         def index
@@ -19,13 +20,22 @@ module Api
           return render json: { error: "file param is required" }, status: :bad_request unless file.is_a?(ActionDispatch::Http::UploadedFile)
           return render json: { error: "Document must be 10 MiB or smaller." }, status: :payload_too_large if file.size > MAX_SIZE
 
-          detected_type = detected_content_type(file)
-          return render json: { error: "Unsupported document file type." }, status: :unprocessable_entity unless ALLOWED_TYPES.include?(detected_type)
+          detected_type = Marcel::MimeType.for(file.tempfile, declared_type: nil)
+          file.tempfile.rewind
+          unless ALLOWED_TYPES.include?(detected_type)
+            return render json: { error: "Unsupported document file type." }, status: :unprocessable_entity
+          end
+
+          upload = if IMAGE_TYPES.include?(detected_type)
+            SafeImageUpload.call(file: file, allowed_types: IMAGE_TYPES, max_size: MAX_SIZE)
+          else
+            { io: file, filename: file.original_filename, content_type: detected_type }
+          end
 
           blob = ActiveStorage::Blob.create_and_upload!(
-            io: file,
-            filename: file.original_filename,
-            content_type: detected_type
+            io: upload.io,
+            filename: upload.filename,
+            content_type: upload.content_type
           )
           document = request.documents.create!(
             organization: current_organization,
@@ -43,6 +53,8 @@ module Api
           )
 
           render json: document_payload(document), status: :created
+        rescue SafeImageUpload::Error => error
+          render json: { error: error.message }, status: :unprocessable_entity
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
         ensure
@@ -50,12 +62,6 @@ module Api
         end
 
         private
-
-        def detected_content_type(file)
-          Marcel::MimeType.for(file.tempfile, declared_type: nil)
-        ensure
-          file.tempfile.rewind
-        end
 
         def tenant_requests
           MaintenanceRequest.where(
