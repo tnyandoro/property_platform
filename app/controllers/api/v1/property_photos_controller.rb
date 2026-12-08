@@ -22,6 +22,8 @@ module Api
       end
 
       def create
+        blob = nil
+        url = nil
         file = params[:file]
         return render json: { error: "file param is required" },
                       status: :bad_request unless file.is_a?(ActionDispatch::Http::UploadedFile)
