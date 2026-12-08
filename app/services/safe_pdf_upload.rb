@@ -18,14 +18,16 @@ class SafePdfUpload
   end
 
   def call
-    tempfile = Tempfile.new([ "propakeep-pdf-", ".pdf" ])
-    tempfile.binmode
-    copy_with_size_limit!(tempfile)
-    tempfile.flush
-
     UploadProcessingLimiter.with_slot do
+      tempfile = Tempfile.new([ "propakeep-pdf-", ".pdf" ])
+      tempfile.binmode
+      copy_with_size_limit!(tempfile)
+      tempfile.flush
+
       status = validate_with_qpdf(tempfile.path)
       raise Error, "PDF is malformed or cannot be safely parsed." unless status.success?
+    ensure
+      tempfile&.close!
     end
 
     true
@@ -33,7 +35,6 @@ class SafePdfUpload
     raise Error, "PDF validation is unavailable."
   ensure
     io.rewind
-    tempfile&.close!
   end
 
   private
