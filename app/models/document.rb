@@ -17,6 +17,7 @@ class Document < ApplicationRecord
   VISIBILITIES = %w[internal tenant_visible].freeze
 
   validates :title, :storage_key, :document_type, presence: true
+  validates :title, length: { maximum: 255 }
   validates :visibility, inclusion: { in: VISIBILITIES }
   validate :must_have_parent
   validate :ownership_must_match_property_and_organization
