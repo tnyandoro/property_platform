@@ -15,6 +15,7 @@ RUN apt-get update -qq && \
       curl \
       libjemalloc2 \
       libvips \
+      qpdf \
       postgresql-client && \
     ln -s /usr/lib/$(uname -m)-linux-gnu/libjemalloc.so.2 \
       /usr/local/lib/libjemalloc.so && \
