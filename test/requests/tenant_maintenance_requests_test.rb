@@ -215,6 +215,8 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
 
     own_document = create_tenant_evidence_document(own_request, @tenant_user)
     other_document = create_tenant_evidence_document(other_request, other_user)
+    internal_document = create_tenant_evidence_document(own_request, @tenant_user)
+    internal_document.update!(visibility: "internal", published_by: nil, published_at: nil)
     headers = authenticate_as(@tenant_user, workspace: "tenant")
 
     get "/api/v1/tenant/maintenance_requests/#{other_request.id}/documents", headers: headers
@@ -224,8 +226,12 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal [own_document.id], response.parsed_body.pluck("id")
     refute_includes response.parsed_body.pluck("id"), other_document.id
+    refute_includes response.parsed_body.pluck("id"), internal_document.id
 
     get "/api/v1/tenant/documents/#{other_document.id}/download", headers: headers
+    assert_response :not_found
+
+    get "/api/v1/tenant/documents/#{internal_document.id}/download", headers: headers
     assert_response :not_found
   end
 
