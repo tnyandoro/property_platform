@@ -16,7 +16,7 @@ class SafePdfUpload
   end
 
   def call
-    tempfile = Tempfile.new(["propakeep-pdf-", ".pdf"])
+    tempfile = Tempfile.new([ "propakeep-pdf-", ".pdf" ])
     tempfile.binmode
     io.rewind
     IO.copy_stream(io, tempfile)
@@ -40,7 +40,7 @@ class SafePdfUpload
   def validate_with_qpdf(path)
     Open3.popen3("qpdf", "--check", path, pgroup: true) do |stdin, stdout, stderr, wait_thread|
       stdin.close
-      output_readers = [stdout, stderr].map { |stream| Thread.new { stream.read } }
+      output_readers = [ stdout, stderr ].map { |stream| Thread.new { stream.read } }
 
       begin
         Timeout.timeout(MAX_RUNTIME_SECONDS) { wait_thread.value }
