@@ -286,7 +286,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
 
   test "tenant can upload a content-verified PNG as maintenance evidence" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Photo evidence")
-    png = [137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "image payload"
+    png = Base64.decode64("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/l7sAAAAASUVORK5CYII=")
     file = uploaded_file(png, "image/png", "leak-photo.png")
 
     post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
