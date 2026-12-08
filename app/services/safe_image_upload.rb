@@ -36,8 +36,6 @@ class SafeImageUpload
     UploadProcessingLimiter.with_slot do
       process_image
     end
-  rescue UploadProcessingLimiter::Busy => error
-    raise Error, error.message
   rescue Vips::Error, ArgumentError
     raise Error, "Image is malformed or cannot be safely decoded."
   ensure
