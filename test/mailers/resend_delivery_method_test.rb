@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class ResendDeliveryMethodTest < ActiveSupport::TestCase
   setup do
@@ -65,9 +66,14 @@ class ResendDeliveryMethodTest < ActiveSupport::TestCase
     missing_api_key = ResendDeliveryMethod.new(api_key: "")
     assert_raises(ResendDeliveryMethod::PermanentDeliveryError) { missing_api_key.deliver!(@mail) }
 
-    @mail.delete("X-Resend-Idempotency-Key")
+    mail_without_idempotency_key = Mail.new do
+      from "PropaKeep <notifications@example.com>"
+      to "tenant@example.com"
+      subject "Lease reminder"
+      body "Your lease is approaching its end date."
+    end
     configured_method = ResendDeliveryMethod.new(api_key: "re_test_key")
-    assert_raises(ResendDeliveryMethod::PermanentDeliveryError) { configured_method.deliver!(@mail) }
+    assert_raises(ResendDeliveryMethod::PermanentDeliveryError) { configured_method.deliver!(mail_without_idempotency_key) }
   end
 
   private
