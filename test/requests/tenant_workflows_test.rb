@@ -192,8 +192,9 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       published_by: @admin,
       published_at: Time.current
     )
+    png = [137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "tenant photo"
     photo.photo.attach(
-      io: StringIO.new("tenant photo"),
+      io: StringIO.new(png),
       filename: "property.png",
       content_type: "image/png"
     )
@@ -202,7 +203,12 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     get "/api/v1/tenant/properties/#{@property.id}/photos/#{photo.id}/download",
       headers: tenant_headers
 
-    assert_includes [200, 302], response.status
+    assert_response :success
+    assert_equal png, response.body
+    assert_match(/\\Ainline;/, response.headers["Content-Disposition"])
+    assert_equal "image/png", response.media_type
+    assert_equal "nosniff", response.headers["X-Content-Type-Options"]
+    assert_equal "private, no-store", response.headers["Cache-Control"]
 
     internal_photo = PropertyPhoto.new(
       organization: @organization,
