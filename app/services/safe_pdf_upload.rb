@@ -20,14 +20,16 @@ class SafePdfUpload
   def call
     UploadProcessingLimiter.with_slot do
       tempfile = Tempfile.new([ "propakeep-pdf-", ".pdf" ])
-      tempfile.binmode
-      copy_with_size_limit!(tempfile)
-      tempfile.flush
+      begin
+        tempfile.binmode
+        copy_with_size_limit!(tempfile)
+        tempfile.flush
 
-      status = validate_with_qpdf(tempfile.path)
-      raise Error, "PDF is malformed or cannot be safely parsed." unless status.success?
-    ensure
-      tempfile&.close!
+        status = validate_with_qpdf(tempfile.path)
+        raise Error, "PDF is malformed or cannot be safely parsed." unless status.success?
+      ensure
+        tempfile&.close!
+      end
     end
 
     true
