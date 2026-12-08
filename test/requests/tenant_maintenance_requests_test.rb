@@ -262,6 +262,21 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :payload_too_large
   end
 
+  test "tenant can upload a content-verified PNG as maintenance evidence" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Photo evidence")
+    png = "\\x89PNG\\r\\n\\x1A\\n".b + "image payload"
+    file = uploaded_file(png, "image/png", "leak-photo.png")
+
+    post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+      params: { file: file },
+      headers: authenticate_as(@tenant_user, workspace: "tenant")
+
+    assert_response :created
+    document = Document.find(response.parsed_body.fetch("id"))
+    assert_equal "image/png", document.content_type
+    assert_equal "tenant_visible", document.visibility
+  end
+
   test "tenant evidence upload purges a blob when document validation fails" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Failed document save")
     pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
