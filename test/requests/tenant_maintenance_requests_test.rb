@@ -250,7 +250,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     assert_equal "%PDF-1.4\\nexample", response.body
-    assert_match(/\\Aattachment;/, response.headers["Content-Disposition"])
+    assert_match(/\Aattachment;/, response.headers["Content-Disposition"])
     assert_equal "application/octet-stream", response.media_type
     assert_equal "nosniff", response.headers["X-Content-Type-Options"]
     assert_equal "private, no-store", response.headers["Cache-Control"]
