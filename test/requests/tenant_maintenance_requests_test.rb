@@ -280,11 +280,11 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
   test "tenant evidence upload purges a blob when document validation fails" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Failed document save")
     pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
-    file = uploaded_file(pdf, "application/pdf", "")
+    file = uploaded_file(pdf, "application/pdf", "evidence.pdf")
 
     assert_no_difference(["Document.count", "ActiveStorage::Blob.count"]) do
       post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
-        params: { file: file },
+        params: { file: file, title: "x" * 256 },
         headers: authenticate_as(@tenant_user, workspace: "tenant")
     end
 
