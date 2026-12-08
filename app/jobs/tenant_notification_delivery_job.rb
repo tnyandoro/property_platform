@@ -25,6 +25,14 @@ class TenantNotificationDeliveryJob < ApplicationJob
         return
       end
 
+      unless ActionMailer::Base.perform_deliveries && ActionMailer::Base.delivery_method == :resend
+        notification.update!(
+          email_delivery_status: "failed",
+          email_delivery_error: "Resend email delivery is not configured"
+        )
+        return
+      end
+
       TenantNotificationMailer.with(notification: notification).notification.deliver_now
       notification.update!(
         email_delivery_status: "delivered",
