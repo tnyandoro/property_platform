@@ -239,7 +239,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
   test "tenant document downloads stay authenticated and force safe attachment headers" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Download evidence")
     blob = ActiveStorage::Blob.create_and_upload!(
-      io: StringIO.new("%PDF-1.4\\nexample"),
+      io: StringIO.new("%PDF-1.4\nexample"),
       filename: "evidence.pdf",
       content_type: "application/pdf"
     )
@@ -250,7 +250,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
       headers: authenticate_as(@tenant_user, workspace: "tenant")
 
     assert_response :success
-    assert_equal "%PDF-1.4\\nexample", response.body
+    assert_equal "%PDF-1.4\nexample", response.body
     assert_match(/\Aattachment;/, response.headers["Content-Disposition"])
     assert_equal "application/octet-stream", response.media_type
     assert_equal "nosniff", response.headers["X-Content-Type-Options"]
@@ -300,9 +300,24 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_equal "tenant_visible", document.visibility
   end
 
+
+  test "tenant evidence upload rejects a structurally invalid PDF without storing a blob" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Malformed PDF")
+    file = uploaded_file("%PDF-1.4\nnot a valid PDF structure\n%%EOF", "application/pdf", "broken.pdf")
+
+    assert_no_difference("ActiveStorage::Blob.count") do
+      post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+        params: { file: file },
+        headers: authenticate_as(@tenant_user, workspace: "tenant")
+    end
+
+    assert_response :unprocessable_entity
+    assert_match(/PDF/, response.parsed_body.fetch("error"))
+  end
+
   test "tenant evidence upload purges a blob when document validation fails" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Failed document save")
-    pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
+    pdf = valid_pdf
     file = uploaded_file(pdf, "application/pdf", "evidence.pdf")
 
     assert_no_difference(["Document.count", "ActiveStorage::Blob.count"]) do
@@ -316,7 +331,7 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
 
   test "tenant evidence upload stores a content-verified PDF as tenant-visible evidence" do
     request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Valid upload")
-    pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
+    pdf = valid_pdf
     file = uploaded_file(pdf, "application/pdf", "evidence.pdf")
 
     assert_difference("Document.count", 1) do
@@ -343,6 +358,25 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def valid_pdf
+    objects = [
+      "<< /Type /Catalog /Pages 2 0 R >>",
+      "<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+      "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << >> >>"
+    ]
+    pdf = "%PDF-1.4\n".b
+    offsets = objects.each_with_index.map do |object, index|
+      offset = pdf.bytesize
+      pdf << "#{index + 1} 0 obj\n#{object}\nendobj\n"
+      offset
+    end
+    xref_offset = pdf.bytesize
+    pdf << "xref\n0 4\n0000000000 65535 f \n"
+    offsets.each { |offset| pdf << format("%010d 00000 n \n", offset) }
+    pdf << "trailer\n<< /Size 4 /Root 1 0 R >>\nstartxref\n#{xref_offset}\n%%EOF\n"
+    pdf
+  end
 
   def uploaded_file(contents, content_type, filename)
     tempfile = Tempfile.new([ "tenant-upload", File.extname(filename) ])
