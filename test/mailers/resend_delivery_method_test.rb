@@ -1,5 +1,4 @@
 require "test_helper"
-require "minitest/mock"
 
 class ResendDeliveryMethodTest < ActiveSupport::TestCase
   setup do
@@ -14,8 +13,8 @@ class ResendDeliveryMethodTest < ActiveSupport::TestCase
 
   test "sends the message through Resend with the provider idempotency key" do
     response = http_response(Net::HTTPOK, "200", '{"id":"email_123"}')
-    request = perform_with_response(response) do
-      ResendDeliveryMethod.new(api_key: "re_test_key").deliver!(@mail)
+    request = perform_with_response(response) do |http_start|
+      ResendDeliveryMethod.new(api_key: "re_test_key", http_start: http_start).deliver!(@mail)
     end
 
     assert_equal "Bearer re_test_key", request["Authorization"]
@@ -30,8 +29,8 @@ class ResendDeliveryMethodTest < ActiveSupport::TestCase
     response = http_response(Net::HTTPTooManyRequests, "429", '{"message":"rate limited"}')
 
     error = assert_raises(ResendDeliveryMethod::TransientDeliveryError) do
-      perform_with_response(response) do
-        ResendDeliveryMethod.new(api_key: "re_test_key").deliver!(@mail)
+      perform_with_response(response) do |http_start|
+        ResendDeliveryMethod.new(api_key: "re_test_key", http_start: http_start).deliver!(@mail)
       end
     end
 
@@ -42,8 +41,8 @@ class ResendDeliveryMethodTest < ActiveSupport::TestCase
     response = http_response(Net::HTTPBadRequest, "400", '{"message":"invalid recipient"}')
 
     error = assert_raises(ResendDeliveryMethod::PermanentDeliveryError) do
-      perform_with_response(response) do
-        ResendDeliveryMethod.new(api_key: "re_test_key").deliver!(@mail)
+      perform_with_response(response) do |http_start|
+        ResendDeliveryMethod.new(api_key: "re_test_key", http_start: http_start).deliver!(@mail)
       end
     end
 
@@ -51,12 +50,10 @@ class ResendDeliveryMethodTest < ActiveSupport::TestCase
   end
 
   test "classifies TLS transport failures as transient" do
-    start = ->(*_args, **_kwargs, &_block) { raise OpenSSL::SSL::SSLError, "TLS handshake failed" }
+    http_start = ->(*_args, **_kwargs, &_block) { raise OpenSSL::SSL::SSLError, "TLS handshake failed" }
 
     error = assert_raises(ResendDeliveryMethod::TransientDeliveryError) do
-      Net::HTTP.stub(:start, start) do
-        ResendDeliveryMethod.new(api_key: "re_test_key").deliver!(@mail)
-      end
+      ResendDeliveryMethod.new(api_key: "re_test_key", http_start: http_start).deliver!(@mail)
     end
 
     assert_includes error.message, "TLS handshake failed"
@@ -85,11 +82,10 @@ class ResendDeliveryMethodTest < ActiveSupport::TestCase
       captured_request = request
       response
     end
-    start = ->(*_args, **_kwargs, &block) { block.call(http) }
+    http_start = ->(*_args, **_kwargs, &block) { block.call(http) }
 
-    result = nil
-    Net::HTTP.stub(:start, start) { result = yield }
-    captured_request || result
+    yield http_start
+    captured_request
   end
 
   def http_response(response_class, code, body)
