@@ -82,6 +82,9 @@ jobs:
           ruby-version: "3.3.6"
           bundler-cache: true
 
+      - name: Install image processing libraries
+        run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips-dev
+
       - name: Run organization membership tests
         run: bundle exec rails db:create db:migrate && bundle exec rails test test/models/organization_membership_test.rb
 
