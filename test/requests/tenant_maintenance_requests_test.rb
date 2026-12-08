@@ -235,8 +235,68 @@ class TenantMaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "tenant evidence upload rejects a spoofed MIME type without storing a blob" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Upload validation")
+    file = uploaded_file("plain text pretending to be a PDF", "application/pdf", "evidence.pdf")
+
+    assert_no_difference("ActiveStorage::Blob.count") do
+      post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+        params: { file: file },
+        headers: authenticate_as(@tenant_user, workspace: "tenant")
+    end
+
+    assert_response :unprocessable_entity
+    assert_equal "Unsupported document file type.", response.parsed_body.fetch("error")
+  end
+
+  test "tenant evidence upload rejects files over 10 MiB before creating a blob" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Oversized upload")
+    file = uploaded_file("x" * (10.megabytes + 1), "application/pdf", "large.pdf")
+
+    assert_no_difference("ActiveStorage::Blob.count") do
+      post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+        params: { file: file },
+        headers: authenticate_as(@tenant_user, workspace: "tenant")
+    end
+
+    assert_response :payload_too_large
+  end
+
+  test "tenant evidence upload stores a content-verified PDF as tenant-visible evidence" do
+    request = create_tenant_request(@tenant_user, @tenant_party, @lease, "Valid upload")
+    pdf = "%PDF-1.4\\n1 0 obj\\n<<>>\\nendobj\\n%%EOF"
+    file = uploaded_file(pdf, "application/pdf", "evidence.pdf")
+
+    assert_difference("Document.count", 1) do
+      assert_difference("ActiveStorage::Blob.count", 1) do
+        post "/api/v1/tenant/maintenance_requests/#{request.id}/documents",
+          params: { file: file },
+          headers: authenticate_as(@tenant_user, workspace: "tenant")
+      end
+    end
+
+    assert_response :created
+    document = Document.find(response.parsed_body.fetch("id"))
+    assert_equal "application/pdf", document.content_type
+    assert_equal "tenant_visible", document.visibility
+    assert_equal @tenant_user.id, document.uploaded_by_id
+    assert_equal @tenant_user.id, document.published_by_id
+    assert_equal request.id, document.maintenance_request_id
+  end
+
   private
 
+  def uploaded_file(contents, content_type, filename)
+    tempfile = Tempfile.new([ "tenant-upload", File.extname(filename) ])
+    tempfile.binmode
+    tempfile.write(contents)
+    tempfile.rewind
+    ActionDispatch::Http::UploadedFile.new(
+      tempfile: tempfile,
+      filename: filename,
+      type: content_type
+    )
+  end
 
   def create_tenant_evidence_document(request, user)
     Document.create!(
