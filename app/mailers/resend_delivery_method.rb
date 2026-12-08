@@ -12,6 +12,7 @@ class ResendDeliveryMethod
 
   def initialize(settings = {})
     @api_key = settings[:api_key] || -> { ENV["RESEND_API_KEY"] }
+    @http_start = settings[:http_start] || Net::HTTP.method(:start)
   end
 
   def deliver!(mail)
@@ -37,7 +38,7 @@ class ResendDeliveryMethod
     request["Idempotency-Key"] = idempotency_key
     request.body = JSON.generate(payload)
 
-    response = Net::HTTP.start(
+    response = @http_start.call(
       ENDPOINT.host,
       ENDPOINT.port,
       use_ssl: true,
