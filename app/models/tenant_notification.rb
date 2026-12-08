@@ -4,6 +4,7 @@ class TenantNotification < ApplicationRecord
 
   TYPES = %w[lease_expiring lease_renewal_proposal lease_extension_request maintenance_request_update].freeze
   SOURCES = %w[lease lease_renewal_proposal lease_extension_request maintenance_request_update].freeze
+  DELIVERY_STATUSES = %w[not_requested pending delivered failed skipped].freeze
 
   belongs_to :tenant_profile
   belongs_to :lease, optional: true
@@ -13,7 +14,6 @@ class TenantNotification < ApplicationRecord
 
   validates :notification_type, :title, :body, presence: true
   validates :notification_type, inclusion: { in: TYPES }
-  DELIVERY_STATUSES = %w[not_requested pending delivered failed skipped].freeze
   validates :email_delivery_status, inclusion: { in: DELIVERY_STATUSES }
 
   after_create_commit :enqueue_email_delivery
