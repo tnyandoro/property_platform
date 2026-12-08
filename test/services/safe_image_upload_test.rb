@@ -19,7 +19,7 @@ class SafeImageUploadTest < ActiveSupport::TestCase
   end
 
   test "rejects a file with an image signature that cannot be decoded" do
-    fake_png = [137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "not a real PNG"
+    fake_png = [ 137, 80, 78, 71, 13, 10, 26, 10 ].pack("C*") + "not a real PNG"
     upload = uploaded_file(fake_png, "image/png", "spoofed.png")
 
     assert_raises(SafeImageUpload::Error) do
