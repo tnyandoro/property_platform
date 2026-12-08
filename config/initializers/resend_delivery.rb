@@ -1,3 +1,5 @@
+require Rails.root.join("app/mailers/resend_delivery_method")
+
 ActionMailer::Base.add_delivery_method(
   :resend,
   ResendDeliveryMethod,
