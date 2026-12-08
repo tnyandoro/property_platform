@@ -6,6 +6,8 @@ class SafePdfUpload
   class Error < StandardError; end
 
   MAX_RUNTIME_SECONDS = 5
+  MAX_SIZE_BYTES = 10 * 1024 * 1024
+  COPY_CHUNK_BYTES = 64 * 1024
 
   def self.call(io:)
     new(io: io).call
@@ -16,26 +18,42 @@ class SafePdfUpload
   end
 
   def call
-    tempfile = Tempfile.new([ "propakeep-pdf-", ".pdf" ])
-    tempfile.binmode
-    io.rewind
-    IO.copy_stream(io, tempfile)
-    tempfile.flush
+    UploadProcessingLimiter.with_slot do
+      tempfile = Tempfile.new([ "propakeep-pdf-", ".pdf" ])
+      begin
+        tempfile.binmode
+        copy_with_size_limit!(tempfile)
+        tempfile.flush
 
-    status = validate_with_qpdf(tempfile.path)
-    raise Error, "PDF is malformed or cannot be safely parsed." unless status.success?
+        status = validate_with_qpdf(tempfile.path)
+        raise Error, "PDF is malformed or cannot be safely parsed." unless status.success?
+      ensure
+        tempfile&.close!
+      end
+    end
 
     true
   rescue Errno::ENOENT
     raise Error, "PDF validation is unavailable."
   ensure
     io.rewind
-    tempfile&.close!
   end
 
   private
 
   attr_reader :io
+
+  def copy_with_size_limit!(destination)
+    io.rewind
+    copied = 0
+
+    while (chunk = io.read(COPY_CHUNK_BYTES))
+      copied += chunk.bytesize
+      raise Error, "PDF must be 10 MiB or smaller." if copied > MAX_SIZE_BYTES
+
+      destination.write(chunk)
+    end
+  end
 
   def validate_with_qpdf(path)
     Open3.popen3("qpdf", "--check", path, pgroup: true) do |stdin, stdout, stderr, wait_thread|

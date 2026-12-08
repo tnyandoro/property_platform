@@ -46,6 +46,35 @@ class SafeImageUploadTest < ActiveSupport::TestCase
     assert_match "dimensions", error.message
   end
 
+  test "rejects an oversized encoded image before decoding" do
+    upload = uploaded_file("x" * (10.megabytes + 1), "image/png", "large.png")
+
+    error = assert_raises(SafeImageUpload::Error) do
+      SafeImageUpload.call(
+        file: upload,
+        allowed_types: PropertyPhoto::PHOTO_TYPES,
+        max_size: 10.megabytes
+      )
+    end
+
+    assert_match(/10 MiB/, error.message)
+  end
+
+  test "returns a retryable capacity error when image processing is saturated" do
+    UploadProcessingLimiter::MAX_CONCURRENT.times { UploadProcessingLimiter::SLOTS.pop(true) }
+    upload = uploaded_file(Vips::Image.black(2, 2).write_to_buffer(".png"), "image/png", "evidence.png")
+
+    assert_raises(UploadProcessingLimiter::Busy) do
+      SafeImageUpload.call(
+        file: upload,
+        allowed_types: PropertyPhoto::PHOTO_TYPES,
+        max_size: 1.megabyte
+      )
+    end
+  ensure
+    UploadProcessingLimiter::MAX_CONCURRENT.times { UploadProcessingLimiter::SLOTS << true }
+  end
+
   private
 
   def uploaded_file(contents, content_type, filename)

@@ -54,6 +54,9 @@ module Api
           )
 
           render json: document_payload(document), status: :created
+        rescue UploadProcessingLimiter::Busy => error
+          response.set_header("Retry-After", "2")
+          render json: { error: error.message }, status: :service_unavailable
         rescue SafeImageUpload::Error, SafePdfUpload::Error => error
           render json: { error: error.message }, status: :unprocessable_entity
         rescue ActiveRecord::RecordInvalid => error

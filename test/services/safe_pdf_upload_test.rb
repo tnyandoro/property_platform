@@ -13,6 +13,29 @@ class SafePdfUploadTest < ActiveSupport::TestCase
     assert_match(/malformed/, error.message)
   end
 
+  test "rejects oversized input before invoking qpdf" do
+    io = StringIO.new("%PDF-1.4\n" + ("x" * (SafePdfUpload::MAX_SIZE_BYTES + 1)))
+
+    error = assert_raises(SafePdfUpload::Error) do
+      SafePdfUpload.call(io: io)
+    end
+
+    assert_match(/10 MiB/, error.message)
+    assert_equal 0, io.pos
+  end
+
+  test "rejects validation when the upload processing budget is exhausted" do
+    UploadProcessingLimiter::MAX_CONCURRENT.times { UploadProcessingLimiter::SLOTS.pop(true) }
+
+    error = assert_raises(UploadProcessingLimiter::Busy) do
+      SafePdfUpload.call(io: StringIO.new(valid_pdf))
+    end
+
+    assert_match(/busy/, error.message)
+  ensure
+    UploadProcessingLimiter::MAX_CONCURRENT.times { UploadProcessingLimiter::SLOTS << true }
+  end
+
   private
 
   def valid_pdf
