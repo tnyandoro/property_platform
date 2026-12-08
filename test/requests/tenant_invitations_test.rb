@@ -413,6 +413,23 @@ class TenantInvitationsTest < ActionDispatch::IntegrationTest
     )
     headers = authenticate_as(@admin, workspace: "management")
 
+    get "/api/v1/tenant_invitations",
+      params: { property_id: other_property.id },
+      headers: headers
+    assert_response :success
+    assert_empty response.parsed_body.fetch("invitations")
+
+    post "/api/v1/tenant_invitations",
+      params: {
+        tenant_invitation: {
+          lease_id: other_lease.id,
+          email: "attempted-foreign-tenant@example.com"
+        }
+      },
+      headers: headers,
+      as: :json
+    assert_response :not_found
+
     post "/api/v1/tenant_invitations/#{other_invitation.id}/resend",
       headers: headers,
       as: :json
