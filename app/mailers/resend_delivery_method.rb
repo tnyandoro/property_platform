@@ -1,4 +1,5 @@
 require "net/http"
+require "openssl"
 require "json"
 require "uri"
 
@@ -51,7 +52,8 @@ class ResendDeliveryMethod
     end
 
     mail
-  rescue Timeout::Error, SocketError, EOFError, IOError, SystemCallError, OpenSSL::SSL::SSLError, Net::HTTPBadResponse, Net::ProtocolError => error
+  rescue Timeout::Error, SocketError, IOError, SystemCallError,
+       OpenSSL::SSL::SSLError, Net::HTTPBadResponse, Net::ProtocolError => error
     raise TransientDeliveryError, error.message
   end
 end
