@@ -45,13 +45,13 @@ class ResendDeliveryMethod
     ) { |http| http.request(request) }
 
     unless response.is_a?(Net::HTTPSuccess)
-      error_class = response.code.to_i == 409 || response.code.to_i == 429 || response.code.to_i >= 500 ?
+      error_class = [408, 409, 425, 429].include?(response.code.to_i) || response.code.to_i >= 500 ?
         TransientDeliveryError : PermanentDeliveryError
       raise error_class, "Resend API returned HTTP #{response.code}: #{response.body.to_s.truncate(500)}"
     end
 
     mail
-  rescue Net::OpenTimeout, Net::ReadTimeout, SocketError, EOFError => error
+  rescue Timeout::Error, SocketError, EOFError, SystemCallError => error
     raise TransientDeliveryError, error.message
   end
 end
