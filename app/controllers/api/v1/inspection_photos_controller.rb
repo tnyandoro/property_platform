@@ -26,28 +26,31 @@ module Api
         return render json: { error: PHOTO_SIZE_ERROR },
                       status: :payload_too_large if file.size > MAX_PHOTO_UPLOAD_SIZE
 
-        detected_type = Marcel::MimeType.for(file.tempfile, declared_type: nil)
-        file.tempfile.rewind
-        return render json: { error: "Unsupported image file type." },
-                      status: :unprocessable_entity unless PropertyPhoto::PHOTO_TYPES.include?(detected_type)
+        upload = SafeImageUpload.call(
+          file: file,
+          allowed_types: PropertyPhoto::PHOTO_TYPES,
+          max_size: MAX_PHOTO_UPLOAD_SIZE
+        )
 
         blob = ActiveStorage::Blob.create_and_upload!(
-          io:           file,
-          filename:     file.original_filename,
-          content_type: detected_type
+          io: upload.io,
+          filename: upload.filename,
+          content_type: upload.content_type
         )
 
         photo = inspection.inspection_photos.create!(
-          organization:       current_organization,
-          storage_key:        blob.key,
-          content_type:       blob.content_type,
-          caption:            params[:caption],
-          taken_at:           params[:taken_at],
+          organization: current_organization,
+          storage_key: blob.key,
+          content_type: blob.content_type,
+          caption: params[:caption],
+          taken_at: params[:taken_at],
           inspection_room_id: params[:inspection_room_id],
           inspection_item_id: params[:inspection_item_id]
         )
 
         render json: photo_payload(photo), status: :created
+      rescue SafeImageUpload::Error => error
+        render json: { error: error.message }, status: :unprocessable_entity
       rescue ActiveRecord::RecordInvalid => error
         render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
       ensure
@@ -62,19 +65,19 @@ module Api
 
       def photo_payload(photo)
         blob = ActiveStorage::Blob.find_by(key: photo.storage_key)
-        url  = blob&.url(expires_in: 1.hour)
+        url = blob&.url(expires_in: 1.hour)
 
         {
-          id:                  photo.id,
-          inspection_id:       photo.inspection_id,
-          inspection_room_id:  photo.inspection_room_id,
-          inspection_item_id:  photo.inspection_item_id,
-          storage_key:         photo.storage_key,
-          content_type:        photo.content_type,
-          caption:             photo.caption,
-          taken_at:            photo.taken_at,
-          url:                 url,
-          created_at:          photo.created_at
+          id: photo.id,
+          inspection_id: photo.inspection_id,
+          inspection_room_id: photo.inspection_room_id,
+          inspection_item_id: photo.inspection_item_id,
+          storage_key: photo.storage_key,
+          content_type: photo.content_type,
+          caption: photo.caption,
+          taken_at: photo.taken_at,
+          url: url,
+          created_at: photo.created_at
         }
       end
     end
