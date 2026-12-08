@@ -12,16 +12,20 @@ module Api
         end
 
         def create
+          blob = nil
+          document = nil
           request = tenant_requests.find(params[:maintenance_request_id])
           file = params[:file]
           return render json: { error: "file param is required" }, status: :bad_request unless file.is_a?(ActionDispatch::Http::UploadedFile)
           return render json: { error: "Document must be 10 MiB or smaller." }, status: :payload_too_large if file.size > MAX_SIZE
-          return render json: { error: "Unsupported document file type." }, status: :unprocessable_entity unless ALLOWED_TYPES.include?(detected_content_type(file))
+
+          detected_type = detected_content_type(file)
+          return render json: { error: "Unsupported document file type." }, status: :unprocessable_entity unless ALLOWED_TYPES.include?(detected_type)
 
           blob = ActiveStorage::Blob.create_and_upload!(
             io: file,
             filename: file.original_filename,
-            content_type: file.content_type
+            content_type: detected_type
           )
           document = request.documents.create!(
             organization: current_organization,
@@ -40,11 +44,18 @@ module Api
 
           render json: document_payload(document), status: :created
         rescue ActiveRecord::RecordInvalid => error
-          blob&.purge
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
+        ensure
+          blob&.purge unless document&.persisted?
         end
 
         private
+
+        def detected_content_type(file)
+          Marcel::MimeType.for(file.tempfile, declared_type: nil)
+        ensure
+          file.tempfile.rewind
+        end
 
         def tenant_requests
           MaintenanceRequest.where(
@@ -56,7 +67,6 @@ module Api
         end
 
         def document_payload(document)
-          blob = ActiveStorage::Blob.find_by(key: document.storage_key)
           {
             id: document.id,
             title: document.title,
