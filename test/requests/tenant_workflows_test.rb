@@ -203,6 +203,24 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       headers: tenant_headers
 
     assert_includes [200, 302], response.status
+
+    internal_photo = PropertyPhoto.new(
+      organization: @organization,
+      property: @property,
+      uploaded_by: @admin,
+      visibility: "internal"
+    )
+    internal_photo.photo.attach(
+      io: StringIO.new("internal photo"),
+      filename: "internal.png",
+      content_type: "image/png"
+    )
+    internal_photo.save!
+
+    get "/api/v1/tenant/properties/#{@property.id}/photos/#{internal_photo.id}/download",
+      headers: tenant_headers
+
+    assert_response :not_found
   end
 
 
