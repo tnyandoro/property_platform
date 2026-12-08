@@ -114,7 +114,7 @@ class PropertiesTest < ActionDispatch::IntegrationTest
     property = assigned_property
     authenticate_as(@user)
     upload = Rack::Test::UploadedFile.new(
-      StringIO.new("test image"),
+      StringIO.new("\x89PNG\r\n\x1A\n".b + "image payload"),
       "image/jpeg",
       true,
       original_filename: "property.jpg"
@@ -137,9 +137,9 @@ class PropertiesTest < ActionDispatch::IntegrationTest
     authenticate_as(@user)
     upload = Rack::Test::UploadedFile.new(
       StringIO.new("plain text pretending to be a JPEG"),
-      "image/jpeg",
+      "image/png",
       true,
-      original_filename: "property.jpg"
+      original_filename: "property.png"
     )
 
     assert_no_difference "ActiveStorage::Blob.count" do
