@@ -45,6 +45,9 @@ module Api
         url = blob.url(expires_in: 10.years)
         property.update!(cover_photo_url: url)
         render json: { cover_photo_url: url }
+      rescue UploadProcessingLimiter::Busy => error
+        response.set_header("Retry-After", "2")
+        render json: { error: error.message }, status: :service_unavailable
       rescue SafeImageUpload::Error => error
         render json: { error: error.message }, status: :unprocessable_entity
       rescue ActiveRecord::RecordInvalid => error
