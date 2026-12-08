@@ -47,13 +47,13 @@ class SafeImageUploadTest < ActiveSupport::TestCase
   end
 
   test "rejects an oversized encoded image before decoding" do
-    upload = uploaded_file("x" * 11, "image/png", "large.png")
+    upload = uploaded_file("x" * (10.megabytes + 1), "image/png", "large.png")
 
     error = assert_raises(SafeImageUpload::Error) do
       SafeImageUpload.call(
         file: upload,
         allowed_types: PropertyPhoto::PHOTO_TYPES,
-        max_size: 10
+        max_size: 10.megabytes
       )
     end
 
