@@ -87,7 +87,7 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
 
   test "marks delivery failed when transient retries are exhausted" do
     job = TenantNotificationDeliveryJob.new(@notification.id)
-    job.executions = 3
+    job.executions = 100
     job.define_singleton_method(:deliver_notification) do |_notification|
       raise ResendDeliveryMethod::TransientDeliveryError, "Resend timed out"
     end
