@@ -25,6 +25,8 @@ module Api
       before_action :set_ownership
 
       def index
+        return unless authorize_active_property_manager
+
         documents = ownership.documents.order(:created_at, :id)
         render json: documents.map { |document| document_payload(document) }
       end
