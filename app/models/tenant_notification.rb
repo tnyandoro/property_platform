@@ -4,6 +4,7 @@ class TenantNotification < ApplicationRecord
 
   TYPES = %w[lease_expiring lease_renewal_proposal lease_extension_request maintenance_request_update].freeze
   SOURCES = %w[lease lease_renewal_proposal lease_extension_request maintenance_request_update].freeze
+  DELIVERY_STATUSES = %w[not_requested pending delivered failed skipped].freeze
 
   belongs_to :tenant_profile
   belongs_to :lease, optional: true
@@ -13,12 +14,33 @@ class TenantNotification < ApplicationRecord
 
   validates :notification_type, :title, :body, presence: true
   validates :notification_type, inclusion: { in: TYPES }
+  validates :email_delivery_status, inclusion: { in: DELIVERY_STATUSES }
+
+  after_create_commit :enqueue_email_delivery
   validate :exactly_one_source
   validate :source_is_visible_to_tenant
 
   scope :unread, -> { where(read_at: nil) }
 
   private
+
+  def enqueue_email_delivery
+    recipient = tenant_profile&.user
+    unless recipient&.email_verified_at.present? && recipient.email.present?
+      update_columns(email_delivery_status: "skipped", updated_at: Time.current)
+      return
+    end
+
+    update_columns(email_delivery_status: "pending", updated_at: Time.current)
+    TenantNotificationDeliveryJob.perform_later(id)
+  rescue StandardError => error
+    update_columns(
+      email_delivery_status: "failed",
+      email_delivery_error: error.message.to_s.truncate(1000),
+      updated_at: Time.current
+    )
+    Rails.logger.error("Tenant notification email could not be queued: #{error.class}: #{error.message}")
+  end
 
   def exactly_one_source
     count = SOURCES.count { |source| public_send("#{source}_id").present? }
