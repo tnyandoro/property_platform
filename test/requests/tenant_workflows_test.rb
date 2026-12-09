@@ -306,6 +306,76 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     assert_nil notification.reload.read_at
   end
 
+
+  test "tenant cannot download documents or photos from another organization" do
+    other_organization = Organization.create!(name: "Foreign organization #{SecureRandom.hex(4)}")
+    other_admin = create_user(other_organization, "foreign-admin", organization_role: "administrator")
+    other_property = other_organization.properties.create!(
+      name: "Foreign property",
+      property_type: "residential"
+    )
+    other_building = other_property.buildings.create!(organization: other_organization, name: "Main")
+    other_unit = other_building.units.create!(
+      organization: other_organization,
+      property: other_property,
+      unit_number: "99",
+      unit_type: "residential"
+    )
+    other_party = other_organization.parties.create!(party_type: "individual", name: "Foreign tenant")
+    other_lease = Lease.create!(
+      organization: other_organization,
+      property: other_property,
+      unit: other_unit,
+      tenant: other_party,
+      status: "active",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 5000,
+      rent_currency: "ZAR"
+    )
+    document_blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("%PDF-1.4\\nforeign"),
+      filename: "foreign.pdf",
+      content_type: "application/pdf"
+    )
+    document = Document.create!(
+      organization: other_organization,
+      property: other_property,
+      lease: other_lease,
+      uploaded_by: other_admin,
+      published_by: other_admin,
+      published_at: Time.current,
+      visibility: "tenant_visible",
+      document_type: "lease",
+      title: "Foreign lease",
+      storage_key: document_blob.key,
+      content_type: document_blob.content_type,
+      file_size_bytes: document_blob.byte_size
+    )
+    photo = PropertyPhoto.new(
+      organization: other_organization,
+      property: other_property,
+      uploaded_by: other_admin,
+      published_by: other_admin,
+      published_at: Time.current,
+      visibility: "tenant_visible"
+    )
+    photo.photo.attach(
+      io: StringIO.new([137, 80, 78, 71, 13, 10, 26, 10].pack("C*") + "foreign photo"),
+      filename: "foreign.png",
+      content_type: "image/png"
+    )
+    photo.save!
+
+    get "/api/v1/tenant/documents/#{document.id}/download", headers: tenant_headers
+    assert_response :not_found
+
+    get "/api/v1/tenant/properties/#{other_property.id}/photos/#{photo.id}/download",
+      headers: tenant_headers
+    assert_response :not_found
+  end
+
   private
 
   def tenant_headers
