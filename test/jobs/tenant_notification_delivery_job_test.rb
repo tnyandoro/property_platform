@@ -16,7 +16,7 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
       verified_by: @admin,
       verified_at: Time.current
     )
-    profile = TenantProfile.create!(organization: @organization, party_account: account)
+    @profile = TenantProfile.create!(organization: @organization, party_account: account)
     property = @organization.properties.create!(name: "Notification House", property_type: "residential")
     building = property.buildings.create!(organization: @organization, name: "Main")
     unit = building.units.create!(
@@ -25,7 +25,7 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
       unit_number: "1A",
       unit_type: "residential"
     )
-    lease = Lease.create!(
+    @lease = Lease.create!(
       organization: @organization,
       property: property,
       unit: unit,
@@ -37,14 +37,7 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
       monthly_rent: 5_000,
       rent_currency: "ZAR"
     )
-    @notification = TenantNotification.create!(
-      organization: @organization,
-      tenant_profile: profile,
-      lease: lease,
-      notification_type: "lease_expiring",
-      title: "Lease reminder",
-      body: "Your lease is approaching its end date."
-    )
+    @notification = build_notification
   end
 
   test "sends verified tenant notification email and records delivery" do
@@ -77,7 +70,79 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
     assert_empty ActionMailer::Base.deliveries
   end
 
+  test "marks delivery failed when transient retries are exhausted" do
+    job = TenantNotificationDeliveryJob.new
+    job.executions = 2
+    job.define_singleton_method(:deliver_notification) do |_notification|
+      raise ResendDeliveryMethod::TransientDeliveryError, "Resend timed out"
+    end
+
+    job.perform_now(@notification.id)
+
+    @notification.reload
+    assert_equal "failed", @notification.email_delivery_status
+    assert_equal "Resend timed out", @notification.email_delivery_error
+  end
+
+  test "marks delivery failed for permanent Resend errors without retrying" do
+    job = TenantNotificationDeliveryJob.new
+    job.define_singleton_method(:deliver_notification) do |_notification|
+      raise ResendDeliveryMethod::PermanentDeliveryError, "Invalid recipient"
+    end
+
+    job.perform_now(@notification.id)
+
+    @notification.reload
+    assert_equal "failed", @notification.email_delivery_status
+    assert_equal "Invalid recipient", @notification.email_delivery_error
+    assert_empty enqueued_jobs.select { |entry| entry[:job] == TenantNotificationDeliveryJob }
+  end
+
+  test "records enqueue failures on the notification" do
+    original_perform_later = TenantNotificationDeliveryJob.method(:perform_later)
+    TenantNotificationDeliveryJob.define_singleton_method(:perform_later) do |_notification_id|
+      raise "Solid Queue is unavailable"
+    end
+
+    notification = build_notification
+
+    assert_equal "failed", notification.reload.email_delivery_status
+    assert_equal "Solid Queue is unavailable", notification.email_delivery_error
+  ensure
+    TenantNotificationDeliveryJob.define_singleton_method(:perform_later, original_perform_later)
+  end
+
+  test "marks delivery failed when production Resend delivery is not configured" do
+    previous_perform_deliveries = ActionMailer::Base.perform_deliveries
+    previous_delivery_method = ActionMailer::Base.delivery_method
+    ActionMailer::Base.perform_deliveries = false
+    ActionMailer::Base.delivery_method = :test
+
+    job = TenantNotificationDeliveryJob.new
+    job.define_singleton_method(:production_environment?) { true }
+    job.perform_now(@notification.id)
+
+    @notification.reload
+    assert_equal "failed", @notification.email_delivery_status
+    assert_equal "Resend email delivery is not configured", @notification.email_delivery_error
+    assert_empty ActionMailer::Base.deliveries
+  ensure
+    ActionMailer::Base.perform_deliveries = previous_perform_deliveries
+    ActionMailer::Base.delivery_method = previous_delivery_method
+  end
+
   private
+
+  def build_notification
+    TenantNotification.create!(
+      organization: @organization,
+      tenant_profile: @profile,
+      lease: @lease,
+      notification_type: "lease_expiring",
+      title: "Lease reminder",
+      body: "Your lease is approaching its end date."
+    )
+  end
 
   def create_user(prefix, organization_role: "member")
     @organization.users.create!(
