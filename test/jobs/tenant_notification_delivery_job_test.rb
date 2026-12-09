@@ -38,6 +38,7 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
       rent_currency: "ZAR"
     )
     @notification = build_notification
+    clear_enqueued_jobs
   end
 
   test "sends verified tenant notification email and records delivery" do
@@ -68,6 +69,20 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
 
     assert_equal "skipped", @notification.reload.email_delivery_status
     assert_empty ActionMailer::Base.deliveries
+  end
+
+  test "keeps transient failures pending and schedules a retry" do
+    job = TenantNotificationDeliveryJob.new
+    job.define_singleton_method(:deliver_notification) do |_notification|
+      raise ResendDeliveryMethod::TransientDeliveryError, "Resend temporarily unavailable"
+    end
+
+    job.perform_now(@notification.id)
+
+    @notification.reload
+    assert_equal "pending", @notification.email_delivery_status
+    assert_equal "Resend temporarily unavailable", @notification.email_delivery_error
+    assert enqueued_jobs.any? { |entry| entry[:job] == TenantNotificationDeliveryJob }
   end
 
   test "marks delivery failed when transient retries are exhausted" do
