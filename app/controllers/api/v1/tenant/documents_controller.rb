@@ -41,7 +41,9 @@ module Api
 
           lease_ids = eligible_leases.select(:id)
 
-          return true if document.lease_id && lease_ids.where(id: document.lease_id).exists?
+          # Lease-linked documents are private to that exact tenancy. A matching
+          # property alone must not grant access to another tenant's lease file.
+          return lease_ids.where(id: document.lease_id).exists? if document.lease_id.present?
 
           return true if document.property_id &&
             eligible_leases.where(property_id: document.property_id).exists?

@@ -183,6 +183,53 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     assert_response :not_found
   end
 
+  test "tenant cannot download another tenant's lease document through a shared property" do
+    other_party = @organization.parties.create!(
+      party_type: "individual",
+      name: "Another unit tenant"
+    )
+    other_unit = @property.buildings.first.units.create!(
+      organization: @organization,
+      property: @property,
+      unit_number: "3C",
+      unit_type: "residential"
+    )
+    other_lease = Lease.create!(
+      organization: @organization,
+      property: @property,
+      unit: other_unit,
+      tenant: other_party,
+      status: "active",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 6000,
+      rent_currency: "ZAR"
+    )
+    blob = ActiveStorage::Blob.create_and_upload!(
+      io: StringIO.new("%PDF-1.4 other tenant lease"),
+      filename: "other-tenant-lease.pdf",
+      content_type: "application/pdf"
+    )
+    document = Document.create!(
+      organization: @organization,
+      property: @property,
+      lease: other_lease,
+      uploaded_by: @admin,
+      published_by: @admin,
+      published_at: Time.current,
+      visibility: "tenant_visible",
+      document_type: "lease",
+      title: "Another tenant's lease",
+      storage_key: blob.key
+    )
+
+    get "/api/v1/tenant/documents/#{document.id}/download",
+      headers: tenant_headers
+
+    assert_response :not_found
+  end
+
   test "tenant can only download a published property photo for their tenancy" do
     photo = PropertyPhoto.new(
       organization: @organization,
