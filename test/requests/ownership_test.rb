@@ -25,6 +25,26 @@ class OwnershipTest < ActionDispatch::IntegrationTest
     authenticate_as(@manager)
   end
 
+  test "only an active property manager can view the ownership register" do
+    staff = @organization.users.create!(
+      email: "ownership.inspector@example.com",
+      first_name: "Ira",
+      last_name: "Inspector",
+      password: "password123"
+    )
+    @property.property_assignments.create!(
+      organization: @organization,
+      user: staff,
+      assignment_type: "inspector",
+      starts_at: 1.hour.ago
+    )
+    authenticate_as(staff)
+
+    get ownership_path, headers: @auth_headers
+
+    assert_response :forbidden
+  end
+
   test "creates a retrospective ownership record without requiring a purchase price" do
     assert_difference "PropertyOwnership.count", 1 do
       post ownership_path, params: {
