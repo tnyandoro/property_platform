@@ -253,6 +253,32 @@ class OwnershipTest < ActionDispatch::IntegrationTest
     assert_not_nil record.verified_at
   end
 
+  test "only an active property manager can view ownership documents" do
+    record = @property.property_ownerships.create!(
+      organization: @organization,
+      party: @party,
+      ownership_percentage: 100,
+      start_date: "2020-01-01"
+    )
+    staff = @organization.users.create!(
+      email: "registry.inspector@example.com",
+      first_name: "Ira",
+      last_name: "Inspector",
+      password: "password123"
+    )
+    @property.property_assignments.create!(
+      organization: @organization,
+      user: staff,
+      assignment_type: "inspector",
+      starts_at: 1.hour.ago
+    )
+    authenticate_as(staff)
+
+    get ownership_documents_path(record), headers: @auth_headers
+
+    assert_response :forbidden
+  end
+
   test "ownership documents are stored against the ownership record and listed securely" do
     record = @property.property_ownerships.create!(
       organization: @organization,
