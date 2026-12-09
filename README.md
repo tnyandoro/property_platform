@@ -1,68 +1,155 @@
-# Property lifecycle platform — schema notes
+# PropaKeep
 
-Four migrations, in build order:
+PropaKeep is a property lifecycle and operations platform for property managers, landlords and tenants. It brings property records, inspections, leasing, maintenance workflows and tenant communication into one application.
 
-1. `001_foundation.rb` — organizations (tenant boundary), users, parties, property_assignments
-2. `002_property_registry.rb` — properties, ownership history, buildings, units, rooms, items
-3. `003_inspection_engine.rb` — inspections, immutable inspection_items, amendments, photos
-4. `004_leasing_and_maintenance.rb` — leases, maintenance, damage assessments, documents, audit_logs
+## Application architecture
 
-## Key decisions baked into this schema
+- **Backend:** Ruby on Rails 8.1 JSON API.
+- **Frontend:** React, TypeScript and Vite (in `frontend/`).
+- **Database:** PostgreSQL, hosted on Supabase in the deployed environment.
+- **Web server / hosting:** Puma in a Docker image, deployed to Render.
+- **Frontend hosting:** Vercel.
+- **File storage:** Active Storage backed by Cloudinary in production; local disk in development and test.
+- **Background jobs:** Solid Queue, using PostgreSQL for durable job storage.
+- **Transactional email:** Resend's HTTPS API in production.
 
-- **Organization is the tenant root.** Every table carries `organization_id`. Enforce this at the query layer with a gem like `acts_as_tenant` or Postgres row-level security — don't rely on controllers remembering to scope.
-- **No `owner_id` column on `properties`.** Current owner is derived: `PropertyOwnership.where(property_id: x, end_date: nil)`. Add a cached column later only if profiling shows you need it — never treat it as the source of truth.
-- **Bedrooms/bathrooms live on `units`, not `properties`.** Properties get denormalized rollups (`cached_total_units`, `cached_total_bedrooms`) refreshed via an `after_commit` callback on `units`, for dashboard/search speed.
-- **Inspections are append-only snapshots.** `inspection_items` rows are never updated once `inspections.locked_at` is set. Corrections go into `inspection_amendments`. This makes move-in vs move-out comparison a plain join on `property_item_id` across two inspections, not a diff against mutable state.
-- **`condition` is both an enum and a `condition_score` integer (1–5).** The label is for humans; the score is what you sort, average, and diff on.
-- **Photos attach via two nullable FKs, not a polymorphic association**, so foreign key constraints stay real. A check constraint enforces at least one is set.
-- **`property_assignments` gives object-level authorization** (which agent can touch which property), which a flat `role` enum on `users` can't express. Pair this with Pundit/CanCanCan policies scoped by `organization_id + property_assignments`.
+The API is versioned under `/api/v1`. The `/up` endpoint is the Rails health check.
 
-## Suggested next steps
+## Main capabilities
 
-- Add `acts_as_tenant`-style default scoping before writing any controllers.
-- Wire `audit_logs` writes via a model concern (e.g. `Auditable`) triggered in `after_save`/`after_destroy`, not manually in each controller action.
-- Photo uploads: use `has_one_attached`/`has_many_attached` with Active Storage pointed at S3, or issue presigned URLs directly from an API endpoint if you want true direct-to-S3 upload from the mobile inspection flow.
+- Organisation-based workspaces and property assignments.
+- Property, building, unit, room and ownership records.
+- Property inspections, inspection snapshots, amendments and photo evidence.
+- Lease management, tenant invitations and account activation.
+- Tenant portal for leases, property documents, photos, notifications and maintenance requests.
+- Maintenance workflow covering assignment, approval, scheduling, completion, verification, costs and supporting documents.
+- Tenant lease-extension requests and manager-issued renewal proposals.
+- Password reset using expiring, single-use tokens.
+- Audit-log records for models that include the `Auditable` concern.
+- Tenant notification email delivery with delivery-state tracking, retry handling and Resend idempotency keys.
 
+## Repository layout
 
-## Tenant invitations and account activation
-
-Management users with the `invite_tenants` property capability (or organisation administrators) can invite a tenant from an active lease. Estate360 emails a single-use activation link. The raw token is never stored; only its SHA-256 digest is persisted. The link expires after seven days. The tenant sets their name and password on the activation page, after which they can sign in using the Tenant workspace.
-Management users with the relevant property capability can also list invitations for a property, resend a pending invitation, or revoke it. Resending rotates the token and invalidates the previous link; revocation immediately prevents activation. Expired invitations are marked expired when accessed and can be replaced with a new invitation.
-
-
-### Local email testing
-
-Development uses Action Mailer's file delivery. Generated messages are written to `tmp/mails`; no external email is sent.
-
-```sh
-MAILER_FROM='Estate360 <estate360@saraphim.co.za>'
-FRONTEND_URL='http://localhost:5173'
+```text
+app/                 Rails models, controllers, jobs, mailers and policies
+config/              Rails, database, storage, queue and deployment configuration
+db/                  Migrations, schema and seeds
+frontend/            React + TypeScript application
+test/                Rails automated tests
+.github/workflows/   CI workflows
+Dockerfile           Production container build
 ```
 
-The default sender is `estate360@saraphim.co.za`. Override it with `MAILER_FROM` when required.
+## Local development
 
-### Production email (Resend API)
+Requirements:
 
-Production email delivery is enabled only when `RESEND_API_KEY` is configured on the Rails service. Before enabling it, verify `saraphim.co.za` in Resend and publish the DNS records Resend supplies.
+- Ruby compatible with the version in `.ruby-version` (the production image currently uses Ruby 3.3.1).
+- Bundler.
+- Node.js and npm.
+- PostgreSQL, or a development database URL you can access.
 
-Set these environment variables on the Rails service:
+Install backend dependencies and prepare the database:
 
-- `RESEND_API_KEY`: Resend API key (keep this secret; never commit it).
-- `MAILER_FROM`: `Estate360 <estate360@saraphim.co.za>`.
-- `FRONTEND_URL`: public frontend origin, for example `https://property-platform.vercel.app`. This is used in activation and password-reset links, validated as HTTPS in production, and allowed for cross-origin API requests.
+```sh
+bundle install
+bin/rails db:prepare
+bin/rails server
+```
 
-The production Rails configuration uses Resend's HTTPS API delivery method; it does not use SMTP host, port, or username settings. `FRONTEND_HOST` is not used. Do not enable production delivery until the sender domain is verified.
+In a second terminal, install and run the frontend:
 
-### Production image uploads
+```sh
+cd frontend
+npm install
+npm run dev
+```
 
-The Rails service stores uploaded images in Cloudinary. Configure `CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, and `CLOUDINARY_API_SECRET` in the Rails hosting environment; never commit these values. Set `FRONTEND_URL` to the deployed frontend origin so browser uploads from that origin pass CORS checks.
+The Vite development server runs on its default local port. In development, the frontend API client defaults to `http://localhost:3000`.
 
-### Background jobs (Solid Queue)
+### Environment configuration
 
-Production Active Job jobs are persisted by Solid Queue in the primary PostgreSQL database. The web service applies migrations during startup.
+Keep secrets in environment variables or a local `.env` file. Never commit credentials.
 
-For the current single-service Render deployment, start with the existing Puma integration by setting `SOLID_QUEUE_IN_PUMA=true` on the Rails web service. This runs the Solid Queue supervisor alongside Puma without requiring another paid service. Keep the service running continuously; queued jobs remain in PostgreSQL during restarts and resume when the process returns.
+The backend uses these settings where applicable:
 
-When job volume justifies separate capacity, create a Render Background Worker from the same repository and Dockerfile, using `bundle exec ruby bin/jobs start` as its start command. Give it the same database and Rails secrets as the web service, plus the email settings required by mail jobs (`RESEND_API_KEY`, `MAILER_FROM`, and `FRONTEND_URL`). After the dedicated worker is running, unset `SOLID_QUEUE_IN_PUMA` on the web service so the queue is not needlessly processed by both configurations.
+| Variable | Purpose |
+| --- | --- |
+| `DATABASE_URL` | PostgreSQL connection URL when using an externally configured database. |
+| `RAILS_MASTER_KEY` | Decrypts Rails credentials when required. |
+| `FRONTEND_URL` | Public frontend origin used in email links and CORS configuration. |
+| `MAILER_FROM` | Sender address for application email. |
+| `RESEND_API_KEY` | Resend API key; required to send production email. |
+| `CLOUDINARY_CLOUD_NAME` | Cloudinary account name for production file storage. |
+| `CLOUDINARY_API_KEY` | Cloudinary API key. |
+| `CLOUDINARY_API_SECRET` | Cloudinary API secret. |
+| `RAILS_MAX_THREADS` | Rails database connection pool size. |
+| `JOB_THREADS` | Solid Queue worker threads (default: `3`). |
+| `JOB_PROCESSES` | Solid Queue worker processes (default: `1`). |
+| `SOLID_QUEUE_IN_PUMA` | Enables the Solid Queue supervisor in the Puma process when set to `true`. |
 
-Optional capacity settings: `JOB_THREADS` (default `3`) and `JOB_PROCESSES` (default `1`). The recurring maintenance scheduler runs `GenerateDueMaintenanceSchedulesJob` daily at 01:00 UTC.
+For local development, email delivery uses Action Mailer's file delivery and does not send messages through Resend. Use a local `FRONTEND_URL` such as `http://localhost:5173`.
+
+## Tests and quality checks
+
+Run the Rails test suite:
+
+```sh
+bin/rails test
+```
+
+Run the frontend tests and production build:
+
+```sh
+cd frontend
+npm test
+npm run build
+```
+
+The repository CI workflow also runs the configured Ruby linting and security checks. Check the GitHub Actions result for the commit or pull request before merging.
+
+## Production deployment
+
+The deployed architecture uses two independently hosted parts:
+
+1. The Rails API is built from the repository's `Dockerfile` and deployed to Render.
+2. The React frontend is built from `frontend/` and deployed to Vercel.
+
+Configure the production environment on the Rails service with the database URL, Rails secrets, Cloudinary credentials, frontend origin and email settings. `FRONTEND_URL` must be an HTTPS URL with a valid host in production. Configure and verify the sender domain in Resend before enabling production email delivery.
+
+The production Rails environment uses Cloudinary for Active Storage and Resend's HTTPS API for email. If `RESEND_API_KEY` is absent, Action Mailer delivery is disabled rather than silently falling back to SMTP.
+
+### Background jobs on Render
+
+Production uses Solid Queue. For the current single-service Render setup, set:
+
+```text
+SOLID_QUEUE_IN_PUMA=true
+```
+
+on the Rails web service and redeploy. This starts the Solid Queue supervisor alongside Puma. Without a running worker, jobs can remain persisted in PostgreSQL without being processed.
+
+For higher job volume, a separate Render Background Worker can use the same repository and Docker image with this start command:
+
+```sh
+bundle exec ruby bin/jobs start
+```
+
+Give that worker the same database connection and required Rails secrets and email configuration. If a separate worker is used, disable `SOLID_QUEUE_IN_PUMA` on the web service to avoid running both worker arrangements unnecessarily.
+
+The configured recurring maintenance scheduler runs `GenerateDueMaintenanceSchedulesJob` daily at 01:00 UTC.
+
+## Data isolation and auditability
+
+Organisation ownership is represented by `organization_id` and the `TenantScoped` model concern. Controllers and service queries must explicitly scope records to the current organisation and, for tenant-facing endpoints, to the authenticated tenant's verified profile and eligible lease. Do not rely on an unscoped lookup followed only by a UI check.
+
+The `Auditable` concern writes create, update and destroy events to `AuditLog` after commit. Include it on models whose changes should be recorded, and ensure the current actor is set through the application's request context.
+
+## Security and operational notes
+
+- Never commit `.env`, API keys, database credentials or `config/master.key`.
+- Keep tenant document and photo downloads behind authenticated, ownership-scoped API endpoints.
+- Tenant access must be checked against organisation, tenant identity, lease and source record as appropriate.
+- Uploaded files are subject to server-side type, size and processing limits; do not rely only on browser validation.
+- Password reset and invitation links use expiring, single-use tokens. Do not log or persist their raw token values.
+- Review CI and deployment health after changes to the Rails API, frontend or background-job configuration.
