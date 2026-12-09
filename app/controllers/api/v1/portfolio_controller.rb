@@ -11,10 +11,10 @@ module Api
           units:       property.units.map { |unit| unit_payload(unit) },
           rooms:       property.rooms.map { |room| room_payload(room) },
           items:       property.property_items.map { |item| item_payload(item) },
-          ownership:   property.property_ownerships
+          ownership:   manager_access? ? property.property_ownerships
             .includes(:party, :verified_by, :documents)
             .chronological
-            .map { |record| ownership_payload(record) },
+            .map { |record| ownership_payload(record) } : [],
           assignments: property.property_assignments.includes(:user).map { |record| assignment_payload(record) },
           inspections: property.inspections.map { |inspection| inspection_payload(inspection) },
           leases:      property.leases.includes(:tenant).with_attached_lease_pdf.map { |lease| lease_payload(lease) },
@@ -27,6 +27,21 @@ module Api
       end
 
       private
+
+      def manager_access?
+        return true if Current.membership&.administrator?
+
+        now = Time.current
+        property.property_assignments
+          .where(
+            organization_id: current_organization.id,
+            user_id: current_user.id,
+            assignment_type: "manager"
+          )
+          .where("starts_at <= ?", now)
+          .where("ends_at IS NULL OR ends_at >= ?", now)
+          .exists?
+      end
 
       def property_payload
         {

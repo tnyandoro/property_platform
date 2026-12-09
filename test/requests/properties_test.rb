@@ -270,6 +270,38 @@ class PropertiesTest < ActionDispatch::IntegrationTest
     assert_empty maintenance.fetch("financial_entries")
   end
 
+  test "does not expose ownership records through the portfolio to non-managers" do
+    property = assigned_property
+    party = @organization.parties.create!(name: "Confidential Owner", party_type: "individual")
+    property.property_ownerships.create!(
+      organization: @organization,
+      party: party,
+      ownership_percentage: 100,
+      start_date: "2020-01-01"
+    )
+    inspector = @organization.users.create!(
+      email: "portfolio.inspector@example.com",
+      first_name: "Ira",
+      last_name: "Inspector",
+      password: "password123"
+    )
+    property.property_assignments.create!(
+      organization: @organization,
+      user: inspector,
+      assignment_type: "inspector",
+      starts_at: 1.hour.ago
+    )
+    authenticate_as(inspector)
+
+    get api_v1_portfolio_path(property), headers: @auth_headers
+
+    assert_response :success
+    assert_empty JSON.parse(response.body).fetch("ownership")
+
+    get api_v1_ownership_path(property), headers: @auth_headers
+    assert_response :forbidden
+  end
+
   test "returns nested resources only for an assigned property" do
     property = assigned_property
     authenticate_as(@user)
