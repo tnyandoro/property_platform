@@ -5,6 +5,7 @@ import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, Fi
 import { api } from './api'
 import { MaintenanceWorkspace } from './MaintenanceWorkspace'
 import { TenantDashboard } from './TenantDashboard'
+import { PricingPage } from './PricingPage'
 
 type Workspace = 'management' | 'tenant'
 type User = { id: string; email: string; first_name: string; last_name: string; organization_id: string; workspace?: Workspace }
@@ -130,6 +131,7 @@ function App() {
 
   if (window.location.pathname === '/accept-tenant-invitation') return <TenantInvitationActivation />
   if (window.location.pathname === '/reset-password') return <PasswordReset />
+  if (window.location.pathname === '/pricing') return <PricingPage />
   if (!user) return <Login onLogin={(nextUser, token) => { localStorage.setItem('property_platform_token', token); localStorage.setItem('property_platform_user', JSON.stringify(nextUser)); setUser(nextUser) }} />
   if (user.workspace === 'tenant') return <TenantDashboard onSignOut={signOut} />
 
