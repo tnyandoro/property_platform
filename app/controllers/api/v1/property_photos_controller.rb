@@ -4,6 +4,8 @@ module Api
   module V1
     # POST /api/v1/properties/:property_id/photos
     class PropertyPhotosController < PropertyResourcesController
+      include PropertyManagerAuthorization
+
       def show
         return head :not_found if property.cover_photo_url.blank?
 
@@ -22,6 +24,8 @@ module Api
       end
 
       def create
+        return unless authorize_active_property_manager
+
         blob = nil
         url = nil
         file = params[:file]
