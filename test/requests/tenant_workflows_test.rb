@@ -48,7 +48,7 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     upload = uploaded_file(png, "image/png", "avatar.png")
 
     patch "/api/v1/tenant/profile",
-      params: { profile_photo: upload },
+      params: { profile: {}, profile_photo: upload },
       headers: tenant_headers
 
     assert_response :success
@@ -64,7 +64,7 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
     upload = uploaded_file("<html>not an image</html>", "image/png", "avatar.png")
 
     patch "/api/v1/tenant/profile",
-      params: { profile_photo: upload },
+      params: { profile: {}, profile_photo: upload },
       headers: tenant_headers
 
     assert_response :unprocessable_entity
