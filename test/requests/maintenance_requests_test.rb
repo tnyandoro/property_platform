@@ -517,10 +517,10 @@ class MaintenanceRequestsTest < ActionDispatch::IntegrationTest
   test "lists and attaches maintenance documents within the assigned property" do
     request = create_request
     file = Rack::Test::UploadedFile.new(
-      StringIO.new("%PDF-1.4\n"),
-      "application/pdf",
+      StringIO.new(Vips::Image.black(2, 2).write_to_buffer(".png")),
+      "image/png",
       true,
-      original_filename: "invoice.pdf"
+      original_filename: "invoice.png"
     )
 
     post "#{action_path(request, 'documents')}",
@@ -741,6 +741,24 @@ class MaintenanceRequestsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
     assert_empty request.reload.cost_allocations
     assert_equal "pending_review", request.responsibility_status
+  end
+
+  test "rejects maintenance documents whose declared image type does not match their contents" do
+    request = create_request
+    upload = Rack::Test::UploadedFile.new(
+      StringIO.new("plain text, not an image"),
+      "image/png",
+      true,
+      original_filename: "spoofed.png"
+    )
+
+    assert_no_difference "Document.count" do
+      post action_path(request, "documents"),
+           params: { file: upload, document_type: "invoice" },
+           headers: @auth_headers
+    end
+
+    assert_response :unprocessable_entity
   end
 
   private
