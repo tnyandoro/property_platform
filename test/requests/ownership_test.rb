@@ -307,10 +307,10 @@ class OwnershipTest < ActionDispatch::IntegrationTest
       start_date: "2020-01-01"
     )
     upload = Rack::Test::UploadedFile.new(
-      StringIO.new("%PDF-1.4 test document"),
-      "application/pdf",
+      StringIO.new(Vips::Image.black(2, 2).write_to_buffer(".png")),
+      "image/png",
       true,
-      original_filename: "title-deed.pdf"
+      original_filename: "title-deed.png"
     )
 
     assert_difference "Document.count", 1 do
@@ -327,6 +327,29 @@ class OwnershipTest < ActionDispatch::IntegrationTest
     get ownership_documents_path(record), headers: @auth_headers
     assert_response :success
     assert_equal document.id, JSON.parse(response.body).first.fetch("id")
+  end
+
+  test "rejects ownership documents whose declared image type does not match their contents" do
+    record = @property.property_ownerships.create!(
+      organization: @organization,
+      party: @party,
+      ownership_percentage: 100,
+      start_date: "2020-01-01"
+    )
+    upload = Rack::Test::UploadedFile.new(
+      StringIO.new("plain text, not an image"),
+      "image/png",
+      true,
+      original_filename: "spoofed.png"
+    )
+
+    assert_no_difference "Document.count" do
+      post ownership_documents_path(record),
+           params: { file: upload, document_type: "title_deed" },
+           headers: @auth_headers
+    end
+
+    assert_response :unprocessable_entity
   end
 
   private
