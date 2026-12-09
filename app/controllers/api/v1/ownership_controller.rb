@@ -5,6 +5,8 @@ module Api
       include PropertyManagerAuthorization
 
       def index
+        return unless authorize_active_property_manager
+
         records = property.property_ownerships
           .includes(:party, :verified_by, :documents)
           .chronological
