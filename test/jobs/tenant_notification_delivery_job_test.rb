@@ -72,12 +72,13 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
   end
 
   test "keeps transient failures pending and schedules a retry" do
-    job = TenantNotificationDeliveryJob.new
+    job = TenantNotificationDeliveryJob.new(@notification.id)
     job.define_singleton_method(:deliver_notification) do |_notification|
       raise ResendDeliveryMethod::TransientDeliveryError, "Resend temporarily unavailable"
     end
 
-    job.perform_now(@notification.id)
+    job = TenantNotificationDeliveryJob.new(@notification.id)
+    job.perform_now
 
     @notification.reload
     assert_equal "pending", @notification.email_delivery_status
@@ -86,13 +87,14 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
   end
 
   test "marks delivery failed when transient retries are exhausted" do
-    job = TenantNotificationDeliveryJob.new
+    job = TenantNotificationDeliveryJob.new(@notification.id)
     job.executions = 2
     job.define_singleton_method(:deliver_notification) do |_notification|
       raise ResendDeliveryMethod::TransientDeliveryError, "Resend timed out"
     end
 
-    job.perform_now(@notification.id)
+    job = TenantNotificationDeliveryJob.new(@notification.id)
+    job.perform_now
 
     @notification.reload
     assert_equal "failed", @notification.email_delivery_status
@@ -105,7 +107,8 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
       raise ResendDeliveryMethod::PermanentDeliveryError, "Invalid recipient"
     end
 
-    job.perform_now(@notification.id)
+    job = TenantNotificationDeliveryJob.new(@notification.id)
+    job.perform_now
 
     @notification.reload
     assert_equal "failed", @notification.email_delivery_status
@@ -133,9 +136,10 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
     ActionMailer::Base.perform_deliveries = false
     ActionMailer::Base.delivery_method = :test
 
-    job = TenantNotificationDeliveryJob.new
+    job = TenantNotificationDeliveryJob.new(@notification.id)
     job.define_singleton_method(:production_environment?) { true }
-    job.perform_now(@notification.id)
+    job = TenantNotificationDeliveryJob.new(@notification.id)
+    job.perform_now
 
     @notification.reload
     assert_equal "failed", @notification.email_delivery_status
