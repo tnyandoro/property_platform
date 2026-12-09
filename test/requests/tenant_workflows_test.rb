@@ -1,4 +1,5 @@
 require "test_helper"
+require "vips"
 
 class TenantWorkflowsTest < ActionDispatch::IntegrationTest
   setup do
@@ -40,6 +41,34 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
       monthly_rent: 5000,
       rent_currency: "ZAR"
     )
+  end
+
+  test "tenant profile photo uploads are decoded and re-encoded before storage" do
+    png = Vips::Image.black(2, 2).write_to_buffer(".png")
+    upload = uploaded_file(png, "image/png", "avatar.png")
+
+    patch "/api/v1/tenant/profile",
+      params: { profile: { phone_number: nil }, profile_photo: upload },
+      headers: tenant_headers
+
+    assert_response :success
+    blob = @tenant_profile.reload.profile_photo.blob
+    assert_equal "image/png", blob.content_type
+    assert_equal "avatar.png", blob.filename.to_s
+    decoded = Vips::Image.new_from_buffer(blob.download, "")
+    assert_equal 2, decoded.width
+    assert_equal 2, decoded.height
+  end
+
+  test "tenant profile photo uploads reject content that only claims to be an image" do
+    upload = uploaded_file("<html>not an image</html>", "image/png", "avatar.png")
+
+    patch "/api/v1/tenant/profile",
+      params: { profile: { phone_number: nil }, profile_photo: upload },
+      headers: tenant_headers
+
+    assert_response :unprocessable_entity
+    assert_not @tenant_profile.reload.profile_photo.attached?
   end
 
   test "tenant can submit an extension request for an eligible lease" do
@@ -424,6 +453,14 @@ class TenantWorkflowsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def uploaded_file(contents, content_type, filename)
+    tempfile = Tempfile.new([ "tenant-profile", File.extname(filename) ])
+    tempfile.binmode
+    tempfile.write(contents)
+    tempfile.rewind
+    Rack::Test::UploadedFile.new(tempfile, content_type, true, original_filename: filename)
+  end
 
   def tenant_headers
     membership = @tenant_user.membership_for(@organization)
