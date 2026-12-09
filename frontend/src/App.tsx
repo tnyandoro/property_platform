@@ -435,6 +435,7 @@ function Login({ onLogin }: { onLogin: (user: User, token: string) => void }) {
           <button type="button" className={workspace === 'tenant' ? 'active' : ''} aria-pressed={workspace === 'tenant'} onClick={() => chooseWorkspace('tenant')}>Tenant</button>
         </div>
         <p className="login-help">{workspace === 'tenant' ? 'Use the tenant account linked to your lease. Enter your organization ID if your email is used by more than one organization.' : 'Use your organization account to open the portfolio.'}</p>
+        <a href="/pricing" style={{ display: 'inline-block', marginTop: -24, marginBottom: 24, color: '#81933c', fontSize: 12, fontWeight: 800, textDecoration: 'none' }}>Compare plans and pricing <span aria-hidden="true">→</span></a>
         <label>Email address<input value={email} onChange={(event) => setEmail(event.target.value)} type="email" autoComplete="email" required /></label>
         <label>Password<input value={password} onChange={(event) => setPassword(event.target.value)} type="password" autoComplete="current-password" required /></label>
         <button className="text-link forgot-link" type="button" onClick={() => { setForgotPassword(true); setError(''); setForgotMessage('') }}>Forgot password?</button>
