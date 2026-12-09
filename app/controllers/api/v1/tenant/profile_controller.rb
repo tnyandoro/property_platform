@@ -14,18 +14,30 @@ module Api
             unless file.is_a?(ActionDispatch::Http::UploadedFile)
               return render json: { error: "profile_photo must be an uploaded image" }, status: :bad_request
             end
-            unless %w[image/jpeg image/png image/webp].include?(file.content_type)
-              return render json: { error: "Unsupported profile photo file type." }, status: :unprocessable_entity
-            end
             if file.size > TenantProfile::MAX_PROFILE_PHOTO_SIZE
               return render json: { error: "Profile photo must be 10 MiB or smaller." }, status: :payload_too_large
             end
-            @tenant_profile.profile_photo.attach(file)
+
+            upload = SafeImageUpload.call(
+              file: file,
+              allowed_types: TenantProfile::PROFILE_PHOTO_TYPES,
+              max_size: TenantProfile::MAX_PROFILE_PHOTO_SIZE
+            )
+            @tenant_profile.profile_photo.attach(
+              io: upload.io,
+              filename: upload.filename,
+              content_type: upload.content_type
+            )
           end
 
           @tenant_profile.save!
           current_user.update!(first_name: params.dig(:profile, :first_name), last_name: params.dig(:profile, :last_name)) if params.dig(:profile, :first_name).present? || params.dig(:profile, :last_name).present?
           render json: profile_payload
+        rescue UploadProcessingLimiter::Busy => error
+          response.set_header("Retry-After", "2")
+          render json: { error: error.message }, status: :service_unavailable
+        rescue SafeImageUpload::Error => error
+          render json: { error: error.message }, status: :unprocessable_entity
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
         end
