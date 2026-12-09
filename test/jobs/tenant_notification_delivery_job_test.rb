@@ -77,7 +77,6 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
       raise ResendDeliveryMethod::TransientDeliveryError, "Resend temporarily unavailable"
     end
 
-    job = TenantNotificationDeliveryJob.new(@notification.id)
     job.perform_now
 
     @notification.reload
@@ -93,7 +92,6 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
       raise ResendDeliveryMethod::TransientDeliveryError, "Resend timed out"
     end
 
-    job = TenantNotificationDeliveryJob.new(@notification.id)
     job.perform_now
 
     @notification.reload
@@ -102,12 +100,11 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
   end
 
   test "marks delivery failed for permanent Resend errors without retrying" do
-    job = TenantNotificationDeliveryJob.new
+    job = TenantNotificationDeliveryJob.new(@notification.id)
     job.define_singleton_method(:deliver_notification) do |_notification|
       raise ResendDeliveryMethod::PermanentDeliveryError, "Invalid recipient"
     end
 
-    job = TenantNotificationDeliveryJob.new(@notification.id)
     job.perform_now
 
     @notification.reload
@@ -138,7 +135,6 @@ class TenantNotificationDeliveryJobTest < ActiveJob::TestCase
 
     job = TenantNotificationDeliveryJob.new(@notification.id)
     job.define_singleton_method(:production_environment?) { true }
-    job = TenantNotificationDeliveryJob.new(@notification.id)
     job.perform_now
 
     @notification.reload
