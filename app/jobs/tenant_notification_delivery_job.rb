@@ -25,7 +25,7 @@ class TenantNotificationDeliveryJob < ApplicationJob
         return
       end
 
-      if Rails.env.production? && (!ActionMailer::Base.perform_deliveries || ActionMailer::Base.delivery_method != :resend)
+      if production_environment? && !resend_delivery_configured?
         notification.update!(
           email_delivery_status: "failed",
           email_delivery_error: "Resend email delivery is not configured"
@@ -33,7 +33,7 @@ class TenantNotificationDeliveryJob < ApplicationJob
         return
       end
 
-      TenantNotificationMailer.with(notification: notification).notification.deliver_now
+      deliver_notification(notification)
       notification.update!(
         email_delivery_status: "delivered",
         email_delivered_at: Time.current,
@@ -51,5 +51,20 @@ class TenantNotificationDeliveryJob < ApplicationJob
       email_delivery_error: error.message.to_s.truncate(1000)
     )
     raise
+  end
+
+  private
+
+  def deliver_notification(notification)
+    TenantNotificationMailer.with(notification: notification).notification.deliver_now
+  end
+
+  def production_environment?
+    Rails.env.production?
+  end
+
+  def resend_delivery_configured?
+    ActionMailer::Base.perform_deliveries &&
+      ActionMailer::Base.delivery_method == :resend
   end
 end
