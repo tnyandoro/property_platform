@@ -21,7 +21,7 @@ class SafeDocumentUploadTest < ActiveSupport::TestCase
   end
 
   test "rejects malformed PDFs even when their extension and MIME type look valid" do
-    file = uploaded_file("%PDF-1.4\\nnot a PDF\\n%%EOF", "application/pdf", "fake.pdf")
+    file = uploaded_file("%PDF-1.4\nnot a PDF\n%%EOF", "application/pdf", "fake.pdf")
 
     assert_raises(SafePdfUpload::Error) do
       SafeDocumentUpload.call(file: file, max_size: 1.megabyte)
