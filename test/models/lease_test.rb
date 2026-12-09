@@ -65,6 +65,63 @@ class LeaseTest < ActiveSupport::TestCase
     assert lease.errors[:status].any?
   end
 
+  test "rejects a unit that belongs to a different property" do
+    other_property = @organization.properties.create!(name: "Other House", property_type: "residential")
+    other_building = other_property.buildings.create!(organization: @organization, name: "Other")
+    other_unit = other_building.units.create!(
+      organization: @organization,
+      property: other_property,
+      unit_number: "2",
+      unit_type: "residential"
+    )
+
+    lease = Lease.new(
+      organization: @organization,
+      property: @property,
+      unit: other_unit,
+      tenant: @tenant,
+      status: "draft",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 5000
+    )
+
+    assert_not lease.valid?
+    assert_includes lease.errors[:unit], "must belong to this property and organization"
+  end
+
+  test "rejects a previous lease from a different tenancy" do
+    other_tenant = @organization.parties.create!(party_type: "individual", name: "Other Tenant")
+    previous_lease = Lease.create!(
+      organization: @organization,
+      property: @property,
+      unit: @unit,
+      tenant: other_tenant,
+      status: "expired",
+      lease_type: "fixed_term",
+      start_date: 2.years.ago.to_date,
+      end_date: 1.year.ago.to_date,
+      monthly_rent: 4500
+    )
+
+    lease = Lease.new(
+      organization: @organization,
+      property: @property,
+      unit: @unit,
+      tenant: @tenant,
+      previous_lease: previous_lease,
+      status: "draft",
+      lease_type: "fixed_term",
+      start_date: Date.current,
+      end_date: 1.year.from_now.to_date,
+      monthly_rent: 5000
+    )
+
+    assert_not lease.valid?
+    assert lease.errors[:previous_lease].any?
+  end
+
   test "active scope returns only active leases" do
     Lease.create!(
       organization: @organization, property: @property, unit: @unit, tenant: @tenant,
