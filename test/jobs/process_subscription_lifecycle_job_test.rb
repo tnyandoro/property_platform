@@ -4,7 +4,7 @@ class ProcessSubscriptionLifecycleJobTest < ActiveJob::TestCase
   test "expires trials and past-due subscriptions after their deadlines" do
     trial_org = Organization.create!(name: "Scheduled trial expiry")
     trial = OrganizationSubscription.start_trial!(organization: trial_org, plan_code: "starter")
-    trial.update!(trial_ends_at: 1.minute.ago)
+    trial.update!(trial_started_at: 2.minutes.ago, trial_ends_at: 1.minute.ago)
 
     grace_org = Organization.create!(name: "Scheduled grace expiry")
     grace = grace_org.create_organization_subscription!(
