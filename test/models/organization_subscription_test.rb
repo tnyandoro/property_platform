@@ -36,7 +36,7 @@ class OrganizationSubscriptionTest < ActiveSupport::TestCase
   test "does not grant access after the trial end" do
     organization = Organization.create!(name: "Expired trial organisation")
     subscription = OrganizationSubscription.start_trial!(organization: organization, plan_code: "starter")
-    subscription.update!(trial_ends_at: 1.minute.ago)
+    subscription.update!(trial_started_at: 2.minutes.ago, trial_ends_at: 1.minute.ago)
 
     assert subscription.trial_expired?
     assert_not subscription.access_granted?
@@ -82,7 +82,7 @@ class OrganizationSubscriptionTest < ActiveSupport::TestCase
     organization = Organization.create!(name: "Late billing job organisation")
     subscription = organization.create_organization_subscription!(
       plan_code: "starter", status: "active", billing_interval: "monthly",
-      currency: "USD", price_cents: 500, current_period_ends_at: 2.days.ago
+      currency: "USD", price_cents: 500, current_period_ends_at: 8.days.ago
     )
 
     assert subscription.begin_past_due!
@@ -94,7 +94,7 @@ class OrganizationSubscriptionTest < ActiveSupport::TestCase
   test "lifecycle transitions are idempotent" do
     organization = Organization.create!(name: "Idempotent lifecycle organisation")
     subscription = OrganizationSubscription.start_trial!(organization: organization, plan_code: "starter")
-    subscription.update!(trial_ends_at: 1.minute.ago)
+    subscription.update!(trial_started_at: 2.minutes.ago, trial_ends_at: 1.minute.ago)
 
     assert subscription.expire_trial!
     assert_not subscription.expire_trial!
