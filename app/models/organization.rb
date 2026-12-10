@@ -33,6 +33,7 @@ class Organization < ApplicationRecord
   has_many :damage_assessments
   has_many :documents
   has_many :audit_logs
+  has_one :organization_subscription, dependent: :restrict_with_error
 
   validates :name, presence: true, uniqueness: true
 end

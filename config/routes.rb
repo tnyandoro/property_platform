@@ -12,6 +12,9 @@ Rails.application.routes.draw do
       post "password/forgot", to: "password_resets#create"
       post "password/reset", to: "password_resets#update"
       resources :organization_memberships, only: %i[index create update destroy]
+      resource :subscription, only: :show do
+        post :start_trial
+      end
       get "owner/dashboard", to: "owner/dashboard#show"
 
       get "tenant/invitations/:token", to: "tenant/invitations#show"
