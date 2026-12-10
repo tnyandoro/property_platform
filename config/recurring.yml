@@ -3,3 +3,7 @@ production:
     class: GenerateDueMaintenanceSchedulesJob
     queue: maintenance
     schedule: every day at 1am
+  process_subscription_lifecycle:
+    class: ProcessSubscriptionLifecycleJob
+    queue: default
+    schedule: every day at 2am
