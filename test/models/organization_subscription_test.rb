@@ -75,4 +75,44 @@ class OrganizationSubscriptionTest < ActiveSupport::TestCase
     end
     assert_not organization.reload.organization_subscription
   end
+
+  test "does not grant active access without a finite billing period" do
+    organization = Organization.create!(name: "Unbounded subscription organisation")
+    subscription = organization.create_organization_subscription!(
+      plan_code: "starter",
+      status: "active",
+      billing_interval: "monthly",
+      currency: "USD",
+      price_cents: 500
+    )
+
+    assert_not subscription.access_granted?
+  end
+
+  test "starts grace from the actual billing period end and expires overdue periods" do
+    organization = Organization.create!(name: "Late billing job organisation")
+    subscription = organization.create_organization_subscription!(
+      plan_code: "starter",
+      status: "active",
+      billing_interval: "monthly",
+      currency: "USD",
+      price_cents: 500,
+      current_period_ends_at: 2.days.ago
+    )
+
+    assert subscription.begin_past_due!
+    assert_equal "past_due", subscription.reload.status
+    assert_operator subscription.grace_period_ends_at, :<, Time.current
+    assert_not subscription.access_granted?
+  end
+
+  test "lifecycle transitions are idempotent" do
+    organization = Organization.create!(name: "Idempotent lifecycle organisation")
+    subscription = OrganizationSubscription.start_trial!(organization: organization, plan_code: "starter")
+    subscription.update!(trial_ends_at: 1.minute.ago)
+
+    assert subscription.expire_trial!
+    assert_not subscription.expire_trial!
+    assert_equal "expired", subscription.reload.status
+  end
 end
