@@ -20,7 +20,7 @@ class UnitSubscriptionLimitTest < ActiveSupport::TestCase
   test "inactive units do not consume capacity and can be created after trial expiry" do
     organization = Organization.create!(name: "Inactive unit limit organisation")
     subscription = OrganizationSubscription.start_trial!(organization: organization, plan_code: "starter")
-    subscription.update!(trial_ends_at: 1.minute.ago, status: "expired")
+    subscription.update!(trial_started_at: 2.minutes.ago, trial_ends_at: 1.minute.ago, status: "expired")
     property = Property.create!(organization: organization, name: "Inactive property", property_type: "residential")
     building = Building.create!(organization: organization, property: property, name: "Block B")
 
@@ -49,7 +49,7 @@ class UnitSubscriptionLimitTest < ActiveSupport::TestCase
   test "expired subscriptions cannot add billable units" do
     organization = Organization.create!(name: "Expired unit limit organisation")
     subscription = OrganizationSubscription.start_trial!(organization: organization, plan_code: "starter")
-    subscription.update!(trial_ends_at: 1.minute.ago, status: "expired")
+    subscription.update!(trial_started_at: 2.minutes.ago, trial_ends_at: 1.minute.ago, status: "expired")
     property = Property.create!(organization: organization, name: "Expired property", property_type: "residential")
     building = Building.create!(organization: organization, property: property, name: "Block D")
 
