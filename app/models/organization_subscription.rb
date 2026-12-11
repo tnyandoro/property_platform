@@ -1,5 +1,6 @@
 class OrganizationSubscription < ApplicationRecord
   belongs_to :organization
+  has_many :linkwa_payments, dependent: :restrict_with_error
 
   PLAN_CATALOG = {
     "starter" => { monthly_cents: 500, annual_cents: 5_000, unit_limit: 5 },
