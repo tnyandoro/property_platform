@@ -1,11 +1,12 @@
 import React, { Fragment } from 'react';
 import propakeepLogo from './assets/PropaKeep logo.png';
 import { useEffect, useState } from 'react'
-import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
+import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, CreditCard, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
 import { api } from './api'
 import { MaintenanceWorkspace } from './MaintenanceWorkspace'
 import { TenantDashboard } from './TenantDashboard'
 import { PricingPage } from './PricingPage'
+import { BillingSettings } from './BillingSettings'
 
 type Workspace = 'management' | 'tenant'
 type User = { id: string; email: string; first_name: string; last_name: string; organization_id: string; workspace?: Workspace }
@@ -112,6 +113,7 @@ function App() {
   const [showMaintenancePropertyPicker, setShowMaintenancePropertyPicker] = useState(false)
   const [propertyTab, setPropertyTab] = useState('overview')
   const [operationsExpanded, setOperationsExpanded] = useState(true)
+  const [showBilling, setShowBilling] = useState(() => new URLSearchParams(window.location.search).get('billing') === 'return')
 
   useEffect(() => { if (user && user.workspace !== 'tenant') loadProperties() }, [user])
 
@@ -138,7 +140,7 @@ function App() {
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
-      <nav><a className="active"><Building2 size={17} /> Portfolio <span className="nav-count">{properties.length}</span></a><div className="sidebar-group"><button className="sidebar-group-title" type="button" aria-label="Operations" aria-expanded={operationsExpanded} aria-controls="operations-submenu" onClick={() => setOperationsExpanded((expanded) => !expanded)}><SlidersHorizontal size={17} /><span>Operations</span><ChevronDown className="sidebar-group-chevron" size={14} /></button><div id="operations-submenu" className="sidebar-submenu" hidden={!operationsExpanded}><button className="sidebar-subitem" type="button" aria-label="Maintenance" onClick={() => setShowMaintenancePropertyPicker(true)}><Wrench size={16} /><span>Maintenance</span></button></div></div></nav>
+      <nav><a className="active"><Building2 size={17} /> Portfolio <span className="nav-count">{properties.length}</span></a><div className="sidebar-group"><button className="sidebar-group-title" type="button" aria-label="Operations" aria-expanded={operationsExpanded} aria-controls="operations-submenu" onClick={() => setOperationsExpanded((expanded) => !expanded)}><SlidersHorizontal size={17} /><span>Operations</span><ChevronDown className="sidebar-group-chevron" size={14} /></button><div id="operations-submenu" className="sidebar-submenu" hidden={!operationsExpanded}><button className="sidebar-subitem" type="button" aria-label="Maintenance" onClick={() => setShowMaintenancePropertyPicker(true)}><Wrench size={16} /><span>Maintenance</span></button></div></div><button className="sidebar-group-title" type="button" onClick={() => setShowBilling(true)}><CreditCard size={17} /><span>Billing</span></button></nav>
       <div className="sidebar-footer"><div className="mini-user"><CircleUserRound size={30} /><div><strong>{user.first_name} {user.last_name}</strong><span>Portfolio manager</span></div></div><button className="logout" onClick={signOut}><LogOut size={15} /> Sign out</button></div>
     </aside>
     <main className="main-content">
@@ -155,6 +157,7 @@ function App() {
     {inspectionForm && selected && <InspectionForm propertyId={selected.id} inspection={inspectionForm} onClose={() => setInspectionForm(null)} onSaved={() => { setInspectionForm(null); setInspection(null); openProperty(selected) }} />}
     {showSchedule && selected && <ScheduleInspection propertyId={selected.id} onClose={() => setShowSchedule(false)} onCreated={() => { setShowSchedule(false); openProperty(selected) }} />}
     {showCreate && <CreateProperty onClose={() => setShowCreate(false)} onCreated={(property) => { setProperties((current) => [...current, property]); setShowCreate(false); openProperty(property, 'structure') }} />}
+    {showBilling && <BillingSettings onClose={() => setShowBilling(false)} />}
   </div>
 
   async function setInspectionId(propertyId: string, inspectionId: string) {
