@@ -42,6 +42,7 @@ class LinkwaWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_equal "PAY-123456789", @subscription.provider_subscription_reference
     assert_equal 1, @subscription.linkwa_payments.where(status: "paid").count
     assert_operator @subscription.current_period_ends_at, :>, Time.current
+    assert_nil @subscription.trial_started_at
     assert_nil @subscription.trial_ends_at
   end
 
