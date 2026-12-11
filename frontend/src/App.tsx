@@ -133,7 +133,7 @@ function App() {
 
   if (window.location.pathname === '/accept-tenant-invitation') return <TenantInvitationActivation />
   if (window.location.pathname === '/reset-password') return <PasswordReset />
-  if (window.location.pathname === '/pricing') return <PricingPage />
+  if (window.location.pathname === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
   if (!user) return <Login onLogin={(nextUser, token) => { localStorage.setItem('property_platform_token', token); localStorage.setItem('property_platform_user', JSON.stringify(nextUser)); setUser(nextUser) }} />
   if (user.workspace === 'tenant') return <TenantDashboard onSignOut={signOut} />
 
