@@ -65,6 +65,7 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
     }
   }
   const plan = subscription ? PRICING_PLANS.find((item) => item.id === subscription.plan_code) : null
+  const renewalNotDue = Boolean(subscription?.status === 'active' && subscription.current_period_ends_at && new Date(subscription.current_period_ends_at) > new Date())
 
   return <div className="billing-settings-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
     <section className="billing-settings-panel" role="dialog" aria-modal="true" aria-labelledby="billing-settings-title">
@@ -90,8 +91,8 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
         </div>
         <section className="billing-renewal">
           <div><span className="billing-label">Manual payment</span><h3>{subscription.status === 'trialing' ? 'Continue with a paid plan' : 'Renew your subscription'}</h3><p>Choose a billing period and continue to Linkwa's secure checkout. PropaKeep does not automatically charge you.</p></div>
-          <div className="billing-renewal-controls"><label htmlFor="billing-interval">Billing period</label><select id="billing-interval" value={interval} onChange={(event) => setInterval(event.target.value as 'monthly' | 'annual')} disabled={!subscription.can_manage_billing || checkoutLoading}><option value="monthly">Monthly</option><option value="annual">Annual — 2 months free</option></select><button type="button" onClick={() => void beginCheckout()} disabled={!subscription.can_manage_billing || checkoutLoading}>{checkoutLoading ? <LoaderCircle size={16} className="billing-spinner" /> : <CreditCard size={16} />}{checkoutLoading ? 'Opening checkout…' : subscription.status === 'trialing' ? 'Pay with Linkwa' : 'Renew with Linkwa'}</button></div>
-          {!subscription.can_manage_billing && <p className="billing-admin-note"><ShieldCheck size={15} /> Only an organisation administrator can manage billing.</p>}
+          <div className="billing-renewal-controls"><label htmlFor="billing-interval">Billing period</label><select id="billing-interval" value={interval} onChange={(event) => setInterval(event.target.value as 'monthly' | 'annual')} disabled={!subscription.can_manage_billing || checkoutLoading || (subscription.status !== 'trialing')}><option value="monthly">Monthly</option><option value="annual">Annual — 2 months free</option></select><button type="button" onClick={() => void beginCheckout()} disabled={!subscription.can_manage_billing || checkoutLoading || renewalNotDue}>{checkoutLoading ? <LoaderCircle size={16} className="billing-spinner" /> : <CreditCard size={16} />}{checkoutLoading ? 'Opening checkout…' : subscription.status === 'trialing' ? 'Pay with Linkwa' : renewalNotDue ? 'Renewal not due yet' : 'Renew with Linkwa'}</button></div>
+          {!subscription.can_manage_billing && <p className="billing-admin-note"><ShieldCheck size={15} /> Only an organisation administrator can manage billing.</p>}{renewalNotDue && <p className="billing-admin-note">Your current paid period runs until {dateLabel(subscription.current_period_ends_at)}. Renewal opens when that period ends.</p>}
         </section>
         <section className="billing-history">
           <div className="billing-history-heading"><div><span className="billing-label">Transactions</span><h3>Payment history</h3></div><span>{subscription.payments.length} recent</span></div>
