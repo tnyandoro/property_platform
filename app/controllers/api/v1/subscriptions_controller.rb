@@ -56,7 +56,22 @@ module Api
           active_units: subscription.active_unit_count,
           unit_limit: subscription.unit_limit,
           units_remaining: subscription.units_remaining,
-          grace_period_ends_at: subscription.grace_period_ends_at
+          grace_period_ends_at: subscription.grace_period_ends_at,
+          current_period_starts_at: subscription.current_period_starts_at,
+          current_period_ends_at: subscription.current_period_ends_at,
+          payment_provider: subscription.payment_provider,
+          can_manage_billing: Current.membership&.administrator? || false,
+          payments: subscription.linkwa_payments.order(created_at: :desc).limit(10).map do |payment|
+            {
+              reference: payment.payment_reference,
+              receipt_id: payment.receipt_id,
+              amount_cents: payment.amount_cents,
+              currency: payment.currency,
+              status: payment.status,
+              paid_at: payment.paid_at,
+              created_at: payment.created_at
+            }
+          end
         }
       end
     end
