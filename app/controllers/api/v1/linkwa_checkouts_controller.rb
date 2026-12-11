@@ -18,7 +18,7 @@ module Api
         return render json: { error: "This plan is not available for online checkout." }, status: :unprocessable_entity unless amount_cents&.positive?
 
         frontend_url = ENV["FRONTEND_URL"].presence || "https://property-platform.vercel.app"
-        return_url = "#{frontend_url.chomp("/")}/billing/return"
+        return_url = "#{frontend_url.chomp("/")}/?billing=return"
 
         result = Linkwa::Client.new.create_payment_link(
           amount_cents: amount_cents,
