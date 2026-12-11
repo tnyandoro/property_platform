@@ -34,7 +34,7 @@ module Api
         Rails.logger.error("Linkwa payment requires manual review: #{error.message}")
         head :service_unavailable
       rescue StandardError => error
-        Rails.logger.error("Linkwa webhook processing failed: #{error.class}")
+        Rails.logger.error("Linkwa webhook processing failed: #{error.class}: #{error.message}")
         head :service_unavailable
       end
 
