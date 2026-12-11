@@ -1,6 +1,8 @@
 module Api
   module V1
     class LinkwaWebhooksController < ActionController::API
+      class PaymentMismatch < StandardError; end
+
       def create
         raw_body = request.raw_post
         return head :unauthorized unless valid_signature?(raw_body)
@@ -28,9 +30,9 @@ module Api
         head :bad_request
       rescue ActiveRecord::RecordNotUnique
         head :ok
-      rescue ActiveRecord::RecordInvalid => error
-        Rails.logger.error("Linkwa webhook validation failed: #{error.class}")
-        head :unprocessable_entity
+      rescue PaymentMismatch => error
+        Rails.logger.error("Linkwa payment requires manual review: #{error.message}")
+        head :service_unavailable
       rescue StandardError => error
         Rails.logger.error("Linkwa webhook processing failed: #{error.class}")
         head :service_unavailable
@@ -72,7 +74,7 @@ module Api
               payload: event
             )
             payment.save!
-            raise ActiveRecord::RecordInvalid, payment
+            raise PaymentMismatch, "Signed Linkwa payment does not match the expected subscription amount or currency"
           end
 
           payment.assign_attributes(
