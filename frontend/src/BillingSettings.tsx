@@ -25,6 +25,10 @@ function statusLabel(status: string) {
 }
 
 export function BillingSettings({ onClose }: { onClose: () => void }) {
+  const [pricingSelection] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    return params.has('plan') || params.has('interval')
+  })
   const [subscription, setSubscription] = useState<Subscription | null>(null)
   const [interval, setInterval] = useState<'monthly' | 'annual'>(() => new URLSearchParams(window.location.search).get('interval') === 'annual' ? 'annual' : 'monthly')
   const [selectedPlanCode, setSelectedPlanCode] = useState(() => new URLSearchParams(window.location.search).get('plan') || '')
@@ -40,9 +44,10 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
       const response = await api<{ subscription: Subscription | null }>('/subscription')
       setSubscription(response.subscription)
       if (response.subscription) {
-        const params = new URLSearchParams(window.location.search)
-        if (!params.get('interval')) setInterval(response.subscription.billing_interval)
-        if (!params.get('plan')) setSelectedPlanCode(response.subscription.plan_code)
+        if (!pricingSelection) {
+          setInterval(response.subscription.billing_interval)
+          setSelectedPlanCode(response.subscription.plan_code)
+        }
       }
     } catch (err) { setError(err instanceof Error ? err.message : 'Billing details could not be loaded.') }
     finally { setLoading(false) }
