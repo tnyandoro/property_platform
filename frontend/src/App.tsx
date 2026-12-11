@@ -113,7 +113,7 @@ function App() {
   const [showMaintenancePropertyPicker, setShowMaintenancePropertyPicker] = useState(false)
   const [propertyTab, setPropertyTab] = useState('overview')
   const [operationsExpanded, setOperationsExpanded] = useState(true)
-  const [showBilling, setShowBilling] = useState(() => new URLSearchParams(window.location.search).get('billing') === 'return')
+  const [showBilling, setShowBilling] = useState(() => ['open', 'return'].includes(new URLSearchParams(window.location.search).get('billing') || ''))
 
   useEffect(() => { if (user && user.workspace !== 'tenant') loadProperties() }, [user])
 
@@ -133,7 +133,7 @@ function App() {
 
   if (window.location.pathname === '/accept-tenant-invitation') return <TenantInvitationActivation />
   if (window.location.pathname === '/reset-password') return <PasswordReset />
-  if (window.location.pathname === '/pricing') return <PricingPage />
+  if (window.location.pathname === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
   if (!user) return <Login onLogin={(nextUser, token) => { localStorage.setItem('property_platform_token', token); localStorage.setItem('property_platform_user', JSON.stringify(nextUser)); setUser(nextUser) }} />
   if (user.workspace === 'tenant') return <TenantDashboard onSignOut={signOut} />
 

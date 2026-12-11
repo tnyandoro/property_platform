@@ -25,10 +25,16 @@ function statusLabel(status: string) {
 }
 
 export function BillingSettings({ onClose }: { onClose: () => void }) {
+  const [pricingSelection] = useState(() => {
+    const params = new URLSearchParams(window.location.search)
+    return params.has('plan') || params.has('interval')
+  })
   const [subscription, setSubscription] = useState<Subscription | null>(null)
-  const [interval, setInterval] = useState<'monthly' | 'annual'>('monthly')
+  const [interval, setInterval] = useState<'monthly' | 'annual'>(() => new URLSearchParams(window.location.search).get('interval') === 'annual' ? 'annual' : 'monthly')
+  const [selectedPlanCode, setSelectedPlanCode] = useState(() => new URLSearchParams(window.location.search).get('plan') || '')
   const [loading, setLoading] = useState(true)
   const [checkoutLoading, setCheckoutLoading] = useState(false)
+  const [trialStarting, setTrialStarting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -37,7 +43,12 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
     try {
       const response = await api<{ subscription: Subscription | null }>('/subscription')
       setSubscription(response.subscription)
-      if (response.subscription) setInterval(response.subscription.billing_interval)
+      if (response.subscription) {
+        if (!pricingSelection) {
+          setInterval(response.subscription.billing_interval)
+          setSelectedPlanCode(response.subscription.plan_code)
+        }
+      }
     } catch (err) { setError(err instanceof Error ? err.message : 'Billing details could not be loaded.') }
     finally { setLoading(false) }
   }
@@ -46,9 +57,27 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
     const params = new URLSearchParams(window.location.search)
     if (params.get('billing') === 'return') {
       setNotice('Linkwa has returned you to PropaKeep. Your subscription will update after the payment confirmation webhook is received.')
-      window.history.replaceState({}, '', window.location.pathname)
     }
+    if (params.has('billing')) window.history.replaceState({}, '', window.location.pathname)
   }, [])
+
+  async function startTrial() {
+    const planCode = selectedPlanCode || 'starter'
+    if (planCode === 'enterprise') return
+    setTrialStarting(true); setError('')
+    try {
+      const response = await api<{ subscription: Subscription }>('/subscription/start_trial', {
+        method: 'POST',
+        body: JSON.stringify({ plan_code: planCode }),
+      })
+      setSubscription(response.subscription)
+      setSelectedPlanCode(response.subscription.plan_code)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The free trial could not be started.')
+    } finally {
+      setTrialStarting(false)
+    }
+  }
 
   async function beginCheckout() {
     if (!subscription || !subscription.can_manage_billing) return
@@ -56,7 +85,7 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
     try {
       const result = await api<{ checkout_url: string }>('/subscription/linkwa_checkout', {
         method: 'POST',
-        body: JSON.stringify({ plan_code: subscription.plan_code, billing_interval: interval }),
+        body: JSON.stringify({ plan_code: selectedPlanCode || subscription.plan_code, billing_interval: interval }),
       })
       window.location.assign(result.checkout_url)
     } catch (err) {
@@ -73,7 +102,7 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
         <div><span className="billing-settings-eyebrow"><CreditCard size={14} /> Organisation</span><h2 id="billing-settings-title">Billing & subscription</h2><p>Manage your PropaKeep plan and review payments.</p></div>
         <button className="billing-close-button" type="button" onClick={onClose} aria-label="Close billing"><X size={19} /></button>
       </header>
-      {loading ? <div className="billing-loading"><LoaderCircle size={20} className="billing-spinner" /> Loading billing details…</div> : error && !subscription ? <div className="billing-error" role="alert">{error}<button type="button" onClick={() => void loadSubscription()}>Try again</button></div> : !subscription ? <div className="billing-empty"><CreditCard size={30} /><h3>No subscription yet</h3><p>Choose a PropaKeep plan to start your organisation's subscription.</p><a href="/pricing">View plans <ExternalLink size={14} /></a></div> : <>
+      {loading ? <div className="billing-loading"><LoaderCircle size={20} className="billing-spinner" /> Loading billing details…</div> : error && !subscription ? <div className="billing-error" role="alert">{error}<button type="button" onClick={() => void loadSubscription()}>Try again</button></div> : !subscription ? <div className="billing-empty"><CreditCard size={30} /><h3>Choose your PropaKeep plan</h3><p>Start your 45-day free trial. No payment is taken today.</p>{error && <div className="billing-error" role="alert">{error}</div>}<label htmlFor="trial-plan">Plan</label><select id="trial-plan" value={selectedPlanCode || 'starter'} onChange={(event) => setSelectedPlanCode(event.target.value)} disabled={trialStarting}><option value="starter">Starter — up to 5 units</option><option value="growth">Growth — up to 30 units</option><option value="professional">Professional — up to 100 units</option></select><button type="button" onClick={() => void startTrial()} disabled={trialStarting}>{trialStarting ? <LoaderCircle size={16} className="billing-spinner" /> : <CheckCircle2 size={16} />}{trialStarting ? 'Starting trial…' : 'Start 45-day free trial'}</button><a href="/pricing">Compare plans <ExternalLink size={14} /></a></div> : <>
         {notice && <div className="billing-notice" role="status"><CheckCircle2 size={17} />{notice}</div>}
         {error && <div className="billing-error" role="alert">{error}</div>}
         <div className="billing-overview">
@@ -90,8 +119,8 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
           <div className="billing-usage"><div><span>Unit allowance used</span><strong>{subscription.unit_limit == null ? 'No fixed limit' : subscription.active_units + ' of ' + subscription.unit_limit}</strong></div>{subscription.unit_limit != null && <div className="billing-usage-track"><span style={{ width: Math.min(100, subscription.active_units / Math.max(1, subscription.unit_limit) * 100) + '%' }} /></div>}</div>
         </div>
         <section className="billing-renewal">
-          <div><span className="billing-label">Manual payment</span><h3>{subscription.status === 'trialing' ? 'Continue with a paid plan' : 'Renew your subscription'}</h3><p>Choose a billing period and continue to Linkwa's secure checkout. PropaKeep does not automatically charge you.</p></div>
-          <div className="billing-renewal-controls"><label htmlFor="billing-interval">Billing period</label><select id="billing-interval" value={interval} onChange={(event) => setInterval(event.target.value as 'monthly' | 'annual')} disabled={!subscription.can_manage_billing || checkoutLoading || (subscription.status !== 'trialing')}><option value="monthly">Monthly</option><option value="annual">Annual — 2 months free</option></select><button type="button" onClick={() => void beginCheckout()} disabled={!subscription.can_manage_billing || checkoutLoading || renewalNotDue}>{checkoutLoading ? <LoaderCircle size={16} className="billing-spinner" /> : <CreditCard size={16} />}{checkoutLoading ? 'Opening checkout…' : subscription.status === 'trialing' ? 'Pay with Linkwa' : renewalNotDue ? 'Renewal not due yet' : 'Renew with Linkwa'}</button></div>
+          <div><span className="billing-label">Manual payment</span><h3>{subscription.status === 'trialing' ? 'Continue with a paid plan' : 'Renew your subscription'}</h3><p>Choose a plan and billing period, then continue to Linkwa's secure checkout. PropaKeep does not automatically charge you.</p></div>
+          <div className="billing-renewal-controls"><label htmlFor="billing-plan">Plan</label><select id="billing-plan" value={selectedPlanCode || subscription.plan_code} onChange={(event) => setSelectedPlanCode(event.target.value)} disabled={!subscription.can_manage_billing || checkoutLoading || subscription.status !== 'trialing'}>{PRICING_PLANS.filter((item) => item.id !== 'enterprise').map((item) => <option key={item.id} value={item.id}>{item.name} — up to {item.unitLimit} units</option>)}</select><label htmlFor="billing-interval">Billing period</label><select id="billing-interval" value={interval} onChange={(event) => setInterval(event.target.value as 'monthly' | 'annual')} disabled={!subscription.can_manage_billing || checkoutLoading || (subscription.status !== 'trialing')}><option value="monthly">Monthly</option><option value="annual">Annual — 2 months free</option></select><button type="button" onClick={() => void beginCheckout()} disabled={!subscription.can_manage_billing || checkoutLoading || renewalNotDue}>{checkoutLoading ? <LoaderCircle size={16} className="billing-spinner" /> : <CreditCard size={16} />}{checkoutLoading ? 'Opening checkout…' : subscription.status === 'trialing' ? 'Pay with Linkwa' : renewalNotDue ? 'Renewal not due yet' : 'Renew with Linkwa'}</button></div>
           {!subscription.can_manage_billing && <p className="billing-admin-note"><ShieldCheck size={15} /> Only an organisation administrator can manage billing.</p>}{renewalNotDue && <p className="billing-admin-note">Your current paid period runs until {dateLabel(subscription.current_period_ends_at)}. Renewal opens when that period ends.</p>}
         </section>
         <section className="billing-history">
