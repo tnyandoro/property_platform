@@ -11,6 +11,8 @@ Rails.application.routes.draw do
       delete "logout", to: "sessions#destroy"
       post "password/forgot", to: "password_resets#create"
       post "password/reset", to: "password_resets#update"
+      post "subscription/linkwa_checkout", to: "linkwa_checkouts#create"
+      post "webhooks/linkwa", to: "linkwa_webhooks#create"
       resources :organization_memberships, only: %i[index create update destroy]
       resource :subscription, only: :show do
         post :start_trial
