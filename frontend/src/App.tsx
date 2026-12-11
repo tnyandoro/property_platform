@@ -113,7 +113,7 @@ function App() {
   const [showMaintenancePropertyPicker, setShowMaintenancePropertyPicker] = useState(false)
   const [propertyTab, setPropertyTab] = useState('overview')
   const [operationsExpanded, setOperationsExpanded] = useState(true)
-  const [showBilling, setShowBilling] = useState(() => new URLSearchParams(window.location.search).get('billing') === 'return')
+  const [showBilling, setShowBilling] = useState(() => ['open', 'return'].includes(new URLSearchParams(window.location.search).get('billing') || ''))
 
   useEffect(() => { if (user && user.workspace !== 'tenant') loadProperties() }, [user])
 
