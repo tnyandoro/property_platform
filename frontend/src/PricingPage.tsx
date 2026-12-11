@@ -60,7 +60,7 @@ export function PricingPage({ isManagementUser = false }: PricingPageProps) {
                 <span className="features-label">What's included</span>
                 <ul>{plan.features.map((feature) => <li key={feature}><Check size={16} />{feature}</li>)}</ul>
               </div>
-              <a className={`plan-cta ${plan.highlighted ? 'primary' : ''}`} href={isManagementUser ? `/` + `?billing=open&plan=${encodeURIComponent(plan.id)}&interval=${cycle}` : returnHref}>{isManagementUser ? 'Continue to Billing' : plan.id === 'enterprise' ? 'Sign in to enquire' : 'Sign in to get started'} <ArrowRight size={16} /></a>
+              <a className={`plan-cta ${plan.highlighted ? 'primary' : ''}`} href={isManagementUser && plan.id !== 'enterprise' ? `/?billing=open&plan=${encodeURIComponent(plan.id)}&interval=${cycle}` : returnHref}>{isManagementUser ? 'Continue to Billing' : plan.id === 'enterprise' ? 'Sign in to enquire' : 'Sign in to get started'} <ArrowRight size={16} /></a>
             </article>
           ))}
         </div>
