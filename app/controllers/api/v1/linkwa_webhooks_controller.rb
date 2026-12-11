@@ -43,7 +43,7 @@ module Api
       def valid_signature?(raw_body)
         secret = ENV["LINKWA_WEBHOOK_SECRET"].to_s
         received = request.headers["X-Linkwa-Signature"].to_s
-        return false if secret.blank? || received.blank? || !received.match?(/\A[0-9a-f]{64}\z/i)
+        return false if secret.blank? || received.blank? || !received.match?(/\\A[0-9a-f]{64}\\z/i)
 
         expected = OpenSSL::HMAC.hexdigest("SHA256", secret, raw_body)
         ActiveSupport::SecurityUtils.secure_compare(expected, received.downcase)
@@ -94,6 +94,7 @@ module Api
             status: "active",
             current_period_starts_at: paid_at,
             current_period_ends_at: period_end,
+            trial_started_at: nil,
             trial_ends_at: nil,
             grace_period_ends_at: nil,
             provider_subscription_reference: reference,
