@@ -4,8 +4,12 @@ import propakeepLogo from './assets/PropaKeep logo.png'
 import { BillingCycle, PRICING_PLANS, TRIAL_DAYS, formatPlanPrice } from './billing/plans'
 import './pricing.css'
 
-export function PricingPage() {
+type PricingPageProps = { isManagementUser?: boolean }
+
+export function PricingPage({ isManagementUser = false }: PricingPageProps) {
   const [cycle, setCycle] = useState<BillingCycle>('monthly')
+  const returnHref = isManagementUser ? '/?billing=return' : '/'
+  const returnLabel = isManagementUser ? 'Back to Billing' : 'Sign in'
 
   return (
     <main className="pricing-page">
@@ -16,7 +20,7 @@ export function PricingPage() {
         <nav aria-label="Main navigation">
           <a href="#plans">Pricing</a>
           <a href="#how-trial-works">Free trial</a>
-          <a className="pricing-signin" href="/">Sign in <ArrowRight size={15} /></a>
+          <a className="pricing-signin" href={returnHref}>{returnLabel} <ArrowRight size={15} /></a>
         </nav>
       </header>
 
@@ -56,7 +60,7 @@ export function PricingPage() {
                 <span className="features-label">What's included</span>
                 <ul>{plan.features.map((feature) => <li key={feature}><Check size={16} />{feature}</li>)}</ul>
               </div>
-              <a className={`plan-cta ${plan.highlighted ? 'primary' : ''}`} href="/">{plan.id === 'enterprise' ? 'Sign in to enquire' : 'Sign in to get started'} <ArrowRight size={16} /></a>
+              <a className={`plan-cta ${plan.highlighted ? 'primary' : ''}`} href={returnHref}>{isManagementUser ? 'Continue to Billing' : plan.id === 'enterprise' ? 'Sign in to enquire' : 'Sign in to get started'} <ArrowRight size={16} /></a>
             </article>
           ))}
         </div>
@@ -89,7 +93,7 @@ export function PricingPage() {
       <footer className="pricing-footer">
         <img src={propakeepLogo} alt="PropaKeep" />
         <span>Property management, kept simple.</span>
-        <a href="/">Sign in <ArrowRight size={14} /></a>
+        <a href={returnHref}>{returnLabel} <ArrowRight size={14} /></a>
       </footer>
     </main>
   )
