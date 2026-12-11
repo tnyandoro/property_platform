@@ -30,6 +30,7 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
   const [selectedPlanCode, setSelectedPlanCode] = useState(() => new URLSearchParams(window.location.search).get('plan') || '')
   const [loading, setLoading] = useState(true)
   const [checkoutLoading, setCheckoutLoading] = useState(false)
+  const [trialStarting, setTrialStarting] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -55,6 +56,24 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
     if (params.has('billing')) window.history.replaceState({}, '', window.location.pathname)
   }, [])
 
+  async function startTrial() {
+    const planCode = selectedPlanCode || 'starter'
+    if (planCode === 'enterprise') return
+    setTrialStarting(true); setError('')
+    try {
+      const response = await api<{ subscription: Subscription }>('/subscription/start_trial', {
+        method: 'POST',
+        body: JSON.stringify({ plan_code: planCode }),
+      })
+      setSubscription(response.subscription)
+      setSelectedPlanCode(response.subscription.plan_code)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'The free trial could not be started.')
+    } finally {
+      setTrialStarting(false)
+    }
+  }
+
   async function beginCheckout() {
     if (!subscription || !subscription.can_manage_billing) return
     setCheckoutLoading(true); setError('')
@@ -70,7 +89,6 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
     }
   }
   const plan = subscription ? PRICING_PLANS.find((item) => item.id === subscription.plan_code) : null
-  const selectedPlan = PRICING_PLANS.find((item) => item.id === (selectedPlanCode || subscription?.plan_code))
   const renewalNotDue = Boolean(subscription?.status === 'active' && subscription.current_period_ends_at && new Date(subscription.current_period_ends_at) > new Date())
 
   return <div className="billing-settings-backdrop" onMouseDown={(event) => { if (event.target === event.currentTarget) onClose() }}>
@@ -79,7 +97,7 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
         <div><span className="billing-settings-eyebrow"><CreditCard size={14} /> Organisation</span><h2 id="billing-settings-title">Billing & subscription</h2><p>Manage your PropaKeep plan and review payments.</p></div>
         <button className="billing-close-button" type="button" onClick={onClose} aria-label="Close billing"><X size={19} /></button>
       </header>
-      {loading ? <div className="billing-loading"><LoaderCircle size={20} className="billing-spinner" /> Loading billing details…</div> : error && !subscription ? <div className="billing-error" role="alert">{error}<button type="button" onClick={() => void loadSubscription()}>Try again</button></div> : !subscription ? <div className="billing-empty"><CreditCard size={30} /><h3>No subscription yet</h3><p>Choose a PropaKeep plan to start your organisation's subscription.</p><a href="/pricing">View plans <ExternalLink size={14} /></a></div> : <>
+      {loading ? <div className="billing-loading"><LoaderCircle size={20} className="billing-spinner" /> Loading billing details…</div> : error && !subscription ? <div className="billing-error" role="alert">{error}<button type="button" onClick={() => void loadSubscription()}>Try again</button></div> : !subscription ? <div className="billing-empty"><CreditCard size={30} /><h3>Choose your PropaKeep plan</h3><p>Start your 45-day free trial. No payment is taken today.</p>{error && <div className="billing-error" role="alert">{error}</div>}<label htmlFor="trial-plan">Plan</label><select id="trial-plan" value={selectedPlanCode || 'starter'} onChange={(event) => setSelectedPlanCode(event.target.value)} disabled={trialStarting}><option value="starter">Starter — up to 5 units</option><option value="growth">Growth — up to 30 units</option><option value="professional">Professional — up to 100 units</option></select><button type="button" onClick={() => void startTrial()} disabled={trialStarting}>{trialStarting ? <LoaderCircle size={16} className="billing-spinner" /> : <CheckCircle2 size={16} />}{trialStarting ? 'Starting trial…' : 'Start 45-day free trial'}</button><a href="/pricing">Compare plans <ExternalLink size={14} /></a></div> : <>
         {notice && <div className="billing-notice" role="status"><CheckCircle2 size={17} />{notice}</div>}
         {error && <div className="billing-error" role="alert">{error}</div>}
         <div className="billing-overview">
