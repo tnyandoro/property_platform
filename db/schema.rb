@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_11_090000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -358,6 +358,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'active'::character varying::text, 'expired'::character varying::text, 'terminated'::character varying::text, 'cancelled'::character varying::text])", name: "leases_status_check"
   end
 
+  create_table "linkwa_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_subscription_id", null: false
+    t.string "payment_reference", null: false
+    t.string "receipt_id"
+    t.string "external_payment_link_id", null: false
+    t.integer "amount_cents", null: false
+    t.string "currency", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "paid_at"
+    t.jsonb "payload", default: {}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["external_payment_link_id"], name: "index_linkwa_payments_on_external_payment_link_id"
+    t.index ["organization_subscription_id"], name: "index_linkwa_payments_on_organization_subscription_id"
+    t.index ["payment_reference"], name: "index_linkwa_payments_on_payment_reference", unique: true
+    t.check_constraint "amount_cents > 0", name: "linkwa_payments_amount_positive"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'paid'::character varying, 'review'::character varying]::text[])", name: "linkwa_payments_status_check"
+  end
+
   create_table "maintenance_cost_allocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "allocated_amount", precision: 12, scale: 2, null: false
     t.decimal "allocation_percentage", precision: 5, scale: 2
@@ -598,6 +617,34 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text, 'revoked'::character varying::text])", name: "organization_memberships_status_check"
   end
 
+  create_table "organization_subscriptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.string "plan_code", null: false
+    t.string "status", default: "trialing", null: false
+    t.string "billing_interval", default: "monthly", null: false
+    t.string "currency", default: "USD", null: false
+    t.integer "price_cents", default: 0, null: false
+    t.datetime "trial_started_at"
+    t.datetime "trial_ends_at"
+    t.datetime "current_period_starts_at"
+    t.datetime "current_period_ends_at"
+    t.datetime "grace_period_ends_at"
+    t.datetime "cancelled_at"
+    t.string "payment_provider"
+    t.string "provider_customer_reference"
+    t.string "provider_subscription_reference"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.string "provider_payment_link_id"
+    t.string "checkout_url"
+    t.index ["organization_id"], name: "index_organization_subscriptions_on_organization_id", unique: true
+    t.index ["provider_payment_link_id"], name: "index_organization_subscriptions_on_provider_payment_link_id", unique: true
+    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying, 'annual'::character varying]::text[])", name: "organization_subscriptions_billing_interval_check"
+    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying, 'growth'::character varying, 'professional'::character varying, 'enterprise'::character varying]::text[])", name: "organization_subscriptions_plan_code_check"
+    t.check_constraint "price_cents >= 0", name: "organization_subscriptions_price_cents_check"
+    t.check_constraint "status::text = ANY (ARRAY['trialing'::character varying, 'active'::character varying, 'past_due'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "organization_subscriptions_status_check"
+  end
+
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
@@ -814,6 +861,127 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'inactive'::character varying::text, 'under_maintenance'::character varying::text])", name: "rooms_status_check"
   end
 
+  create_table "solid_queue_blocked_executions", force: :cascade do |t|
+    t.bigint "job_id", null: false
+    t.string "queue_name", null: false
+    t.integer "priority", default: 0, null: false
+    t.string "concurrency_key", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["concurrency_key", "priority", "job_id"], name: "index_solid_queue_blocked_executions_for_release"
+    t.index ["expires_at", "concurrency_key"], name: "index_solid_queue_blocked_executions_for_maintenance"
+    t.index ["job_id"], name: "index_solid_queue_blocked_executions_on_job_id", unique: true
+  end
+
+  create_table "solid_queue_claimed_executions", force: :cascade do |t|
+    t.bigint "job_id", null: false
+    t.bigint "process_id"
+    t.datetime "created_at", null: false
+    t.index ["job_id"], name: "index_solid_queue_claimed_executions_on_job_id", unique: true
+    t.index ["process_id", "job_id"], name: "index_solid_queue_claimed_executions_on_process_id_and_job_id"
+  end
+
+  create_table "solid_queue_failed_executions", force: :cascade do |t|
+    t.bigint "job_id", null: false
+    t.text "error"
+    t.datetime "created_at", null: false
+    t.index ["job_id"], name: "index_solid_queue_failed_executions_on_job_id", unique: true
+  end
+
+  create_table "solid_queue_jobs", force: :cascade do |t|
+    t.string "queue_name", null: false
+    t.string "class_name", null: false
+    t.text "arguments"
+    t.integer "priority", default: 0, null: false
+    t.string "active_job_id"
+    t.datetime "scheduled_at"
+    t.datetime "finished_at"
+    t.string "concurrency_key"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active_job_id"], name: "index_solid_queue_jobs_on_active_job_id"
+    t.index ["class_name"], name: "index_solid_queue_jobs_on_class_name"
+    t.index ["finished_at"], name: "index_solid_queue_jobs_on_finished_at"
+    t.index ["queue_name", "finished_at"], name: "index_solid_queue_jobs_for_filtering"
+    t.index ["scheduled_at", "finished_at"], name: "index_solid_queue_jobs_for_alerting"
+  end
+
+  create_table "solid_queue_pauses", force: :cascade do |t|
+    t.string "queue_name", null: false
+    t.datetime "created_at", null: false
+    t.index ["queue_name"], name: "index_solid_queue_pauses_on_queue_name", unique: true
+  end
+
+  create_table "solid_queue_processes", force: :cascade do |t|
+    t.string "kind", null: false
+    t.datetime "last_heartbeat_at", null: false
+    t.bigint "supervisor_id"
+    t.integer "pid", null: false
+    t.string "hostname"
+    t.text "metadata"
+    t.datetime "created_at", null: false
+    t.string "name", null: false
+    t.index ["last_heartbeat_at"], name: "index_solid_queue_processes_on_last_heartbeat_at"
+    t.index ["name", "supervisor_id"], name: "index_solid_queue_processes_on_name_and_supervisor_id", unique: true
+    t.index ["supervisor_id"], name: "index_solid_queue_processes_on_supervisor_id"
+  end
+
+  create_table "solid_queue_ready_executions", force: :cascade do |t|
+    t.bigint "job_id", null: false
+    t.string "queue_name", null: false
+    t.integer "priority", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.index ["job_id"], name: "index_solid_queue_ready_executions_on_job_id", unique: true
+    t.index ["priority", "job_id"], name: "index_solid_queue_poll_all"
+    t.index ["queue_name", "priority", "job_id"], name: "index_solid_queue_poll_by_queue"
+  end
+
+  create_table "solid_queue_recurring_executions", force: :cascade do |t|
+    t.bigint "job_id", null: false
+    t.string "task_key", null: false
+    t.datetime "run_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["job_id"], name: "index_solid_queue_recurring_executions_on_job_id", unique: true
+    t.index ["task_key", "run_at"], name: "index_solid_queue_recurring_executions_on_task_key_and_run_at", unique: true
+  end
+
+  create_table "solid_queue_recurring_tasks", force: :cascade do |t|
+    t.string "key", null: false
+    t.string "schedule", null: false
+    t.string "command", limit: 2048
+    t.string "class_name"
+    t.text "arguments"
+    t.string "queue_name"
+    t.integer "priority", default: 0
+    t.boolean "static", default: true, null: false
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["key"], name: "index_solid_queue_recurring_tasks_on_key", unique: true
+    t.index ["static"], name: "index_solid_queue_recurring_tasks_on_static"
+  end
+
+  create_table "solid_queue_scheduled_executions", force: :cascade do |t|
+    t.bigint "job_id", null: false
+    t.string "queue_name", null: false
+    t.integer "priority", default: 0, null: false
+    t.datetime "scheduled_at", null: false
+    t.datetime "created_at", null: false
+    t.index ["job_id"], name: "index_solid_queue_scheduled_executions_on_job_id", unique: true
+    t.index ["scheduled_at", "priority", "job_id"], name: "index_solid_queue_dispatch_all"
+  end
+
+  create_table "solid_queue_semaphores", force: :cascade do |t|
+    t.string "key", null: false
+    t.integer "value", default: 1, null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["expires_at"], name: "index_solid_queue_semaphores_on_expires_at"
+    t.index ["key", "value"], name: "index_solid_queue_semaphores_on_key_and_value"
+    t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
+  end
+
   create_table "tenant_invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "accepted_at"
     t.uuid "accepted_user_id"
@@ -849,9 +1017,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
   create_table "tenant_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.text "body", null: false
     t.datetime "created_at", null: false
-    t.datetime "email_delivered_at"
-    t.text "email_delivery_error"
-    t.string "email_delivery_status", default: "not_requested", null: false
     t.uuid "lease_extension_request_id"
     t.uuid "lease_id"
     t.uuid "lease_renewal_proposal_id"
@@ -862,6 +1027,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
     t.uuid "tenant_profile_id", null: false
     t.string "title", null: false
     t.datetime "updated_at", null: false
+    t.string "email_delivery_status", default: "not_requested", null: false
+    t.datetime "email_delivered_at"
+    t.text "email_delivery_error"
     t.index ["lease_extension_request_id"], name: "index_tenant_notifications_on_lease_extension_request_id"
     t.index ["lease_id"], name: "index_tenant_notifications_on_lease_id"
     t.index ["lease_renewal_proposal_id"], name: "index_tenant_notifications_on_lease_renewal_proposal_id"
@@ -869,7 +1037,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
     t.index ["organization_id", "tenant_profile_id", "created_at"], name: "idx_tenant_notifications_profile"
     t.index ["organization_id"], name: "index_tenant_notifications_on_organization_id"
     t.index ["tenant_profile_id"], name: "index_tenant_notifications_on_tenant_profile_id"
-    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying::text, 'pending'::character varying::text, 'delivered'::character varying::text, 'failed'::character varying::text, 'skipped'::character varying::text])", name: "tenant_notifications_email_delivery_status_check"
+    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying, 'pending'::character varying, 'delivered'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "tenant_notifications_email_delivery_status_check"
     t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying::text, 'lease_renewal_proposal'::character varying::text, 'lease_extension_request'::character varying::text, 'maintenance_request_update'::character varying::text])", name: "tenant_notifications_type_check"
     t.check_constraint "num_nonnulls(lease_id, lease_renewal_proposal_id, lease_extension_request_id, maintenance_request_update_id) = 1", name: "tenant_notifications_single_source_check"
   end
@@ -990,6 +1158,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
   add_foreign_key "leases", "parties", column: "tenant_id"
   add_foreign_key "leases", "properties"
   add_foreign_key "leases", "units"
+  add_foreign_key "linkwa_payments", "organization_subscriptions"
   add_foreign_key "maintenance_cost_allocations", "leases"
   add_foreign_key "maintenance_cost_allocations", "maintenance_requests"
   add_foreign_key "maintenance_cost_allocations", "organizations"
@@ -1032,6 +1201,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
   add_foreign_key "maintenance_schedules", "users", column: "created_by_id"
   add_foreign_key "organization_memberships", "organizations"
   add_foreign_key "organization_memberships", "users"
+  add_foreign_key "organization_subscriptions", "organizations"
   add_foreign_key "parties", "organizations"
   add_foreign_key "party_accounts", "organizations"
   add_foreign_key "party_accounts", "parties"
@@ -1063,6 +1233,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_08_190000) do
   add_foreign_key "rooms", "organizations"
   add_foreign_key "rooms", "properties"
   add_foreign_key "rooms", "units"
+  add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "tenant_invitations", "leases"
   add_foreign_key "tenant_invitations", "organizations"
   add_foreign_key "tenant_invitations", "parties", column: "tenant_party_id"

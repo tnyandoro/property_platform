@@ -961,6 +961,1382 @@
             "branch": 0.0
           }
         }
+      },
+      {
+        "created_at": "2026-12-15T13:50:54Z",
+        "branch": "main",
+        "commit": "2329f596734f2e79a3e2df8122b3e5408fe2a78a",
+        "totals": {
+          "line": 90.74,
+          "branch": 64.76
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 83.33,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/assignments_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/buildings_controller.rb": {
+            "line": 88.88,
+            "branch": 75.0
+          },
+          "app/controllers/api/v1/inspection_detail_controller.rb": {
+            "line": 97.43,
+            "branch": 71.42
+          },
+          "app/controllers/api/v1/inspections_controller.rb": {
+            "line": 91.3,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/lease_extension_requests_controller.rb": {
+            "line": 88.88,
+            "branch": 63.63
+          },
+          "app/controllers/api/v1/leases_controller.rb": {
+            "line": 100.0,
+            "branch": 62.5
+          },
+          "app/controllers/api/v1/linkwa_webhooks_controller.rb": {
+            "line": 89.58,
+            "branch": 87.5
+          },
+          "app/controllers/api/v1/maintenance_request_documents_controller.rb": {
+            "line": 90.32,
+            "branch": 62.5
+          },
+          "app/controllers/api/v1/maintenance_requests_controller.rb": {
+            "line": 79.47,
+            "branch": 52.17
+          },
+          "app/controllers/api/v1/maintenance_schedules_controller.rb": {
+            "line": 93.1,
+            "branch": 43.75
+          },
+          "app/controllers/api/v1/organization_memberships_controller.rb": {
+            "line": 87.35,
+            "branch": 66.0
+          },
+          "app/controllers/api/v1/owner/dashboard_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/ownership_controller.rb": {
+            "line": 89.21,
+            "branch": 71.42
+          },
+          "app/controllers/api/v1/ownership_documents_controller.rb": {
+            "line": 91.17,
+            "branch": 68.75
+          },
+          "app/controllers/api/v1/parties_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/password_resets_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/portfolio_controller.rb": {
+            "line": 62.79,
+            "branch": 66.66
+          },
+          "app/controllers/api/v1/properties_controller.rb": {
+            "line": 91.42,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/property_photos_controller.rb": {
+            "line": 86.2,
+            "branch": 87.5
+          },
+          "app/controllers/api/v1/property_resources_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/rooms_controller.rb": {
+            "line": 87.5,
+            "branch": 58.33
+          },
+          "app/controllers/api/v1/sessions_controller.rb": {
+            "line": 100.0,
+            "branch": 86.84
+          },
+          "app/controllers/api/v1/subscriptions_controller.rb": {
+            "line": 60.0,
+            "branch": 20.0
+          },
+          "app/controllers/api/v1/tenant/base_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/tenant/dashboard_controller.rb": {
+            "line": 92.72,
+            "branch": 22.72
+          },
+          "app/controllers/api/v1/tenant/documents_controller.rb": {
+            "line": 91.66,
+            "branch": 62.5
+          },
+          "app/controllers/api/v1/tenant/invitations_controller.rb": {
+            "line": 83.72,
+            "branch": 68.75
+          },
+          "app/controllers/api/v1/tenant/lease_extension_requests_controller.rb": {
+            "line": 83.33,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/tenant/leases_controller.rb": {
+            "line": 69.23,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/tenant/maintenance_request_documents_controller.rb": {
+            "line": 89.74,
+            "branch": 85.71
+          },
+          "app/controllers/api/v1/tenant/maintenance_requests_controller.rb": {
+            "line": 90.56,
+            "branch": 66.66
+          },
+          "app/controllers/api/v1/tenant/notifications_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/tenant/profile_controller.rb": {
+            "line": 78.57,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/tenant/property_photos_controller.rb": {
+            "line": 100.0,
+            "branch": 66.66
+          },
+          "app/controllers/api/v1/tenant/renewal_proposals_controller.rb": {
+            "line": 81.48,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/tenant_invitations_controller.rb": {
+            "line": 83.33,
+            "branch": 56.81
+          },
+          "app/controllers/api/v1/units_controller.rb": {
+            "line": 90.0,
+            "branch": 75.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 94.69,
+            "branch": 79.68
+          },
+          "app/controllers/concerns/document_serialization.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/concerns/lease_serialization.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/concerns/maintenance_serialization.rb": {
+            "line": 76.47,
+            "branch": 0.0
+          },
+          "app/controllers/concerns/ownership_serialization.rb": {
+            "line": 83.33,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/property_authorization.rb": {
+            "line": 100.0,
+            "branch": 66.66
+          },
+          "app/controllers/concerns/property_manager_authorization.rb": {
+            "line": 100.0,
+            "branch": 66.66
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/deliver_tenant_invitation_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/generate_due_maintenance_schedules_job.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/jobs/process_subscription_lifecycle_job.rb": {
+            "line": 93.33,
+            "branch": 50.0
+          },
+          "app/jobs/tenant_notification_delivery_job.rb": {
+            "line": 100.0,
+            "branch": 75.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/maintenance_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/password_reset_mailer.rb": {
+            "line": 90.0,
+            "branch": 50.0
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 100.0,
+            "branch": 69.23
+          },
+          "app/mailers/tenant_invitation_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/tenant_notification_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/audit_log.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/building.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/concerns/auditable.rb": {
+            "line": 90.9,
+            "branch": 100.0
+          },
+          "app/models/concerns/tenant_scoped.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/damage_assessment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/document.rb": {
+            "line": 86.66,
+            "branch": 62.82
+          },
+          "app/models/inspection.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/inspection_amendment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/inspection_item.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/inspection_photo.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/inspection_room.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/lease.rb": {
+            "line": 91.8,
+            "branch": 67.85
+          },
+          "app/models/lease_extension_request.rb": {
+            "line": 79.16,
+            "branch": 55.0
+          },
+          "app/models/lease_renewal_proposal.rb": {
+            "line": 79.26,
+            "branch": 51.66
+          },
+          "app/models/linkwa_payment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/maintenance_cost_allocation.rb": {
+            "line": 73.91,
+            "branch": 43.75
+          },
+          "app/models/maintenance_financial_entry.rb": {
+            "line": 96.29,
+            "branch": 64.28
+          },
+          "app/models/maintenance_invoice.rb": {
+            "line": 84.37,
+            "branch": 50.0
+          },
+          "app/models/maintenance_payment.rb": {
+            "line": 90.0,
+            "branch": 80.0
+          },
+          "app/models/maintenance_quote.rb": {
+            "line": 92.3,
+            "branch": 75.0
+          },
+          "app/models/maintenance_request.rb": {
+            "line": 87.4,
+            "branch": 65.78
+          },
+          "app/models/maintenance_request_update.rb": {
+            "line": 87.09,
+            "branch": 66.66
+          },
+          "app/models/maintenance_schedule.rb": {
+            "line": 91.25,
+            "branch": 70.21
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization_subscription.rb": {
+            "line": 98.33,
+            "branch": 81.81
+          },
+          "app/models/party.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/party_account.rb": {
+            "line": 78.94,
+            "branch": 50.0
+          },
+          "app/models/platform_administrator_grant.rb": {
+            "line": 84.61,
+            "branch": 50.0
+          },
+          "app/models/property.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/property_assignment.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/property_item.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/property_ownership.rb": {
+            "line": 91.66,
+            "branch": 69.23
+          },
+          "app/models/property_photo.rb": {
+            "line": 83.78,
+            "branch": 62.5
+          },
+          "app/models/room.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/tenant_invitation.rb": {
+            "line": 89.39,
+            "branch": 62.5
+          },
+          "app/models/tenant_notification.rb": {
+            "line": 96.07,
+            "branch": 62.06
+          },
+          "app/models/tenant_profile.rb": {
+            "line": 96.55,
+            "branch": 68.18
+          },
+          "app/models/unit.rb": {
+            "line": 94.11,
+            "branch": 71.42
+          },
+          "app/models/user.rb": {
+            "line": 100.0,
+            "branch": 87.5
+          },
+          "app/policies/application_policy.rb": {
+            "line": 100.0,
+            "branch": 66.66
+          },
+          "app/policies/inspection_photo_policy.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/policies/inspection_policy.rb": {
+            "line": 100.0,
+            "branch": 58.33
+          },
+          "app/policies/maintenance_request_policy.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/policies/maintenance_schedule_policy.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/policies/property_policy.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/inspection_snapshot_builder.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/services/maintenance_cost_allocator.rb": {
+            "line": 92.72,
+            "branch": 71.42
+          },
+          "app/services/maintenance_financial_entry_recorder.rb": {
+            "line": 88.09,
+            "branch": 72.22
+          },
+          "app/services/maintenance_notification_processor.rb": {
+            "line": 100.0,
+            "branch": 68.75
+          },
+          "app/services/maintenance_payment_status_updater.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/services/maintenance_request_association_assigner.rb": {
+            "line": 79.31,
+            "branch": 45.0
+          },
+          "app/services/maintenance_request_creator.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/maintenance_request_workflow.rb": {
+            "line": 97.56,
+            "branch": 62.71
+          },
+          "app/services/maintenance_schedule_generator.rb": {
+            "line": 96.96,
+            "branch": 85.0
+          },
+          "app/services/maintenance_schedule_lifecycle.rb": {
+            "line": 92.85,
+            "branch": 70.0
+          },
+          "app/services/password_reset_rate_limiter.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/password_reset_token_encryptor.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/safe_document_upload.rb": {
+            "line": 92.0,
+            "branch": 75.0
+          },
+          "app/services/safe_image_upload.rb": {
+            "line": 100.0,
+            "branch": 80.0
+          },
+          "app/services/safe_pdf_upload.rb": {
+            "line": 70.83,
+            "branch": 44.44
+          },
+          "app/services/tenant_invitation_token_encryptor.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/upload_processing_limiter.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 97.36,
+            "branch": 72.22
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-15T13:54:46Z",
+        "branch": "main",
+        "commit": "2329f596734f2e79a3e2df8122b3e5408fe2a78a",
+        "totals": {
+          "line": 66.32,
+          "branch": 15.78
+        },
+        "groups": {},
+        "files": {
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/services/safe_pdf_upload.rb": {
+            "line": 81.25,
+            "branch": 66.66
+          },
+          "app/services/upload_processing_limiter.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-15T13:56:22Z",
+        "branch": "main",
+        "commit": "2329f596734f2e79a3e2df8122b3e5408fe2a78a",
+        "totals": {
+          "line": 70.09,
+          "branch": 20.1
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/tenant/base_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/tenant/maintenance_request_documents_controller.rb": {
+            "line": 76.92,
+            "branch": 42.85
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 53.09,
+            "branch": 21.87
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/audit_log.rb": {
+            "line": 87.5,
+            "branch": 100.0
+          },
+          "app/models/building.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/concerns/auditable.rb": {
+            "line": 90.9,
+            "branch": 50.0
+          },
+          "app/models/concerns/tenant_scoped.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/damage_assessment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/document.rb": {
+            "line": 70.66,
+            "branch": 32.05
+          },
+          "app/models/inspection.rb": {
+            "line": 92.3,
+            "branch": 100.0
+          },
+          "app/models/inspection_item.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/lease.rb": {
+            "line": 63.93,
+            "branch": 21.42
+          },
+          "app/models/maintenance_cost_allocation.rb": {
+            "line": 45.65,
+            "branch": 0.0
+          },
+          "app/models/maintenance_financial_entry.rb": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "app/models/maintenance_request.rb": {
+            "line": 71.85,
+            "branch": 28.94
+          },
+          "app/models/maintenance_schedule.rb": {
+            "line": 41.25,
+            "branch": 0.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization_subscription.rb": {
+            "line": 51.66,
+            "branch": 0.0
+          },
+          "app/models/party.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/party_account.rb": {
+            "line": 78.94,
+            "branch": 50.0
+          },
+          "app/models/platform_administrator_grant.rb": {
+            "line": 76.92,
+            "branch": 0.0
+          },
+          "app/models/property.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/property_assignment.rb": {
+            "line": 66.66,
+            "branch": 0.0
+          },
+          "app/models/property_ownership.rb": {
+            "line": 51.66,
+            "branch": 0.0
+          },
+          "app/models/room.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/tenant_profile.rb": {
+            "line": 82.75,
+            "branch": 40.9
+          },
+          "app/models/unit.rb": {
+            "line": 64.7,
+            "branch": 21.42
+          },
+          "app/models/user.rb": {
+            "line": 97.72,
+            "branch": 56.25
+          },
+          "app/services/safe_image_upload.rb": {
+            "line": 32.5,
+            "branch": 0.0
+          },
+          "app/services/safe_pdf_upload.rb": {
+            "line": 81.25,
+            "branch": 44.44
+          },
+          "app/services/upload_processing_limiter.rb": {
+            "line": 91.66,
+            "branch": 50.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-15T13:58:15Z",
+        "branch": "main",
+        "commit": "2329f596734f2e79a3e2df8122b3e5408fe2a78a",
+        "totals": {
+          "line": 90.92,
+          "branch": 64.95
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 83.33,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/assignments_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/buildings_controller.rb": {
+            "line": 88.88,
+            "branch": 75.0
+          },
+          "app/controllers/api/v1/inspection_detail_controller.rb": {
+            "line": 97.43,
+            "branch": 71.42
+          },
+          "app/controllers/api/v1/inspections_controller.rb": {
+            "line": 91.3,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/lease_extension_requests_controller.rb": {
+            "line": 88.88,
+            "branch": 63.63
+          },
+          "app/controllers/api/v1/leases_controller.rb": {
+            "line": 100.0,
+            "branch": 62.5
+          },
+          "app/controllers/api/v1/linkwa_webhooks_controller.rb": {
+            "line": 89.58,
+            "branch": 87.5
+          },
+          "app/controllers/api/v1/maintenance_request_documents_controller.rb": {
+            "line": 90.32,
+            "branch": 62.5
+          },
+          "app/controllers/api/v1/maintenance_requests_controller.rb": {
+            "line": 79.47,
+            "branch": 52.17
+          },
+          "app/controllers/api/v1/maintenance_schedules_controller.rb": {
+            "line": 93.1,
+            "branch": 43.75
+          },
+          "app/controllers/api/v1/organization_memberships_controller.rb": {
+            "line": 87.35,
+            "branch": 66.0
+          },
+          "app/controllers/api/v1/owner/dashboard_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/ownership_controller.rb": {
+            "line": 89.21,
+            "branch": 71.42
+          },
+          "app/controllers/api/v1/ownership_documents_controller.rb": {
+            "line": 91.17,
+            "branch": 68.75
+          },
+          "app/controllers/api/v1/parties_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/password_resets_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/portfolio_controller.rb": {
+            "line": 62.79,
+            "branch": 66.66
+          },
+          "app/controllers/api/v1/properties_controller.rb": {
+            "line": 91.42,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/property_photos_controller.rb": {
+            "line": 86.2,
+            "branch": 87.5
+          },
+          "app/controllers/api/v1/property_resources_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/rooms_controller.rb": {
+            "line": 87.5,
+            "branch": 58.33
+          },
+          "app/controllers/api/v1/sessions_controller.rb": {
+            "line": 100.0,
+            "branch": 86.84
+          },
+          "app/controllers/api/v1/subscriptions_controller.rb": {
+            "line": 60.0,
+            "branch": 20.0
+          },
+          "app/controllers/api/v1/tenant/base_controller.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/tenant/dashboard_controller.rb": {
+            "line": 92.72,
+            "branch": 22.72
+          },
+          "app/controllers/api/v1/tenant/documents_controller.rb": {
+            "line": 91.66,
+            "branch": 62.5
+          },
+          "app/controllers/api/v1/tenant/invitations_controller.rb": {
+            "line": 83.72,
+            "branch": 68.75
+          },
+          "app/controllers/api/v1/tenant/lease_extension_requests_controller.rb": {
+            "line": 83.33,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/tenant/leases_controller.rb": {
+            "line": 69.23,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/tenant/maintenance_request_documents_controller.rb": {
+            "line": 94.87,
+            "branch": 92.85
+          },
+          "app/controllers/api/v1/tenant/maintenance_requests_controller.rb": {
+            "line": 90.56,
+            "branch": 66.66
+          },
+          "app/controllers/api/v1/tenant/notifications_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/api/v1/tenant/profile_controller.rb": {
+            "line": 78.57,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/tenant/property_photos_controller.rb": {
+            "line": 100.0,
+            "branch": 66.66
+          },
+          "app/controllers/api/v1/tenant/renewal_proposals_controller.rb": {
+            "line": 81.48,
+            "branch": 50.0
+          },
+          "app/controllers/api/v1/tenant_invitations_controller.rb": {
+            "line": 83.33,
+            "branch": 56.81
+          },
+          "app/controllers/api/v1/units_controller.rb": {
+            "line": 90.0,
+            "branch": 75.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 94.69,
+            "branch": 79.68
+          },
+          "app/controllers/concerns/document_serialization.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/concerns/lease_serialization.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/controllers/concerns/maintenance_serialization.rb": {
+            "line": 76.47,
+            "branch": 0.0
+          },
+          "app/controllers/concerns/ownership_serialization.rb": {
+            "line": 83.33,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/property_authorization.rb": {
+            "line": 100.0,
+            "branch": 66.66
+          },
+          "app/controllers/concerns/property_manager_authorization.rb": {
+            "line": 100.0,
+            "branch": 66.66
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/deliver_tenant_invitation_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/generate_due_maintenance_schedules_job.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/jobs/process_subscription_lifecycle_job.rb": {
+            "line": 93.33,
+            "branch": 50.0
+          },
+          "app/jobs/tenant_notification_delivery_job.rb": {
+            "line": 100.0,
+            "branch": 75.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/maintenance_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/password_reset_mailer.rb": {
+            "line": 90.0,
+            "branch": 50.0
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 100.0,
+            "branch": 69.23
+          },
+          "app/mailers/tenant_invitation_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/tenant_notification_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/audit_log.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/building.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/concerns/auditable.rb": {
+            "line": 90.9,
+            "branch": 100.0
+          },
+          "app/models/concerns/tenant_scoped.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/damage_assessment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/document.rb": {
+            "line": 86.66,
+            "branch": 62.82
+          },
+          "app/models/inspection.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/inspection_amendment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/inspection_item.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/inspection_photo.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/inspection_room.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/lease.rb": {
+            "line": 91.8,
+            "branch": 67.85
+          },
+          "app/models/lease_extension_request.rb": {
+            "line": 79.16,
+            "branch": 55.0
+          },
+          "app/models/lease_renewal_proposal.rb": {
+            "line": 79.26,
+            "branch": 51.66
+          },
+          "app/models/linkwa_payment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/maintenance_cost_allocation.rb": {
+            "line": 73.91,
+            "branch": 43.75
+          },
+          "app/models/maintenance_financial_entry.rb": {
+            "line": 96.29,
+            "branch": 64.28
+          },
+          "app/models/maintenance_invoice.rb": {
+            "line": 84.37,
+            "branch": 50.0
+          },
+          "app/models/maintenance_payment.rb": {
+            "line": 90.0,
+            "branch": 80.0
+          },
+          "app/models/maintenance_quote.rb": {
+            "line": 92.3,
+            "branch": 75.0
+          },
+          "app/models/maintenance_request.rb": {
+            "line": 87.4,
+            "branch": 65.78
+          },
+          "app/models/maintenance_request_update.rb": {
+            "line": 87.09,
+            "branch": 66.66
+          },
+          "app/models/maintenance_schedule.rb": {
+            "line": 91.25,
+            "branch": 70.21
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization_subscription.rb": {
+            "line": 98.33,
+            "branch": 81.81
+          },
+          "app/models/party.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/party_account.rb": {
+            "line": 78.94,
+            "branch": 50.0
+          },
+          "app/models/platform_administrator_grant.rb": {
+            "line": 84.61,
+            "branch": 50.0
+          },
+          "app/models/property.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/property_assignment.rb": {
+            "line": 100.0,
+            "branch": 83.33
+          },
+          "app/models/property_item.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/property_ownership.rb": {
+            "line": 91.66,
+            "branch": 69.23
+          },
+          "app/models/property_photo.rb": {
+            "line": 83.78,
+            "branch": 62.5
+          },
+          "app/models/room.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/tenant_invitation.rb": {
+            "line": 89.39,
+            "branch": 62.5
+          },
+          "app/models/tenant_notification.rb": {
+            "line": 96.07,
+            "branch": 62.06
+          },
+          "app/models/tenant_profile.rb": {
+            "line": 96.55,
+            "branch": 68.18
+          },
+          "app/models/unit.rb": {
+            "line": 94.11,
+            "branch": 71.42
+          },
+          "app/models/user.rb": {
+            "line": 100.0,
+            "branch": 87.5
+          },
+          "app/policies/application_policy.rb": {
+            "line": 100.0,
+            "branch": 66.66
+          },
+          "app/policies/inspection_photo_policy.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/policies/inspection_policy.rb": {
+            "line": 100.0,
+            "branch": 58.33
+          },
+          "app/policies/maintenance_request_policy.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/policies/maintenance_schedule_policy.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/policies/property_policy.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/inspection_snapshot_builder.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/services/maintenance_cost_allocator.rb": {
+            "line": 92.72,
+            "branch": 71.42
+          },
+          "app/services/maintenance_financial_entry_recorder.rb": {
+            "line": 88.09,
+            "branch": 72.22
+          },
+          "app/services/maintenance_notification_processor.rb": {
+            "line": 100.0,
+            "branch": 68.75
+          },
+          "app/services/maintenance_payment_status_updater.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/services/maintenance_request_association_assigner.rb": {
+            "line": 79.31,
+            "branch": 45.0
+          },
+          "app/services/maintenance_request_creator.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/maintenance_request_workflow.rb": {
+            "line": 97.56,
+            "branch": 62.71
+          },
+          "app/services/maintenance_schedule_generator.rb": {
+            "line": 96.96,
+            "branch": 85.0
+          },
+          "app/services/maintenance_schedule_lifecycle.rb": {
+            "line": 92.85,
+            "branch": 70.0
+          },
+          "app/services/password_reset_rate_limiter.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/password_reset_token_encryptor.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/safe_document_upload.rb": {
+            "line": 92.0,
+            "branch": 75.0
+          },
+          "app/services/safe_image_upload.rb": {
+            "line": 100.0,
+            "branch": 80.0
+          },
+          "app/services/safe_pdf_upload.rb": {
+            "line": 81.25,
+            "branch": 66.66
+          },
+          "app/services/tenant_invitation_token_encryptor.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/upload_processing_limiter.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 97.36,
+            "branch": 72.22
+          }
+        }
       }
     ]
   }
