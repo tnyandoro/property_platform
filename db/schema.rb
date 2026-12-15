@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_11_090000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_15_173000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -358,6 +358,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_090000) do
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'active'::character varying::text, 'expired'::character varying::text, 'terminated'::character varying::text, 'cancelled'::character varying::text])", name: "leases_status_check"
   end
 
+  create_table "linkwa_checkouts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_subscription_id", null: false
+    t.string "plan_code", null: false
+    t.string "billing_interval", null: false
+    t.integer "amount_cents", null: false
+    t.string "currency", null: false
+    t.string "status", default: "creating", null: false
+    t.string "external_payment_link_id"
+    t.text "checkout_url"
+    t.jsonb "provider_response", default: {}, null: false
+    t.text "failure_reason"
+    t.datetime "provider_created_at"
+    t.datetime "paid_at"
+    t.datetime "completed_at"
+    t.datetime "expires_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["external_payment_link_id"], name: "index_linkwa_checkouts_on_external_payment_link_id", unique: true, where: "(external_payment_link_id IS NOT NULL)"
+    t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_on_organization_subscription_id"
+    t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY ((ARRAY['creating'::character varying, 'pending'::character varying])::text[]))"
+    t.check_constraint "amount_cents > 0", name: "linkwa_checkouts_amount_positive"
+    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying, 'annual'::character varying]::text[])", name: "linkwa_checkouts_billing_interval_check"
+    t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying, 'ZAR'::character varying]::text[])", name: "linkwa_checkouts_currency_check"
+    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying, 'growth'::character varying, 'professional'::character varying]::text[])", name: "linkwa_checkouts_plan_code_check"
+    t.check_constraint "status::text = ANY (ARRAY['creating'::character varying, 'pending'::character varying, 'paid'::character varying, 'review'::character varying, 'failed'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "linkwa_checkouts_status_check"
+  end
+
   create_table "linkwa_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_subscription_id", null: false
     t.string "payment_reference", null: false
@@ -370,11 +397,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_090000) do
     t.jsonb "payload", default: {}, null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "linkwa_checkout_id"
     t.index ["external_payment_link_id"], name: "index_linkwa_payments_on_external_payment_link_id"
+    t.index ["linkwa_checkout_id"], name: "index_linkwa_payments_on_linkwa_checkout_id"
     t.index ["organization_subscription_id"], name: "index_linkwa_payments_on_organization_subscription_id"
     t.index ["payment_reference"], name: "index_linkwa_payments_on_payment_reference", unique: true
     t.check_constraint "amount_cents > 0", name: "linkwa_payments_amount_positive"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'paid'::character varying, 'review'::character varying]::text[])", name: "linkwa_payments_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'paid'::character varying::text, 'review'::character varying::text])", name: "linkwa_payments_status_check"
   end
 
   create_table "maintenance_cost_allocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -639,10 +668,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_090000) do
     t.string "checkout_url"
     t.index ["organization_id"], name: "index_organization_subscriptions_on_organization_id", unique: true
     t.index ["provider_payment_link_id"], name: "index_organization_subscriptions_on_provider_payment_link_id", unique: true
-    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying, 'annual'::character varying]::text[])", name: "organization_subscriptions_billing_interval_check"
-    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying, 'growth'::character varying, 'professional'::character varying, 'enterprise'::character varying]::text[])", name: "organization_subscriptions_plan_code_check"
+    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying::text, 'annual'::character varying::text])", name: "organization_subscriptions_billing_interval_check"
+    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying::text, 'growth'::character varying::text, 'professional'::character varying::text, 'enterprise'::character varying::text])", name: "organization_subscriptions_plan_code_check"
     t.check_constraint "price_cents >= 0", name: "organization_subscriptions_price_cents_check"
-    t.check_constraint "status::text = ANY (ARRAY['trialing'::character varying, 'active'::character varying, 'past_due'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "organization_subscriptions_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['trialing'::character varying::text, 'active'::character varying::text, 'past_due'::character varying::text, 'expired'::character varying::text, 'cancelled'::character varying::text])", name: "organization_subscriptions_status_check"
   end
 
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1037,7 +1066,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_090000) do
     t.index ["organization_id", "tenant_profile_id", "created_at"], name: "idx_tenant_notifications_profile"
     t.index ["organization_id"], name: "index_tenant_notifications_on_organization_id"
     t.index ["tenant_profile_id"], name: "index_tenant_notifications_on_tenant_profile_id"
-    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying, 'pending'::character varying, 'delivered'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "tenant_notifications_email_delivery_status_check"
+    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying::text, 'pending'::character varying::text, 'delivered'::character varying::text, 'failed'::character varying::text, 'skipped'::character varying::text])", name: "tenant_notifications_email_delivery_status_check"
     t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying::text, 'lease_renewal_proposal'::character varying::text, 'lease_extension_request'::character varying::text, 'maintenance_request_update'::character varying::text])", name: "tenant_notifications_type_check"
     t.check_constraint "num_nonnulls(lease_id, lease_renewal_proposal_id, lease_extension_request_id, maintenance_request_update_id) = 1", name: "tenant_notifications_single_source_check"
   end
@@ -1158,6 +1187,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_11_090000) do
   add_foreign_key "leases", "parties", column: "tenant_id"
   add_foreign_key "leases", "properties"
   add_foreign_key "leases", "units"
+  add_foreign_key "linkwa_checkouts", "organization_subscriptions"
+  add_foreign_key "linkwa_payments", "linkwa_checkouts"
   add_foreign_key "linkwa_payments", "organization_subscriptions"
   add_foreign_key "maintenance_cost_allocations", "leases"
   add_foreign_key "maintenance_cost_allocations", "maintenance_requests"
