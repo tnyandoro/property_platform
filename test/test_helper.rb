@@ -1,9 +1,11 @@
 ENV["RAILS_ENV"] ||= "test"
 
-require "simplecov"
-SimpleCov.start do
-  enable_coverage :branch
-  skip "/test/"
+unless ENV["SKIP_COVERAGE"] == "1"
+  require "simplecov"
+  SimpleCov.start do
+    enable_coverage :branch
+    skip "/test/"
+  end
 end
 
 require_relative "../config/environment"
