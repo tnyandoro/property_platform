@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+cd "$ROOT_DIR"
+
+if ! command -v qpdf >/dev/null 2>&1; then
+  echo "qpdf is required to run the Rails test suite." >&2
+  echo "On Ubuntu/WSL, install it with: sudo apt install qpdf" >&2
+  exit 1
+fi
+
+# Always use the dedicated local test database. Never inherit DATABASE_URL
+# from the shell or .env, which may point to a shared or production database.
+export RAILS_ENV=test
+export DATABASE_URL="postgresql:///property_platform_test?host=/var/run/postgresql"
+export SKIP_COVERAGE=1
+
+exec bundle exec rails test "$@"
