@@ -49,7 +49,7 @@ Requirements:
 - Node.js and npm.
 - PostgreSQL, or a development database URL you can access.
 
-Install backend dependencies and prepare the database:
+Install backend dependencies and prepare the development database:
 
 ```sh
 bundle install
@@ -92,10 +92,31 @@ For local development, email delivery uses Action Mailer's file delivery and doe
 
 ## Tests and quality checks
 
-Run the Rails test suite:
+The Rails test runner is `script/test`. It always selects the dedicated local PostgreSQL database `property_platform_test`, overrides any inherited `DATABASE_URL`, checks that `qpdf` is installed, and skips local SimpleCov report generation so tracked coverage reports are not modified. It does not create, migrate, reset or prepare a database.
+
+On Ubuntu/WSL, install the required local system packages if they are not already present:
 
 ```sh
-bin/rails test
+sudo apt install postgresql qpdf libvips42t64
+```
+
+Create and migrate the dedicated test database once (or after pulling new migrations). This command explicitly targets the local test database; do not remove the environment variables:
+
+```sh
+RAILS_ENV=test DATABASE_URL="postgresql:///property_platform_test?host=/var/run/postgresql" bundle exec rails db:create db:migrate
+```
+
+Run the complete Rails suite:
+
+```sh
+bash script/test
+```
+
+Run an individual test file or test line by passing the usual Rails test arguments:
+
+```sh
+bash script/test test/services/safe_pdf_upload_test.rb
+bash script/test test/requests/tenant_maintenance_requests_test.rb:332
 ```
 
 Run the frontend tests and production build:
