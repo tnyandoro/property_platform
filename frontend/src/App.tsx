@@ -7,6 +7,7 @@ import { MaintenanceWorkspace } from './MaintenanceWorkspace'
 import { TenantDashboard } from './TenantDashboard'
 import { PricingPage } from './PricingPage'
 import { BillingSettings } from './BillingSettings'
+import { PublicLandingPage, RegistrationPage } from './PublicPages'
 
 type Workspace = 'management' | 'tenant'
 type User = { id: string; email: string; first_name: string; last_name: string; organization_id: string; workspace?: Workspace }
@@ -128,13 +129,28 @@ function App() {
     try { setPortfolio(await api<Portfolio>(`/properties/${property.id}/portfolio`)) } catch (err) { setPortfolioError((err as Error).message) } finally { setPortfolioLoading(false) }
   }
 
-  function signOut() { localStorage.removeItem('property_platform_token'); localStorage.removeItem('property_platform_user'); setUser(null); setProperties([]); setSelected(null); setPortfolio(null) }
+  function signOut() { localStorage.removeItem('property_platform_token'); localStorage.removeItem('property_platform_user'); window.history.replaceState({}, '', '/'); setUser(null); setProperties([]); setSelected(null); setPortfolio(null) }
   const visibleProperties = properties.filter((property) => `${property.name} ${property.address.city || ''} ${property.property_type}`.toLowerCase().includes(search.toLowerCase()))
 
-  if (window.location.pathname === '/accept-tenant-invitation') return <TenantInvitationActivation />
-  if (window.location.pathname === '/reset-password') return <PasswordReset />
-  if (window.location.pathname === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
-  if (!user) return <Login onLogin={(nextUser, token) => { localStorage.setItem('property_platform_token', token); localStorage.setItem('property_platform_user', JSON.stringify(nextUser)); setUser(nextUser) }} />
+  const currentPath = window.location.pathname
+
+  if (currentPath === '/accept-tenant-invitation') return <TenantInvitationActivation />
+  if (currentPath === '/reset-password') return <PasswordReset />
+  if (currentPath === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
+
+  if (!user) {
+    if (currentPath === '/login') {
+      return <Login onLogin={(nextUser, token) => {
+        localStorage.setItem('property_platform_token', token)
+        localStorage.setItem('property_platform_user', JSON.stringify(nextUser))
+        window.history.replaceState({}, '', '/dashboard')
+        setUser(nextUser)
+      }} />
+    }
+    if (currentPath === '/register') return <RegistrationPage />
+    return <PublicLandingPage />
+  }
+
   if (user.workspace === 'tenant') return <TenantDashboard onSignOut={signOut} />
 
   return <div className="app-shell">
