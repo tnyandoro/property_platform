@@ -282,6 +282,32 @@ class LinkwaWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, LinkwaPayment.where(payment_reference: reference).count
   end
 
+
+  test "rejects malformed JSON with a bad request response" do
+    raw_body = "{invalid-json"
+    signature = OpenSSL::HMAC.hexdigest("SHA256", SECRET, raw_body)
+
+    post "/api/v1/webhooks/linkwa",
+      params: raw_body,
+      headers: {
+        "CONTENT_TYPE" => "application/json",
+        "X-Linkwa-Signature" => signature
+      }
+
+    assert_response :bad_request
+    assert_equal "trialing", @subscription.reload.status
+    assert_empty @subscription.linkwa_payments
+  end
+
+  test "rejects an invalid payment timestamp" do
+    deliver(event_payload.merge("payment_date_time" => "not-a-timestamp"))
+
+    assert_response :unprocessable_entity
+    assert_equal "trialing", @subscription.reload.status
+    assert_empty @subscription.linkwa_payments
+  end
+
+
   private
 
   def create_checkout
