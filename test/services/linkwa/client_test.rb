@@ -45,6 +45,18 @@ class Linkwa::ClientTest < ActiveSupport::TestCase
     assert_equal "Invalid Linkwa API base URL", error.message
   end
 
+  test "exposes payment methods publicly and keeps request helpers private" do
+    client = Linkwa::Client.new(
+      api_key: "test-key",
+      base_url: Linkwa::Client::SANDBOX_URL
+    )
+
+    assert_respond_to client, :create_payment_link
+    assert_respond_to client, :payment_status
+    refute_respond_to client, :request
+    refute_respond_to client, :validate_base_url!
+  end
+
   test "rejects a missing API key" do
     assert_raises(Linkwa::Client::Error) do
       Linkwa::Client.new(api_key: nil, base_url: Linkwa::Client::SANDBOX_URL)

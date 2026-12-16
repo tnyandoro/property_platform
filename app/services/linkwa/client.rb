@@ -52,6 +52,8 @@ module Linkwa
       raise Error, "Invalid Linkwa API base URL"
     end
 
+    public
+
     def create_payment_link(amount_cents:, plan_name:, description:, return_url:, email: nil, phone: nil)
       amount = BigDecimal(amount_cents.to_s) / 100
       payload = {
@@ -82,6 +84,8 @@ module Linkwa
       path = "/payment-links/#{short_url}/payments/#{payment_reference}/status"
       request(:get, path)
     end
+
+    private
 
     def request(method, path, payload = nil)
       uri = URI.join(@base_url.chomp("/") + "/", path.delete_prefix("/"))
