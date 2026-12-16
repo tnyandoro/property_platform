@@ -1,5 +1,6 @@
 require "net/http"
 require "json"
+require "uri"
 
 module Linkwa
   class Client
@@ -15,11 +16,40 @@ module Linkwa
     SANDBOX_URL = "https://sandbox.linkwa.co.zw/api/v1/third-party"
     LIVE_URL = "https://linkwa.co.zw/api/v1/third-party"
 
+    API_HOSTS = %w[
+      sandbox.linkwa.co.zw
+      linkwa.co.zw
+    ].freeze
+
+    API_PATH = "/api/v1/third-party"
+
     def initialize(api_key: ENV["LINKWA_API_KEY"], base_url: ENV["LINKWA_BASE_URL"])
       raise Error, "Linkwa API key is not configured" if api_key.blank?
 
+      @base_url = validate_base_url!(
+        base_url.presence || (Rails.env.production? ? LIVE_URL : SANDBOX_URL)
+      )
       @api_key = api_key
-      @base_url = base_url.presence || (Rails.env.production? ? LIVE_URL : SANDBOX_URL)
+    end
+
+    private
+
+    def validate_base_url!(value)
+      uri = URI.parse(value)
+
+      valid = uri.is_a?(URI::HTTPS) &&
+        API_HOSTS.include?(uri.host) &&
+        uri.port == 443 &&
+        uri.userinfo.nil? &&
+        uri.query.nil? &&
+        uri.fragment.nil? &&
+        [API_PATH, "#{API_PATH}/"].include?(uri.path)
+
+      raise Error, "Invalid Linkwa API base URL" unless valid
+
+      uri.to_s.chomp("/")
+    rescue URI::InvalidURIError
+      raise Error, "Invalid Linkwa API base URL"
     end
 
     def create_payment_link(amount_cents:, plan_name:, description:, return_url:, email: nil, phone: nil)
@@ -52,8 +82,6 @@ module Linkwa
       path = "/payment-links/#{short_url}/payments/#{payment_reference}/status"
       request(:get, path)
     end
-
-    private
 
     def request(method, path, payload = nil)
       uri = URI.join(@base_url.chomp("/") + "/", path.delete_prefix("/"))
