@@ -16,6 +16,7 @@ Rails.application.routes.draw do
       resources :organization_memberships, only: %i[index create update destroy]
       resource :subscription, only: :show do
         post :start_trial
+        post :linkwa_verify
       end
       get "owner/dashboard", to: "owner/dashboard#show"
 

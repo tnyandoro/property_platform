@@ -1,5 +1,6 @@
 class LinkwaPayment < ApplicationRecord
   belongs_to :organization_subscription
+  belongs_to :linkwa_checkout, optional: true
 
   STATUSES = %w[pending paid review].freeze
 

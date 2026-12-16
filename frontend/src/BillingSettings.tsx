@@ -55,10 +55,61 @@ export function BillingSettings({ onClose }: { onClose: () => void }) {
   useEffect(() => { void loadSubscription() }, [])
   useEffect(() => {
     const params = new URLSearchParams(window.location.search)
-    if (params.get('billing') === 'return') {
-      setNotice('Linkwa has returned you to PropaKeep. Your subscription will update after the payment confirmation webhook is received.')
+    if (params.get('billing') !== 'return') return
+
+    const checkoutId = params.get('checkout_id')
+    const shortUrl = params.get('short_url')
+    const paymentReference = params.get('payment_reference')
+
+    const cleanReturnParams = () => {
+      const current = new URLSearchParams(window.location.search)
+      ;['billing', 'checkout_id', 'short_url', 'payment_reference'].forEach((key) => current.delete(key))
+      const query = current.toString()
+      window.history.replaceState(
+        {},
+        '',
+        window.location.pathname + (query ? `?${query}` : '') + window.location.hash,
+      )
     }
-    if (params.has('billing')) window.history.replaceState({}, '', window.location.pathname)
+
+    if (!checkoutId || !shortUrl || !paymentReference) {
+      setNotice('Linkwa returned you to PropaKeep, but the payment details were incomplete. Your payment has not been confirmed. Please contact support if you were charged.')
+      cleanReturnParams()
+      return
+    }
+
+    setNotice('Checking your Linkwa payment securely…')
+
+    void (async () => {
+      try {
+        const result = await api<{ status: 'verified' | 'pending' | 'manual_review' }>(
+          '/subscription/linkwa_verify',
+          {
+            method: 'POST',
+            body: JSON.stringify({
+              checkout_id: checkoutId,
+              short_url: shortUrl,
+              payment_reference: paymentReference,
+            }),
+          },
+        )
+
+        if (result.status === 'verified') {
+          setNotice('Payment verified successfully. Your subscription has been updated.')
+        } else if (result.status === 'manual_review') {
+          setNotice('Linkwa reports a payment, but it needs manual verification. Your subscription has not been activated automatically.')
+        } else {
+          setNotice('Your payment is not yet confirmed by Linkwa. Please refresh billing details shortly.')
+        }
+
+        await loadSubscription()
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Payment verification could not be completed.')
+        setNotice('We could not confirm your Linkwa payment yet. Please try refreshing your billing details.')
+      } finally {
+        cleanReturnParams()
+      }
+    })()
   }, [])
 
   async function startTrial() {
