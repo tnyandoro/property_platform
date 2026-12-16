@@ -2,6 +2,8 @@ class LinkwaCheckout < ApplicationRecord
   belongs_to :organization_subscription
   has_many :linkwa_payments, dependent: :restrict_with_error
 
+  EXPIRY_WINDOW = 30.minutes
+
   STATUSES = %w[
     creating pending paid review failed expired cancelled
   ].freeze
@@ -23,6 +25,10 @@ class LinkwaCheckout < ApplicationRecord
 
   def open?
     %w[creating pending].include?(status)
+  end
+
+  def expired?
+    open? && (expires_at || created_at + EXPIRY_WINDOW) <= Time.current
   end
 
   def terminal?

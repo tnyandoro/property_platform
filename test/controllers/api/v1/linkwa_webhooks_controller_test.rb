@@ -114,6 +114,29 @@ class LinkwaWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_equal payment.paid_at, subscription.current_period_starts_at
   end
 
+  test "records a late checkout payment for review without activating the subscription" do
+    checkout = create_checkout
+    checkout.update!(expires_at: 1.minute.ago)
+
+    deliver(
+      event_payload.merge(
+        "reference" => "CHECKOUT-LATE-001",
+        "external_payment_link_id" => checkout.external_payment_link_id,
+        "amount" => 350.00
+      )
+    )
+
+    assert_response :ok
+    assert_equal "expired", checkout.reload.status
+    assert_equal "trialing", @subscription.reload.status
+    assert_equal "growth", @subscription.plan_code
+
+    payment = checkout.linkwa_payments.find_by!(
+      payment_reference: "CHECKOUT-LATE-001"
+    )
+    assert_equal "review", payment.status
+  end
+
   test "duplicate checkout delivery does not create another payment or extend the period" do
     checkout = create_checkout
     payload = event_payload.merge(

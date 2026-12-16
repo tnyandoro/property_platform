@@ -86,6 +86,34 @@ class LinkwaCheckoutsControllerTest < ActionDispatch::IntegrationTest
     assert_equal 1, @subscription.linkwa_checkouts.count
   end
 
+  test "expires an old checkout and creates a fresh checkout" do
+    existing = @subscription.linkwa_checkouts.create!(
+      plan_code: "professional",
+      billing_interval: "annual",
+      amount_cents: 35_000,
+      currency: "USD",
+      status: "pending",
+      external_payment_link_id: "expired-link-123",
+      checkout_url: "https://linkwa.example/expired",
+      expires_at: 1.minute.ago
+    )
+
+    with_linkwa_client(successful_linkwa_client) do
+      post_checkout(plan_code: "professional", billing_interval: "annual")
+    end
+
+    assert_response :created
+    assert_equal "expired", existing.reload.status
+
+    new_checkout = @subscription.linkwa_checkouts.find(
+      response.parsed_body.fetch("checkout_id")
+    )
+    assert_not_equal existing.id, new_checkout.id
+    assert_equal "pending", new_checkout.status
+    assert_operator new_checkout.expires_at, :>, Time.current
+    assert_equal 2, @subscription.linkwa_checkouts.count
+  end
+
   test "marks the reservation failed when Linkwa returns an error" do
     client = Object.new
     client.define_singleton_method(:create_payment_link) do |**_arguments|

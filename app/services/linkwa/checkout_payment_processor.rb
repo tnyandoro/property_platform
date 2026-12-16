@@ -8,6 +8,15 @@ module Linkwa
       subscription.with_lock do
         checkout.lock!
 
+        if checkout.open? && checkout.expired?
+          checkout.update!(
+            status: "expired",
+            failure_reason: "Checkout expired"
+          )
+        end
+
+        checkout_expired = checkout.status == "expired"
+
         existing = LinkwaPayment.find_by(payment_reference: payment_reference)
 
         if existing
@@ -29,6 +38,7 @@ module Linkwa
         end
 
         valid_payment =
+          !checkout_expired &&
           checkout.status == "pending" &&
           external_payment_link_id == checkout.external_payment_link_id &&
           amount_cents == checkout.amount_cents &&
@@ -48,7 +58,7 @@ module Linkwa
         )
 
         unless valid_payment
-          unless checkout.status == "paid"
+          unless %w[paid expired].include?(checkout.status)
             checkout.update!(
               status: "review",
               failure_reason: "Payment requires manual verification"

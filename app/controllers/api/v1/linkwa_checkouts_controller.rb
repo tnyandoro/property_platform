@@ -27,6 +27,15 @@ module Api
         existing_checkout = nil
 
         subscription.with_lock do
+          subscription.linkwa_checkouts.open.each do |checkout|
+            next unless checkout.expired?
+
+            checkout.update!(
+              status: "expired",
+              failure_reason: "Checkout expired"
+            )
+          end
+
           existing_checkout = subscription.linkwa_checkouts.open.recent.first
 
           unless existing_checkout
@@ -35,7 +44,8 @@ module Api
               billing_interval: interval,
               amount_cents: amount_cents,
               currency: "USD",
-              status: "creating"
+              status: "creating",
+              expires_at: LinkwaCheckout::EXPIRY_WINDOW.from_now
             )
           end
         end

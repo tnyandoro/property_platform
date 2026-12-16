@@ -64,6 +64,24 @@ class LinkwaVerificationControllerTest < ActionDispatch::IntegrationTest
     assert_equal "paid", @checkout.linkwa_payments.first.status
   end
 
+  test "records a late confirmed payment for manual review without activating the subscription" do
+    @checkout.update!(expires_at: 1.minute.ago)
+
+    with_linkwa_client(status_response) do
+      post_verification
+    end
+
+    assert_response :success
+    assert_equal "manual_review", response.parsed_body.fetch("status")
+    assert_equal "expired", @checkout.reload.status
+    assert_equal "growth", @subscription.reload.plan_code
+    assert_equal "trialing", @subscription.status
+
+    payment = @checkout.linkwa_payments.sole
+    assert_equal "review", payment.status
+    assert_equal "PAY-VERIFY-123", payment.payment_reference
+  end
+
   test "leaves the subscription unchanged while Linkwa reports a pending payment" do
     response_body = status_response.merge("status" => "PENDING")
 
