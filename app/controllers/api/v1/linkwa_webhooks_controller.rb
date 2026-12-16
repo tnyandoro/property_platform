@@ -70,87 +70,17 @@ module Api
 
       def process_checkout_payment!(checkout, event)
         attributes = payment_attributes(event)
-        subscription = checkout.organization_subscription
 
-        subscription.with_lock do
-          checkout.lock!
-
-          existing = LinkwaPayment.find_by(
-            payment_reference: attributes[:payment_reference]
-          )
-
-          if existing
-            exact_duplicate =
-              existing.linkwa_checkout_id == checkout.id &&
-              existing.organization_subscription_id == subscription.id &&
-              existing.external_payment_link_id == attributes[:external_payment_link_id] &&
-              existing.amount_cents == attributes[:amount_cents] &&
-              existing.currency == attributes[:currency] &&
-              existing.status == "paid"
-
-            unless exact_duplicate
-              Rails.logger.error(
-                "Linkwa payment reference collision: #{attributes[:payment_reference]}"
-              )
-            end
-
-            next
-          end
-
-          valid_payment =
-            checkout.status == "pending" &&
-            attributes[:amount_cents] == checkout.amount_cents &&
-            attributes[:currency] == checkout.currency
-
-          LinkwaPayment.create!(
-            organization_subscription: subscription,
-            linkwa_checkout: checkout,
-            payment_reference: attributes[:payment_reference],
-            external_payment_link_id: attributes[:external_payment_link_id],
-            receipt_id: attributes[:receipt_id],
-            amount_cents: attributes[:amount_cents],
-            currency: attributes[:currency],
-            paid_at: attributes[:paid_at],
-            status: valid_payment ? "paid" : "review",
-            payload: attributes[:payload]
-          )
-
-          unless valid_payment
-            unless checkout.status == "paid"
-              checkout.update!(
-                status: "review",
-                failure_reason: "Payment requires manual verification"
-              )
-            end
-            next
-          end
-
-          checkout.update!(
-            status: "paid",
-            paid_at: attributes[:paid_at],
-            completed_at: Time.current
-          )
-
-          subscription.update!(
-            plan_code: checkout.plan_code,
-            billing_interval: checkout.billing_interval,
-            currency: checkout.currency,
-            price_cents: checkout.amount_cents,
-            payment_provider: "linkwa",
-            provider_payment_link_id: checkout.external_payment_link_id,
-            provider_subscription_reference: attributes[:payment_reference],
-            status: "active",
-            current_period_starts_at: attributes[:paid_at],
-            current_period_ends_at: interval_end(
-              attributes[:paid_at],
-              checkout.billing_interval
-            ),
-            trial_started_at: nil,
-            trial_ends_at: nil,
-            grace_period_ends_at: nil,
-            checkout_url: nil
-          )
-        end
+        Linkwa::CheckoutPaymentProcessor.call(
+          checkout: checkout,
+          payment_reference: attributes[:payment_reference],
+          amount_cents: attributes[:amount_cents],
+          currency: attributes[:currency],
+          paid_at: attributes[:paid_at],
+          payload: attributes[:payload],
+          external_payment_link_id: attributes[:external_payment_link_id],
+          receipt_id: attributes[:receipt_id]
+        )
       end
 
       def process_legacy_payment!(subscription, event)

@@ -42,6 +42,17 @@ module Linkwa
       request(:post, "/payment-links", payload)
     end
 
+    def payment_status(short_url:, payment_reference:)
+      segments = [short_url, payment_reference]
+
+      unless segments.all? { |value| value.to_s.match?(/\A[A-Za-z0-9._~-]+\z/) }
+        raise Error, "Invalid Linkwa payment lookup value"
+      end
+
+      path = "/payment-links/#{short_url}/payments/#{payment_reference}/status"
+      request(:get, path)
+    end
+
     private
 
     def request(method, path, payload = nil)

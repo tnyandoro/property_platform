@@ -1,6 +1,7 @@
 module Api
   module V1
     class LinkwaCheckoutsController < ApplicationController
+      before_action :require_management_workspace!
       before_action :require_organization_administrator!
 
       def create
@@ -49,7 +50,7 @@ module Api
         end
 
         frontend_url = ENV["FRONTEND_URL"].presence || "https://property-platform.vercel.app"
-        return_url = "#{frontend_url.chomp("/")}/?billing=return"
+        return_url = "#{frontend_url.chomp("/")}/?billing=return&checkout_id=#{reservation.id}"
 
         result = Linkwa::Client.new.create_payment_link(
           amount_cents: reservation.amount_cents,

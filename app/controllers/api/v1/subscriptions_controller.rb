@@ -2,7 +2,7 @@ module Api
   module V1
     class SubscriptionsController < ApplicationController
       before_action :require_management_workspace!
-      before_action :require_organization_administrator!, only: :start_trial
+      before_action :require_organization_administrator!, only: %i[start_trial linkwa_verify]
 
       def show
         subscription = current_organization.organization_subscription
@@ -31,6 +31,98 @@ module Api
         render json: { error: error.message }, status: :unprocessable_entity
       rescue ActiveRecord::RecordNotUnique
         render json: { error: "A subscription already exists for this organisation." }, status: :conflict
+      end
+
+      def linkwa_verify
+        subscription = current_organization.organization_subscription
+        return render json: { error: "Subscription not found." }, status: :not_found unless subscription
+
+        checkout = subscription.linkwa_checkouts.find_by(id: params[:checkout_id])
+        return render json: { error: "Checkout not found." }, status: :not_found unless checkout
+
+        short_url = params[:short_url].to_s
+        payment_reference = params[:payment_reference].to_s
+
+        if short_url.blank? || payment_reference.blank?
+          return render json: { error: "Payment details are incomplete." },
+            status: :unprocessable_entity
+        end
+
+        expected_short_url = URI.parse(checkout.checkout_url).path.split("/").last
+        unless short_url == expected_short_url
+          return render json: { error: "Payment does not match this checkout." },
+            status: :unprocessable_entity
+        end
+
+        result = Linkwa::Client.new.payment_status(
+          short_url: short_url,
+          payment_reference: payment_reference
+        )
+
+        unless result["status"] == "PAID"
+          return render json: { status: "pending" }, status: :ok
+        end
+
+        required = %w[payment_reference currency_code short_url amount payment_date_time]
+        unless required.all? { |key| result[key].present? } &&
+            result["payment_reference"] == payment_reference &&
+            result["short_url"] == short_url
+          return render json: { error: "Linkwa returned incomplete or mismatched payment details." },
+            status: :unprocessable_entity
+        end
+
+        amount = BigDecimal(result.fetch("amount").to_s)
+        amount_in_cents = amount * 100
+        unless amount.positive? && amount_in_cents.frac.zero?
+          return render json: { error: "Linkwa returned an invalid payment amount." },
+            status: :unprocessable_entity
+        end
+
+        paid_at = Time.iso8601(result.fetch("payment_date_time"))
+
+        outcome = Linkwa::CheckoutPaymentProcessor.call(
+          checkout: checkout,
+          payment_reference: payment_reference,
+          amount_cents: amount_in_cents.to_i,
+          currency: result.fetch("currency_code").to_s.upcase,
+          paid_at: paid_at,
+          payload: result,
+          external_payment_link_id: checkout.external_payment_link_id
+        )
+
+        case outcome
+        when :review
+          render json: { status: "manual_review" }, status: :ok
+        when :paid
+          render json: { status: "verified" }, status: :ok
+        when :duplicate
+          existing = LinkwaPayment.find_by(payment_reference: payment_reference)
+
+          exact_paid_duplicate =
+            existing &&
+            existing.linkwa_checkout_id == checkout.id &&
+            existing.organization_subscription_id == subscription.id &&
+            existing.external_payment_link_id == checkout.external_payment_link_id &&
+            existing.amount_cents == amount_in_cents.to_i &&
+            existing.currency == result.fetch("currency_code").to_s.upcase &&
+            existing.status == "paid"
+
+          if exact_paid_duplicate
+            render json: { status: "verified" }, status: :ok
+          else
+            render json: { status: "manual_review" }, status: :ok
+          end
+        else
+          render json: { status: "manual_review" }, status: :ok
+        end
+      rescue Linkwa::Client::Error => error
+        Rails.logger.error("Linkwa payment verification failed: #{error.message}")
+        render json: { error: "Unable to verify payment with Linkwa. Please try again." },
+          status: :bad_gateway
+      rescue ArgumentError, TypeError, URI::InvalidURIError, KeyError => error
+        Rails.logger.error("Invalid Linkwa verification response: #{error.message}")
+        render json: { error: "Linkwa returned invalid payment details." },
+          status: :unprocessable_entity
       end
 
       private
