@@ -213,6 +213,75 @@ class LinkwaWebhooksControllerTest < ActionDispatch::IntegrationTest
     assert_equal first_period_end, @subscription.reload.current_period_ends_at
   end
 
+
+  test "does not reuse a legacy payment reference for a checkout payment" do
+    deliver(event_payload)
+
+    checkout = create_checkout
+    deliver(
+      event_payload.merge(
+        "external_payment_link_id" => checkout.external_payment_link_id,
+        "amount" => 350.00
+      )
+    )
+
+    assert_response :ok
+    assert_equal "active", @subscription.reload.status
+    assert_equal "growth", @subscription.plan_code
+    assert_equal "pending", checkout.reload.status
+    assert_equal 1, LinkwaPayment.where(payment_reference: "PAY-123456789").count
+
+    payment = LinkwaPayment.find_by!(payment_reference: "PAY-123456789")
+    assert_nil payment.linkwa_checkout_id
+    assert_equal "paid", payment.status
+  end
+
+  test "does not reuse a checkout payment reference for another legacy subscription" do
+    checkout = create_checkout
+    reference = "CROSS-FLOW-PAY-001"
+
+    deliver(
+      event_payload.merge(
+        "reference" => reference,
+        "external_payment_link_id" => checkout.external_payment_link_id,
+        "amount" => 350.00
+      )
+    )
+
+    other_organization = Organization.create!(
+      name: "Other Linkwa organisation #{SecureRandom.hex(4)}"
+    )
+    other_subscription = other_organization.create_organization_subscription!(
+      plan_code: "growth",
+      status: "trialing",
+      billing_interval: "monthly",
+      currency: "USD",
+      price_cents: 1_500,
+      trial_started_at: 1.day.ago,
+      trial_ends_at: 44.days.from_now,
+      payment_provider: "linkwa",
+      provider_payment_link_id: "other-legacy-link-#{SecureRandom.hex(4)}"
+    )
+
+    deliver(
+      event_payload.merge(
+        "reference" => reference,
+        "external_payment_link_id" => other_subscription.provider_payment_link_id
+      )
+    )
+
+    assert_response :ok
+    assert_equal "paid", checkout.reload.status
+    assert_equal "active", @subscription.reload.status
+    assert_equal "trialing", other_subscription.reload.status
+    assert_empty other_subscription.linkwa_payments
+
+    payment = LinkwaPayment.find_by!(payment_reference: reference)
+    assert_equal checkout.id, payment.linkwa_checkout_id
+    assert_equal "paid", payment.status
+    assert_equal 1, LinkwaPayment.where(payment_reference: reference).count
+  end
+
   private
 
   def create_checkout
