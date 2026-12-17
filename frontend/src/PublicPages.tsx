@@ -126,24 +126,59 @@ export function PublicLandingPage() {
 }
 
 type RegistrationResponse = {
-  token: string
-  user: {
-    id: string
-    email: string
-    first_name: string
-    last_name: string
-    organization_id: string
-    workspace: 'management'
-    membership_id: string
-    membership_role: string
+  message: string
+  email: string
+}
+
+function VerificationResendForm({ initialEmail }: { initialEmail: string }) {
+  const [email, setEmail] = useState(initialEmail)
+  const [sending, setSending] = useState(false)
+  const [sent, setSent] = useState(false)
+  const [error, setError] = useState('')
+
+  async function resend(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    setSent(false)
+    setSending(true)
+    try {
+      const result = await api<{ message: string }>('/email/verification/resend', {
+        method: 'POST',
+        body: JSON.stringify({ email }),
+      })
+      setSent(true)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSending(false)
+    }
   }
+
+  return (
+    <form className="registration-form" onSubmit={resend}>
+      <section className="registration-section">
+        <label>
+          Email address
+          <input
+            type="email"
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            autoComplete="email"
+            maxLength={255}
+            required
+          />
+        </label>
+        {sent && <p className="login-success" role="status">If an unverified account exists for this address, a new verification email will be sent.</p>}
+        {error && <div className="form-error" role="alert">{error}</div>}
+        <button className="public-button registration-submit" type="submit" disabled={sending}>
+          {sending ? 'Sending...' : 'Resend verification email'}
+        </button>
+      </section>
+    </form>
+  )
 }
 
-type RegistrationPageProps = {
-  onRegister: (user: RegistrationResponse['user'], token: string) => void
-}
-
-export function RegistrationPage({ onRegister }: RegistrationPageProps) {
+export function RegistrationPage() {
   const [organizationName, setOrganizationName] = useState('')
   const [firstName, setFirstName] = useState('')
   const [lastName, setLastName] = useState('')
@@ -153,6 +188,7 @@ export function RegistrationPage({ onRegister }: RegistrationPageProps) {
   const [planCode, setPlanCode] = useState('growth')
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
+  const [registeredEmail, setRegisteredEmail] = useState('')
 
   async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -191,12 +227,35 @@ export function RegistrationPage({ onRegister }: RegistrationPageProps) {
         }),
       })
 
-      onRegister(result.user, result.token)
+      setRegisteredEmail(result.email)
     } catch (err) {
       setError((err as Error).message)
     } finally {
       setSubmitting(false)
     }
+  }
+
+  if (registeredEmail) {
+    return (
+      <div className="public-access-page">
+        <header className="public-header">
+          <a className="public-brand" href="/" aria-label="PropaKeep home">
+            <img src={propakeepLogo} alt="PropaKeep" />
+          </a>
+        </header>
+        <main className="public-access-content registration-content">
+          <p className="eyebrow">ONE MORE STEP</p>
+          <h1>Check your<br /><em>email.</em></h1>
+          <p className="public-access-lead">
+            Your organisation has been created. We sent a verification link to <strong>{registeredEmail}</strong>.
+            Verify your email address before signing in. The link expires after 24 hours.
+          </p>
+          <VerificationResendForm initialEmail={registeredEmail} />
+          <a className="public-back-link" href="/login">Return to sign in</a>
+        </main>
+        <footer className="public-access-footer">© {new Date().getFullYear()} PropaKeep</footer>
+      </div>
+    )
   }
 
   return (
@@ -248,58 +307,25 @@ export function RegistrationPage({ onRegister }: RegistrationPageProps) {
             <div className="registration-fields">
               <label>
                 First name
-                <input
-                  value={firstName}
-                  onChange={(event) => setFirstName(event.target.value)}
-                  autoComplete="given-name"
-                  maxLength={100}
-                  required
-                />
+                <input value={firstName} onChange={(event) => setFirstName(event.target.value)} autoComplete="given-name" maxLength={100} required />
               </label>
               <label>
                 Last name
-                <input
-                  value={lastName}
-                  onChange={(event) => setLastName(event.target.value)}
-                  autoComplete="family-name"
-                  maxLength={100}
-                  required
-                />
+                <input value={lastName} onChange={(event) => setLastName(event.target.value)} autoComplete="family-name" maxLength={100} required />
               </label>
             </div>
             <label>
               Work email
-              <input
-                type="email"
-                value={email}
-                onChange={(event) => setEmail(event.target.value)}
-                autoComplete="email"
-                maxLength={255}
-                required
-              />
+              <input type="email" value={email} onChange={(event) => setEmail(event.target.value)} autoComplete="email" maxLength={255} required />
             </label>
             <div className="registration-fields">
               <label>
                 Password
-                <input
-                  type="password"
-                  value={password}
-                  onChange={(event) => setPassword(event.target.value)}
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
+                <input type="password" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="new-password" minLength={8} required />
               </label>
               <label>
                 Confirm password
-                <input
-                  type="password"
-                  value={passwordConfirmation}
-                  onChange={(event) => setPasswordConfirmation(event.target.value)}
-                  autoComplete="new-password"
-                  minLength={8}
-                  required
-                />
+                <input type="password" value={passwordConfirmation} onChange={(event) => setPasswordConfirmation(event.target.value)} autoComplete="new-password" minLength={8} required />
               </label>
             </div>
             <p className="registration-hint">At least 8 characters. Maximum 72 bytes.</p>
@@ -338,6 +364,66 @@ export function RegistrationPage({ onRegister }: RegistrationPageProps) {
         <a className="public-back-link" href="/">← Back to PropaKeep</a>
       </main>
 
+      <footer className="public-access-footer">© {new Date().getFullYear()} PropaKeep</footer>
+    </div>
+  )
+}
+
+export function EmailVerificationPage() {
+  const token = new URLSearchParams(window.location.search).get('token') || ''
+  const [submitting, setSubmitting] = useState(false)
+  const [success, setSuccess] = useState(false)
+  const [error, setError] = useState('')
+
+  async function confirm(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setError('')
+    if (!token) {
+      setError('This verification link is missing its security token.')
+      return
+    }
+
+    setSubmitting(true)
+    try {
+      await api('/email/verification/confirm', {
+        method: 'POST',
+        body: JSON.stringify({ token }),
+      })
+      setSuccess(true)
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
+  return (
+    <div className="public-access-page">
+      <header className="public-header">
+        <a className="public-brand" href="/" aria-label="PropaKeep home">
+          <img src={propakeepLogo} alt="PropaKeep" />
+        </a>
+      </header>
+      <main className="public-access-content registration-content">
+        {success ? <>
+          <p className="eyebrow">EMAIL VERIFIED</p>
+          <h1>You’re all<br /><em>set.</em></h1>
+          <p className="public-access-lead">Your email address is verified. You can now sign in to your PropaKeep organisation workspace.</p>
+          <a className="public-button" href="/login">Continue to sign in <ArrowRight size={16} /></a>
+        </> : <>
+          <p className="eyebrow">ACCOUNT VERIFICATION</p>
+          <h1>Verify your<br /><em>email.</em></h1>
+          <p className="public-access-lead">Confirm your email address to activate access to your PropaKeep organisation workspace. This action only happens when you press the button below.</p>
+          <form className="registration-form" onSubmit={confirm}>
+            {error && <div className="form-error" role="alert">{error}</div>}
+            <button className="public-button registration-submit" type="submit" disabled={submitting || !token}>
+              {submitting ? 'Verifying...' : 'Verify email address'}
+            </button>
+          </form>
+          {error && <VerificationResendForm initialEmail="" />}
+        </>}
+        <a className="public-back-link" href="/">← Back to PropaKeep</a>
+      </main>
       <footer className="public-access-footer">© {new Date().getFullYear()} PropaKeep</footer>
     </div>
   )
