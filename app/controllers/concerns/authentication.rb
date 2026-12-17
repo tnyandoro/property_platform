@@ -36,6 +36,7 @@ module Authentication
         token_value(payload, "membership_id")
       )
       return authentication_required unless membership
+      return email_verification_required unless user.email_verified_at.present?
 
       Current.user = user
       Current.organization = membership.organization
@@ -231,6 +232,13 @@ module Authentication
     ownerships = ownerships.where(property_ownerships: { organization_id: organization.id }) if organization
 
     ownerships
+  end
+
+  def email_verification_required
+    render json: {
+      error: "Please verify your email address before accessing your account.",
+      code: "email_verification_required"
+    }, status: :forbidden
   end
 
   def authentication_required
