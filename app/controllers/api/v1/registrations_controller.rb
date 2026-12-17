@@ -1,3 +1,5 @@
+require "digest"
+
 module Api
   module V1
     class RegistrationsController < ApplicationController
@@ -11,33 +13,33 @@ module Api
       def create
         attributes = registration_params
 
-        unless ip_rate_limit_allowed?
-          return rate_limited
-        end
+        return rate_limited unless ip_rate_limit_allowed?
+        return rate_limited unless email_rate_limit_allowed?(attributes[:email])
 
-        unless email_rate_limit_allowed?(attributes[:email])
-          return rate_limited
+        unless email_delivery_configured?
+          return render json: {
+            error: "Registration is temporarily unavailable. Please try again later."
+          }, status: :service_unavailable
         end
 
         result = OrganizationRegistration.call(**attributes)
+        raw_token = SecureRandom.urlsafe_base64(32)
+        encrypted_token = EmailVerificationTokenEncryptor.encrypt(raw_token)
+
+        result.user.update!(
+          email_verification_token_digest: Digest::SHA256.hexdigest(raw_token),
+          email_verification_sent_at: Time.current
+        )
+
+        begin
+          DeliverEmailVerificationJob.perform_later(result.user.id, encrypted_token)
+        rescue StandardError => error
+          Rails.logger.error("Email verification enqueue failed: #{error.class}")
+        end
 
         render json: {
-          token: issue_token(
-            result.user,
-            organization: result.organization,
-            workspace: "management",
-            membership: result.membership
-          ),
-          user: {
-            id: result.user.id,
-            email: result.user.email,
-            first_name: result.user.first_name,
-            last_name: result.user.last_name,
-            organization_id: result.organization.id,
-            workspace: "management",
-            membership_id: result.membership.id,
-            membership_role: result.membership.role
-          },
+          message: "Registration received. Check your email for verification instructions.",
+          email: result.user.email,
           organization: {
             id: result.organization.id,
             name: result.organization.name
@@ -86,6 +88,10 @@ module Api
           password_confirmation: administrator.require(:password_confirmation),
           plan_code: params.require(:plan_code)
         }
+      end
+
+      def email_delivery_configured?
+        !Rails.env.production? || ENV["RESEND_API_KEY"].present?
       end
 
       def ip_rate_limit_allowed?
