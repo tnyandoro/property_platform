@@ -11,16 +11,11 @@
 # It's strongly recommended that you check this file into your version control system.
 
 ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
-  create_schema "extensions"
-
   # These are extensions that must be enabled in order to support this database
-  enable_extension "extensions.pg_stat_statements"
-  enable_extension "extensions.pgcrypto"
-  enable_extension "extensions.uuid-ossp"
   enable_extension "pg_catalog.plpgsql"
-  enable_extension "vault.supabase_vault"
+  enable_extension "pgcrypto"
 
-  create_table "public.access_token_revocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "access_token_revocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.datetime "expires_at", null: false
     t.uuid "user_id", null: false
@@ -31,7 +26,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["user_id", "expires_at"], name: "index_access_token_revocations_on_user_id_and_expires_at"
   end
 
-  create_table "public.active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
     t.string "name", null: false
@@ -41,7 +36,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
   end
 
-  create_table "public.active_storage_blobs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "active_storage_blobs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.bigint "byte_size", null: false
     t.string "checksum"
     t.string "content_type"
@@ -53,13 +48,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
   end
 
-  create_table "public.active_storage_variant_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "active_storage_variant_records", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "blob_id", null: false
     t.string "variation_digest", null: false
     t.index ["blob_id", "variation_digest"], name: "index_active_storage_variant_records_uniqueness", unique: true
   end
 
-  create_table "public.audit_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "audit_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "action", null: false
     t.uuid "actor_id"
     t.uuid "auditable_id", null: false
@@ -79,7 +74,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "action::text = ANY (ARRAY['create'::character varying::text, 'update'::character varying::text, 'destroy'::character varying::text, 'lock'::character varying::text, 'unlock'::character varying::text])", name: "audit_logs_action_check"
   end
 
-  create_table "public.buildings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "buildings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "building_type"
     t.datetime "created_at", null: false
     t.text "description"
@@ -92,7 +87,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["property_id"], name: "index_buildings_on_property_id"
   end
 
-  create_table "public.damage_assessments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "damage_assessments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "agreed_cost", precision: 12, scale: 2
     t.uuid "assessed_by_id", null: false
     t.date "assessed_on", null: false
@@ -120,7 +115,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'under_review'::character varying::text, 'agreed'::character varying::text, 'disputed'::character varying::text, 'resolved'::character varying::text, 'written_off'::character varying::text])", name: "damage_assessments_status_check"
   end
 
-  create_table "public.documents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "documents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "content_type"
     t.datetime "created_at", null: false
     t.uuid "damage_assessment_id"
@@ -157,7 +152,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "visibility::text = ANY (ARRAY['internal'::character varying::text, 'tenant_visible'::character varying::text])", name: "documents_visibility_check"
   end
 
-  create_table "public.inspection_amendments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "inspection_amendments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "amended_by_id", null: false
     t.text "amended_value", null: false
     t.datetime "created_at", null: false
@@ -175,7 +170,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["organization_id"], name: "index_inspection_amendments_on_organization_id"
   end
 
-  create_table "public.inspection_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "inspection_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "condition", null: false
     t.integer "condition_score", null: false
     t.datetime "created_at", null: false
@@ -202,7 +197,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "responsibility::text = ANY (ARRAY['landlord'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'unknown'::character varying::text])", name: "inspection_items_responsibility_check"
   end
 
-  create_table "public.inspection_photos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "inspection_photos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.text "caption"
     t.string "content_type"
     t.datetime "created_at", null: false
@@ -221,7 +216,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "inspection_room_id IS NOT NULL OR inspection_item_id IS NOT NULL", name: "inspection_photos_must_have_parent"
   end
 
-  create_table "public.inspection_rooms", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "inspection_rooms", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "building_id", null: false
     t.datetime "created_at", null: false
     t.integer "floor_number"
@@ -242,7 +237,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["room_id"], name: "index_inspection_rooms_on_room_id"
   end
 
-  create_table "public.inspections", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "inspections", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.date "inspected_on"
     t.string "inspection_type", null: false
@@ -264,7 +259,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'in_progress'::character varying::text, 'completed'::character varying::text, 'locked'::character varying::text])", name: "inspections_status_check"
   end
 
-  create_table "public.item_types", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "item_types", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "category"
     t.datetime "created_at", null: false
     t.text "description"
@@ -276,7 +271,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["organization_id"], name: "index_item_types_on_organization_id"
   end
 
-  create_table "public.lease_extension_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "lease_extension_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "lease_id", null: false
     t.uuid "lease_renewal_proposal_id"
@@ -301,7 +296,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'proposal_created'::character varying::text, 'rejected'::character varying::text, 'withdrawn'::character varying::text, 'closed'::character varying::text])", name: "lease_extension_requests_status_check"
   end
 
-  create_table "public.lease_renewal_proposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "lease_renewal_proposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "created_by_id", null: false
     t.uuid "document_id"
@@ -333,7 +328,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "version_number > 0 AND proposed_end_date >= proposed_start_date AND proposed_monthly_rent >= 0::numeric", name: "lease_renewal_proposals_terms_check"
   end
 
-  create_table "public.leases", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "leases", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.decimal "deposit_amount", precision: 15, scale: 2
     t.date "end_date"
@@ -363,7 +358,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'active'::character varying::text, 'expired'::character varying::text, 'terminated'::character varying::text, 'cancelled'::character varying::text])", name: "leases_status_check"
   end
 
-  create_table "public.linkwa_checkouts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "linkwa_checkouts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_subscription_id", null: false
     t.string "plan_code", null: false
     t.string "billing_interval", null: false
@@ -390,7 +385,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['creating'::character varying, 'pending'::character varying, 'paid'::character varying, 'review'::character varying, 'failed'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "linkwa_checkouts_status_check"
   end
 
-  create_table "public.linkwa_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "linkwa_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_subscription_id", null: false
     t.string "payment_reference", null: false
     t.string "receipt_id"
@@ -408,10 +403,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["organization_subscription_id"], name: "index_linkwa_payments_on_organization_subscription_id"
     t.index ["payment_reference"], name: "index_linkwa_payments_on_payment_reference", unique: true
     t.check_constraint "amount_cents > 0", name: "linkwa_payments_amount_positive"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'paid'::character varying, 'review'::character varying]::text[])", name: "linkwa_payments_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'paid'::character varying::text, 'review'::character varying::text])", name: "linkwa_payments_status_check"
   end
 
-  create_table "public.maintenance_cost_allocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "maintenance_cost_allocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "allocated_amount", precision: 12, scale: 2, null: false
     t.decimal "allocation_percentage", precision: 5, scale: 2
     t.datetime "approved_at"
@@ -440,7 +435,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['approved'::character varying::text, 'superseded'::character varying::text])", name: "maintenance_cost_allocations_status_check"
   end
 
-  create_table "public.maintenance_financial_entries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "maintenance_financial_entries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "amount", precision: 12, scale: 2, null: false
     t.datetime "created_at", null: false
     t.string "currency", null: false
@@ -479,7 +474,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "type IS NULL OR type::text = 'MaintenanceQuote'::text AND entry_type::text = 'quotation'::text OR type::text = 'MaintenanceInvoice'::text AND entry_type::text = 'invoice'::text OR type::text = 'MaintenancePayment'::text AND entry_type::text = 'payment'::text", name: "maintenance_financial_entries_sti_entry_type_check"
   end
 
-  create_table "public.maintenance_request_updates", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "maintenance_request_updates", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "author_id", null: false
     t.text "body", null: false
     t.datetime "completed_at"
@@ -503,7 +498,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "update_type::text = ANY (ARRAY['status'::character varying::text, 'update'::character varying::text, 'scheduled_visit'::character varying::text, 'completion'::character varying::text])", name: "maintenance_request_updates_type_check"
   end
 
-  create_table "public.maintenance_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "maintenance_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "acknowledged_at"
     t.decimal "actual_cost", precision: 12, scale: 2
     t.datetime "actual_started_at"
@@ -584,7 +579,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'organization'::character varying::text, 'third_party'::character varying::text, 'unknown'::character varying::text])", name: "maintenance_requests_suggested_responsibility_check"
   end
 
-  create_table "public.maintenance_schedules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "maintenance_schedules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "assigned_to_id"
     t.string "category"
     t.string "classification", default: "undetermined", null: false
@@ -638,7 +633,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'other'::character varying::text, 'pending'::character varying::text, 'organization'::character varying::text, 'third_party'::character varying::text, 'unknown'::character varying::text])", name: "maintenance_schedules_responsibility_check"
   end
 
-  create_table "public.organization_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "organization_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.uuid "user_id", null: false
     t.string "role", default: "member", null: false
@@ -651,7 +646,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text, 'revoked'::character varying::text])", name: "organization_memberships_status_check"
   end
 
-  create_table "public.organization_subscriptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "organization_subscriptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.string "plan_code", null: false
     t.string "status", default: "trialing", null: false
@@ -673,20 +668,20 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.string "checkout_url"
     t.index ["organization_id"], name: "index_organization_subscriptions_on_organization_id", unique: true
     t.index ["provider_payment_link_id"], name: "index_organization_subscriptions_on_provider_payment_link_id", unique: true
-    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying, 'annual'::character varying]::text[])", name: "organization_subscriptions_billing_interval_check"
-    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying, 'growth'::character varying, 'professional'::character varying, 'enterprise'::character varying]::text[])", name: "organization_subscriptions_plan_code_check"
+    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying::text, 'annual'::character varying::text])", name: "organization_subscriptions_billing_interval_check"
+    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying::text, 'growth'::character varying::text, 'professional'::character varying::text, 'enterprise'::character varying::text])", name: "organization_subscriptions_plan_code_check"
     t.check_constraint "price_cents >= 0", name: "organization_subscriptions_price_cents_check"
-    t.check_constraint "status::text = ANY (ARRAY['trialing'::character varying, 'active'::character varying, 'past_due'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "organization_subscriptions_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['trialing'::character varying::text, 'active'::character varying::text, 'past_due'::character varying::text, 'expired'::character varying::text, 'cancelled'::character varying::text])", name: "organization_subscriptions_status_check"
   end
 
-  create_table "public.organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
     t.datetime "updated_at", null: false
     t.index ["name"], name: "index_organizations_on_name", unique: true
   end
 
-  create_table "public.parties", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "parties", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "name", null: false
     t.uuid "organization_id", null: false
@@ -696,7 +691,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["organization_id"], name: "index_parties_on_organization_id"
   end
 
-  create_table "public.party_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "party_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "organization_id", null: false
     t.uuid "party_id", null: false
@@ -719,7 +714,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['pending_verification'::character varying::text, 'verified'::character varying::text, 'revoked'::character varying::text])", name: "party_accounts_status_check"
   end
 
-  create_table "public.password_reset_rate_limits", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "password_reset_rate_limits", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "key_digest", null: false
     t.datetime "window_started_at", null: false
     t.integer "request_count", default: 0, null: false
@@ -729,7 +724,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["window_started_at"], name: "index_password_reset_rate_limits_on_window_started_at"
   end
 
-  create_table "public.platform_administrator_grants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "platform_administrator_grants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "granted_by_id", null: false
     t.string "reason", null: false
@@ -744,7 +739,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "(revoked_at IS NULL) = (revoked_by_id IS NULL)", name: "platform_admin_grants_revocation_metadata_check"
   end
 
-  create_table "public.properties", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "properties", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "address_line_1"
     t.string "address_line_2"
     t.decimal "building_size", precision: 12, scale: 2
@@ -774,7 +769,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["organization_id"], name: "index_properties_on_organization_id"
   end
 
-  create_table "public.property_assignments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "property_assignments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "assignment_type", null: false
     t.string "capabilities", default: [], null: false, array: true
     t.datetime "created_at", null: false
@@ -792,7 +787,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "capabilities <@ ARRAY['invite_tenants'::character varying, 'propose_lease_renewals'::character varying, 'publish_tenant_information'::character varying]", name: "property_assignments_capabilities_check"
   end
 
-  create_table "public.property_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "property_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "building_id", null: false
     t.datetime "created_at", null: false
     t.text "description"
@@ -817,7 +812,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["unit_id"], name: "index_property_items_on_unit_id"
   end
 
-  create_table "public.property_ownerships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "property_ownerships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "conveyancer"
     t.datetime "created_at", null: false
     t.string "currency"
@@ -848,7 +843,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "verification_status::text = ANY (ARRAY['unverified'::character varying::text, 'pending_review'::character varying::text, 'verified'::character varying::text])", name: "property_ownerships_verification_status_check"
   end
 
-  create_table "public.property_photos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "property_photos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "caption"
     t.datetime "created_at", null: false
     t.uuid "organization_id", null: false
@@ -868,7 +863,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "visibility::text <> 'tenant_visible'::text OR published_at IS NOT NULL AND published_by_id IS NOT NULL", name: "property_photos_publication_metadata_check"
   end
 
-  create_table "public.rooms", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "rooms", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "building_id", null: false
     t.string "condition"
     t.datetime "created_at", null: false
@@ -895,7 +890,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'inactive'::character varying::text, 'under_maintenance'::character varying::text])", name: "rooms_status_check"
   end
 
-  create_table "public.solid_queue_blocked_executions", force: :cascade do |t|
+  create_table "solid_queue_blocked_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.string "queue_name", null: false
     t.integer "priority", default: 0, null: false
@@ -907,7 +902,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["job_id"], name: "index_solid_queue_blocked_executions_on_job_id", unique: true
   end
 
-  create_table "public.solid_queue_claimed_executions", force: :cascade do |t|
+  create_table "solid_queue_claimed_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.bigint "process_id"
     t.datetime "created_at", null: false
@@ -915,14 +910,14 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["process_id", "job_id"], name: "index_solid_queue_claimed_executions_on_process_id_and_job_id"
   end
 
-  create_table "public.solid_queue_failed_executions", force: :cascade do |t|
+  create_table "solid_queue_failed_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.text "error"
     t.datetime "created_at", null: false
     t.index ["job_id"], name: "index_solid_queue_failed_executions_on_job_id", unique: true
   end
 
-  create_table "public.solid_queue_jobs", force: :cascade do |t|
+  create_table "solid_queue_jobs", force: :cascade do |t|
     t.string "queue_name", null: false
     t.string "class_name", null: false
     t.text "arguments"
@@ -940,13 +935,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["scheduled_at", "finished_at"], name: "index_solid_queue_jobs_for_alerting"
   end
 
-  create_table "public.solid_queue_pauses", force: :cascade do |t|
+  create_table "solid_queue_pauses", force: :cascade do |t|
     t.string "queue_name", null: false
     t.datetime "created_at", null: false
     t.index ["queue_name"], name: "index_solid_queue_pauses_on_queue_name", unique: true
   end
 
-  create_table "public.solid_queue_processes", force: :cascade do |t|
+  create_table "solid_queue_processes", force: :cascade do |t|
     t.string "kind", null: false
     t.datetime "last_heartbeat_at", null: false
     t.bigint "supervisor_id"
@@ -960,7 +955,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["supervisor_id"], name: "index_solid_queue_processes_on_supervisor_id"
   end
 
-  create_table "public.solid_queue_ready_executions", force: :cascade do |t|
+  create_table "solid_queue_ready_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.string "queue_name", null: false
     t.integer "priority", default: 0, null: false
@@ -970,7 +965,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["queue_name", "priority", "job_id"], name: "index_solid_queue_poll_by_queue"
   end
 
-  create_table "public.solid_queue_recurring_executions", force: :cascade do |t|
+  create_table "solid_queue_recurring_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.string "task_key", null: false
     t.datetime "run_at", null: false
@@ -979,7 +974,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["task_key", "run_at"], name: "index_solid_queue_recurring_executions_on_task_key_and_run_at", unique: true
   end
 
-  create_table "public.solid_queue_recurring_tasks", force: :cascade do |t|
+  create_table "solid_queue_recurring_tasks", force: :cascade do |t|
     t.string "key", null: false
     t.string "schedule", null: false
     t.string "command", limit: 2048
@@ -995,7 +990,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["static"], name: "index_solid_queue_recurring_tasks_on_static"
   end
 
-  create_table "public.solid_queue_scheduled_executions", force: :cascade do |t|
+  create_table "solid_queue_scheduled_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.string "queue_name", null: false
     t.integer "priority", default: 0, null: false
@@ -1005,7 +1000,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["scheduled_at", "priority", "job_id"], name: "index_solid_queue_dispatch_all"
   end
 
-  create_table "public.solid_queue_semaphores", force: :cascade do |t|
+  create_table "solid_queue_semaphores", force: :cascade do |t|
     t.string "key", null: false
     t.integer "value", default: 1, null: false
     t.datetime "expires_at", null: false
@@ -1016,7 +1011,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["key"], name: "index_solid_queue_semaphores_on_key", unique: true
   end
 
-  create_table "public.tenant_invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "tenant_invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "accepted_at"
     t.uuid "accepted_user_id"
     t.datetime "created_at", null: false
@@ -1048,7 +1043,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text, 'revoked'::character varying::text, 'expired'::character varying::text])", name: "tenant_invitations_status_check"
   end
 
-  create_table "public.tenant_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "tenant_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.text "body", null: false
     t.datetime "created_at", null: false
     t.uuid "lease_extension_request_id"
@@ -1071,12 +1066,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["organization_id", "tenant_profile_id", "created_at"], name: "idx_tenant_notifications_profile"
     t.index ["organization_id"], name: "index_tenant_notifications_on_organization_id"
     t.index ["tenant_profile_id"], name: "index_tenant_notifications_on_tenant_profile_id"
-    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying, 'pending'::character varying, 'delivered'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "tenant_notifications_email_delivery_status_check"
+    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying::text, 'pending'::character varying::text, 'delivered'::character varying::text, 'failed'::character varying::text, 'skipped'::character varying::text])", name: "tenant_notifications_email_delivery_status_check"
     t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying::text, 'lease_renewal_proposal'::character varying::text, 'lease_extension_request'::character varying::text, 'maintenance_request_update'::character varying::text])", name: "tenant_notifications_type_check"
     t.check_constraint "num_nonnulls(lease_id, lease_renewal_proposal_id, lease_extension_request_id, maintenance_request_update_id) = 1", name: "tenant_notifications_single_source_check"
   end
 
-  create_table "public.tenant_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "tenant_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.uuid "organization_id", null: false
     t.uuid "party_account_id", null: false
@@ -1088,7 +1083,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["party_account_id"], name: "index_tenant_profiles_on_party_account_id", unique: true
   end
 
-  create_table "public.units", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "units", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.integer "bathrooms", default: 0, null: false
     t.integer "bedrooms", default: 0, null: false
     t.uuid "building_id", null: false
@@ -1119,7 +1114,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "unit_type::text = ANY (ARRAY['residential'::character varying::text, 'commercial'::character varying::text, 'office'::character varying::text, 'retail'::character varying::text, 'industrial'::character varying::text, 'mixed_use'::character varying::text, 'other'::character varying::text])", name: "units_unit_type_check"
   end
 
-  create_table "public.users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+  create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email", null: false
     t.datetime "email_verified_at"
@@ -1129,173 +1124,172 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.string "organization_role", default: "member", null: false
     t.string "password_digest"
     t.datetime "updated_at", null: false
-    t.string "password_reset_token_digest"
-    t.datetime "password_reset_sent_at"
     t.datetime "password_changed_at"
-    t.string "email_verification_token_digest"
+    t.datetime "password_reset_sent_at"
     t.datetime "email_verification_sent_at"
-    t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
+    t.string "email_verification_token_digest"
+    t.string "password_reset_token_digest"
     t.index ["organization_id", "email"], name: "index_users_on_organization_id_and_email", unique: true
     t.index ["organization_id"], name: "index_users_on_organization_id"
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
+    t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
     t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "users_organization_role_check"
   end
 
-  add_foreign_key "public.access_token_revocations", "public.users"
-  add_foreign_key "public.active_storage_attachments", "public.active_storage_blobs", column: "blob_id"
-  add_foreign_key "public.active_storage_variant_records", "public.active_storage_blobs", column: "blob_id"
-  add_foreign_key "public.audit_logs", "public.organizations"
-  add_foreign_key "public.audit_logs", "public.users", column: "actor_id"
-  add_foreign_key "public.buildings", "public.organizations"
-  add_foreign_key "public.buildings", "public.properties"
-  add_foreign_key "public.damage_assessments", "public.inspection_items"
-  add_foreign_key "public.damage_assessments", "public.inspections"
-  add_foreign_key "public.damage_assessments", "public.organizations"
-  add_foreign_key "public.damage_assessments", "public.properties"
-  add_foreign_key "public.damage_assessments", "public.users", column: "assessed_by_id"
-  add_foreign_key "public.documents", "public.maintenance_financial_entries"
-  add_foreign_key "public.documents", "public.maintenance_requests"
-  add_foreign_key "public.documents", "public.organizations"
-  add_foreign_key "public.documents", "public.property_ownerships"
-  add_foreign_key "public.documents", "public.users", column: "published_by_id"
-  add_foreign_key "public.documents", "public.users", column: "uploaded_by_id"
-  add_foreign_key "public.inspection_amendments", "public.inspection_items"
-  add_foreign_key "public.inspection_amendments", "public.inspections"
-  add_foreign_key "public.inspection_amendments", "public.organizations"
-  add_foreign_key "public.inspection_amendments", "public.users", column: "amended_by_id"
-  add_foreign_key "public.inspection_items", "public.inspection_rooms"
-  add_foreign_key "public.inspection_items", "public.inspections"
-  add_foreign_key "public.inspection_items", "public.organizations"
-  add_foreign_key "public.inspection_items", "public.property_items", on_delete: :nullify
-  add_foreign_key "public.inspection_photos", "public.inspection_items"
-  add_foreign_key "public.inspection_photos", "public.inspection_rooms"
-  add_foreign_key "public.inspection_photos", "public.inspections"
-  add_foreign_key "public.inspection_photos", "public.organizations"
-  add_foreign_key "public.inspection_rooms", "public.inspections"
-  add_foreign_key "public.inspection_rooms", "public.organizations"
-  add_foreign_key "public.inspection_rooms", "public.rooms"
-  add_foreign_key "public.inspections", "public.organizations"
-  add_foreign_key "public.inspections", "public.properties"
-  add_foreign_key "public.inspections", "public.users", column: "inspector_id"
-  add_foreign_key "public.item_types", "public.organizations"
-  add_foreign_key "public.lease_extension_requests", "public.lease_renewal_proposals"
-  add_foreign_key "public.lease_extension_requests", "public.leases"
-  add_foreign_key "public.lease_extension_requests", "public.organizations"
-  add_foreign_key "public.lease_extension_requests", "public.tenant_profiles"
-  add_foreign_key "public.lease_extension_requests", "public.users", column: "requested_by_id"
-  add_foreign_key "public.lease_extension_requests", "public.users", column: "responded_by_id"
-  add_foreign_key "public.lease_renewal_proposals", "public.documents"
-  add_foreign_key "public.lease_renewal_proposals", "public.leases"
-  add_foreign_key "public.lease_renewal_proposals", "public.leases", column: "resulting_lease_id"
-  add_foreign_key "public.lease_renewal_proposals", "public.organizations"
-  add_foreign_key "public.lease_renewal_proposals", "public.users", column: "created_by_id"
-  add_foreign_key "public.lease_renewal_proposals", "public.users", column: "responded_by_id"
-  add_foreign_key "public.leases", "public.leases", column: "previous_lease_id"
-  add_foreign_key "public.leases", "public.organizations"
-  add_foreign_key "public.leases", "public.parties", column: "tenant_id"
-  add_foreign_key "public.leases", "public.properties"
-  add_foreign_key "public.leases", "public.units"
-  add_foreign_key "public.linkwa_checkouts", "public.organization_subscriptions"
-  add_foreign_key "public.linkwa_payments", "public.linkwa_checkouts"
-  add_foreign_key "public.linkwa_payments", "public.organization_subscriptions"
-  add_foreign_key "public.maintenance_cost_allocations", "public.leases"
-  add_foreign_key "public.maintenance_cost_allocations", "public.maintenance_requests"
-  add_foreign_key "public.maintenance_cost_allocations", "public.organizations"
-  add_foreign_key "public.maintenance_cost_allocations", "public.parties"
-  add_foreign_key "public.maintenance_cost_allocations", "public.property_ownerships"
-  add_foreign_key "public.maintenance_cost_allocations", "public.users", column: "approved_by_id"
-  add_foreign_key "public.maintenance_financial_entries", "public.maintenance_financial_entries", column: "invoice_id"
-  add_foreign_key "public.maintenance_financial_entries", "public.maintenance_requests"
-  add_foreign_key "public.maintenance_financial_entries", "public.organizations"
-  add_foreign_key "public.maintenance_financial_entries", "public.parties"
-  add_foreign_key "public.maintenance_financial_entries", "public.users", column: "decision_by_id"
-  add_foreign_key "public.maintenance_financial_entries", "public.users", column: "recorded_by_id"
-  add_foreign_key "public.maintenance_request_updates", "public.maintenance_requests"
-  add_foreign_key "public.maintenance_request_updates", "public.organizations"
-  add_foreign_key "public.maintenance_request_updates", "public.users", column: "author_id"
-  add_foreign_key "public.maintenance_request_updates", "public.users", column: "published_by_id"
-  add_foreign_key "public.maintenance_requests", "public.damage_assessments", column: "source_damage_assessment_id"
-  add_foreign_key "public.maintenance_requests", "public.inspection_items", column: "source_inspection_item_id"
-  add_foreign_key "public.maintenance_requests", "public.inspections", column: "source_inspection_id"
-  add_foreign_key "public.maintenance_requests", "public.leases"
-  add_foreign_key "public.maintenance_requests", "public.maintenance_schedules"
-  add_foreign_key "public.maintenance_requests", "public.organizations"
-  add_foreign_key "public.maintenance_requests", "public.parties", column: "contractor_id"
-  add_foreign_key "public.maintenance_requests", "public.properties"
-  add_foreign_key "public.maintenance_requests", "public.rooms"
-  add_foreign_key "public.maintenance_requests", "public.units"
-  add_foreign_key "public.maintenance_requests", "public.users", column: "approved_by_id"
-  add_foreign_key "public.maintenance_requests", "public.users", column: "assigned_to_id"
-  add_foreign_key "public.maintenance_requests", "public.users", column: "closed_by_id"
-  add_foreign_key "public.maintenance_requests", "public.users", column: "rejected_by_id"
-  add_foreign_key "public.maintenance_requests", "public.users", column: "reported_by_id"
-  add_foreign_key "public.maintenance_requests", "public.users", column: "responsibility_reviewed_by_id"
-  add_foreign_key "public.maintenance_requests", "public.users", column: "verified_by_id"
-  add_foreign_key "public.maintenance_schedules", "public.organizations"
-  add_foreign_key "public.maintenance_schedules", "public.parties", column: "contractor_id"
-  add_foreign_key "public.maintenance_schedules", "public.properties"
-  add_foreign_key "public.maintenance_schedules", "public.rooms"
-  add_foreign_key "public.maintenance_schedules", "public.units"
-  add_foreign_key "public.maintenance_schedules", "public.users", column: "assigned_to_id"
-  add_foreign_key "public.maintenance_schedules", "public.users", column: "created_by_id"
-  add_foreign_key "public.organization_memberships", "public.organizations"
-  add_foreign_key "public.organization_memberships", "public.users"
-  add_foreign_key "public.organization_subscriptions", "public.organizations"
-  add_foreign_key "public.parties", "public.organizations"
-  add_foreign_key "public.party_accounts", "public.organizations"
-  add_foreign_key "public.party_accounts", "public.parties"
-  add_foreign_key "public.party_accounts", "public.users"
-  add_foreign_key "public.party_accounts", "public.users", column: "revoked_by_id"
-  add_foreign_key "public.party_accounts", "public.users", column: "verified_by_id"
-  add_foreign_key "public.platform_administrator_grants", "public.users"
-  add_foreign_key "public.platform_administrator_grants", "public.users", column: "granted_by_id"
-  add_foreign_key "public.platform_administrator_grants", "public.users", column: "revoked_by_id"
-  add_foreign_key "public.properties", "public.organizations"
-  add_foreign_key "public.property_assignments", "public.organizations"
-  add_foreign_key "public.property_assignments", "public.properties"
-  add_foreign_key "public.property_assignments", "public.users"
-  add_foreign_key "public.property_items", "public.buildings"
-  add_foreign_key "public.property_items", "public.item_types"
-  add_foreign_key "public.property_items", "public.organizations"
-  add_foreign_key "public.property_items", "public.properties"
-  add_foreign_key "public.property_items", "public.rooms"
-  add_foreign_key "public.property_items", "public.units"
-  add_foreign_key "public.property_ownerships", "public.organizations"
-  add_foreign_key "public.property_ownerships", "public.parties"
-  add_foreign_key "public.property_ownerships", "public.properties"
-  add_foreign_key "public.property_ownerships", "public.users", column: "verified_by_id"
-  add_foreign_key "public.property_photos", "public.organizations"
-  add_foreign_key "public.property_photos", "public.properties"
-  add_foreign_key "public.property_photos", "public.users", column: "published_by_id"
-  add_foreign_key "public.property_photos", "public.users", column: "uploaded_by_id"
-  add_foreign_key "public.rooms", "public.buildings"
-  add_foreign_key "public.rooms", "public.organizations"
-  add_foreign_key "public.rooms", "public.properties"
-  add_foreign_key "public.rooms", "public.units"
-  add_foreign_key "public.solid_queue_blocked_executions", "public.solid_queue_jobs", column: "job_id", on_delete: :cascade
-  add_foreign_key "public.solid_queue_claimed_executions", "public.solid_queue_jobs", column: "job_id", on_delete: :cascade
-  add_foreign_key "public.solid_queue_failed_executions", "public.solid_queue_jobs", column: "job_id", on_delete: :cascade
-  add_foreign_key "public.solid_queue_ready_executions", "public.solid_queue_jobs", column: "job_id", on_delete: :cascade
-  add_foreign_key "public.solid_queue_recurring_executions", "public.solid_queue_jobs", column: "job_id", on_delete: :cascade
-  add_foreign_key "public.solid_queue_scheduled_executions", "public.solid_queue_jobs", column: "job_id", on_delete: :cascade
-  add_foreign_key "public.tenant_invitations", "public.leases"
-  add_foreign_key "public.tenant_invitations", "public.organizations"
-  add_foreign_key "public.tenant_invitations", "public.parties", column: "tenant_party_id"
-  add_foreign_key "public.tenant_invitations", "public.properties"
-  add_foreign_key "public.tenant_invitations", "public.users", column: "accepted_user_id"
-  add_foreign_key "public.tenant_invitations", "public.users", column: "invited_by_id"
-  add_foreign_key "public.tenant_invitations", "public.users", column: "revoked_by_id"
-  add_foreign_key "public.tenant_notifications", "public.lease_extension_requests"
-  add_foreign_key "public.tenant_notifications", "public.lease_renewal_proposals"
-  add_foreign_key "public.tenant_notifications", "public.leases"
-  add_foreign_key "public.tenant_notifications", "public.maintenance_request_updates"
-  add_foreign_key "public.tenant_notifications", "public.organizations"
-  add_foreign_key "public.tenant_notifications", "public.tenant_profiles"
-  add_foreign_key "public.tenant_profiles", "public.organizations"
-  add_foreign_key "public.tenant_profiles", "public.party_accounts"
-  add_foreign_key "public.units", "public.buildings"
-  add_foreign_key "public.units", "public.organizations"
-  add_foreign_key "public.units", "public.properties"
-  add_foreign_key "public.users", "public.organizations"
-
+  add_foreign_key "access_token_revocations", "users"
+  add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
+  add_foreign_key "audit_logs", "organizations"
+  add_foreign_key "audit_logs", "users", column: "actor_id"
+  add_foreign_key "buildings", "organizations"
+  add_foreign_key "buildings", "properties"
+  add_foreign_key "damage_assessments", "inspection_items"
+  add_foreign_key "damage_assessments", "inspections"
+  add_foreign_key "damage_assessments", "organizations"
+  add_foreign_key "damage_assessments", "properties"
+  add_foreign_key "damage_assessments", "users", column: "assessed_by_id"
+  add_foreign_key "documents", "maintenance_financial_entries"
+  add_foreign_key "documents", "maintenance_requests"
+  add_foreign_key "documents", "organizations"
+  add_foreign_key "documents", "property_ownerships"
+  add_foreign_key "documents", "users", column: "published_by_id"
+  add_foreign_key "documents", "users", column: "uploaded_by_id"
+  add_foreign_key "inspection_amendments", "inspection_items"
+  add_foreign_key "inspection_amendments", "inspections"
+  add_foreign_key "inspection_amendments", "organizations"
+  add_foreign_key "inspection_amendments", "users", column: "amended_by_id"
+  add_foreign_key "inspection_items", "inspection_rooms"
+  add_foreign_key "inspection_items", "inspections"
+  add_foreign_key "inspection_items", "organizations"
+  add_foreign_key "inspection_items", "property_items", on_delete: :nullify
+  add_foreign_key "inspection_photos", "inspection_items"
+  add_foreign_key "inspection_photos", "inspection_rooms"
+  add_foreign_key "inspection_photos", "inspections"
+  add_foreign_key "inspection_photos", "organizations"
+  add_foreign_key "inspection_rooms", "inspections"
+  add_foreign_key "inspection_rooms", "organizations"
+  add_foreign_key "inspection_rooms", "rooms"
+  add_foreign_key "inspections", "organizations"
+  add_foreign_key "inspections", "properties"
+  add_foreign_key "inspections", "users", column: "inspector_id"
+  add_foreign_key "item_types", "organizations"
+  add_foreign_key "lease_extension_requests", "lease_renewal_proposals"
+  add_foreign_key "lease_extension_requests", "leases"
+  add_foreign_key "lease_extension_requests", "organizations"
+  add_foreign_key "lease_extension_requests", "tenant_profiles"
+  add_foreign_key "lease_extension_requests", "users", column: "requested_by_id"
+  add_foreign_key "lease_extension_requests", "users", column: "responded_by_id"
+  add_foreign_key "lease_renewal_proposals", "documents"
+  add_foreign_key "lease_renewal_proposals", "leases"
+  add_foreign_key "lease_renewal_proposals", "leases", column: "resulting_lease_id"
+  add_foreign_key "lease_renewal_proposals", "organizations"
+  add_foreign_key "lease_renewal_proposals", "users", column: "created_by_id"
+  add_foreign_key "lease_renewal_proposals", "users", column: "responded_by_id"
+  add_foreign_key "leases", "leases", column: "previous_lease_id"
+  add_foreign_key "leases", "organizations"
+  add_foreign_key "leases", "parties", column: "tenant_id"
+  add_foreign_key "leases", "properties"
+  add_foreign_key "leases", "units"
+  add_foreign_key "linkwa_checkouts", "organization_subscriptions"
+  add_foreign_key "linkwa_payments", "linkwa_checkouts"
+  add_foreign_key "linkwa_payments", "organization_subscriptions"
+  add_foreign_key "maintenance_cost_allocations", "leases"
+  add_foreign_key "maintenance_cost_allocations", "maintenance_requests"
+  add_foreign_key "maintenance_cost_allocations", "organizations"
+  add_foreign_key "maintenance_cost_allocations", "parties"
+  add_foreign_key "maintenance_cost_allocations", "property_ownerships"
+  add_foreign_key "maintenance_cost_allocations", "users", column: "approved_by_id"
+  add_foreign_key "maintenance_financial_entries", "maintenance_financial_entries", column: "invoice_id"
+  add_foreign_key "maintenance_financial_entries", "maintenance_requests"
+  add_foreign_key "maintenance_financial_entries", "organizations"
+  add_foreign_key "maintenance_financial_entries", "parties"
+  add_foreign_key "maintenance_financial_entries", "users", column: "decision_by_id"
+  add_foreign_key "maintenance_financial_entries", "users", column: "recorded_by_id"
+  add_foreign_key "maintenance_request_updates", "maintenance_requests"
+  add_foreign_key "maintenance_request_updates", "organizations"
+  add_foreign_key "maintenance_request_updates", "users", column: "author_id"
+  add_foreign_key "maintenance_request_updates", "users", column: "published_by_id"
+  add_foreign_key "maintenance_requests", "damage_assessments", column: "source_damage_assessment_id"
+  add_foreign_key "maintenance_requests", "inspection_items", column: "source_inspection_item_id"
+  add_foreign_key "maintenance_requests", "inspections", column: "source_inspection_id"
+  add_foreign_key "maintenance_requests", "leases"
+  add_foreign_key "maintenance_requests", "maintenance_schedules"
+  add_foreign_key "maintenance_requests", "organizations"
+  add_foreign_key "maintenance_requests", "parties", column: "contractor_id"
+  add_foreign_key "maintenance_requests", "properties"
+  add_foreign_key "maintenance_requests", "rooms"
+  add_foreign_key "maintenance_requests", "units"
+  add_foreign_key "maintenance_requests", "users", column: "approved_by_id"
+  add_foreign_key "maintenance_requests", "users", column: "assigned_to_id"
+  add_foreign_key "maintenance_requests", "users", column: "closed_by_id"
+  add_foreign_key "maintenance_requests", "users", column: "rejected_by_id"
+  add_foreign_key "maintenance_requests", "users", column: "reported_by_id"
+  add_foreign_key "maintenance_requests", "users", column: "responsibility_reviewed_by_id"
+  add_foreign_key "maintenance_requests", "users", column: "verified_by_id"
+  add_foreign_key "maintenance_schedules", "organizations"
+  add_foreign_key "maintenance_schedules", "parties", column: "contractor_id"
+  add_foreign_key "maintenance_schedules", "properties"
+  add_foreign_key "maintenance_schedules", "rooms"
+  add_foreign_key "maintenance_schedules", "units"
+  add_foreign_key "maintenance_schedules", "users", column: "assigned_to_id"
+  add_foreign_key "maintenance_schedules", "users", column: "created_by_id"
+  add_foreign_key "organization_memberships", "organizations"
+  add_foreign_key "organization_memberships", "users"
+  add_foreign_key "organization_subscriptions", "organizations"
+  add_foreign_key "parties", "organizations"
+  add_foreign_key "party_accounts", "organizations"
+  add_foreign_key "party_accounts", "parties"
+  add_foreign_key "party_accounts", "users"
+  add_foreign_key "party_accounts", "users", column: "revoked_by_id"
+  add_foreign_key "party_accounts", "users", column: "verified_by_id"
+  add_foreign_key "platform_administrator_grants", "users"
+  add_foreign_key "platform_administrator_grants", "users", column: "granted_by_id"
+  add_foreign_key "platform_administrator_grants", "users", column: "revoked_by_id"
+  add_foreign_key "properties", "organizations"
+  add_foreign_key "property_assignments", "organizations"
+  add_foreign_key "property_assignments", "properties"
+  add_foreign_key "property_assignments", "users"
+  add_foreign_key "property_items", "buildings"
+  add_foreign_key "property_items", "item_types"
+  add_foreign_key "property_items", "organizations"
+  add_foreign_key "property_items", "properties"
+  add_foreign_key "property_items", "rooms"
+  add_foreign_key "property_items", "units"
+  add_foreign_key "property_ownerships", "organizations"
+  add_foreign_key "property_ownerships", "parties"
+  add_foreign_key "property_ownerships", "properties"
+  add_foreign_key "property_ownerships", "users", column: "verified_by_id"
+  add_foreign_key "property_photos", "organizations"
+  add_foreign_key "property_photos", "properties"
+  add_foreign_key "property_photos", "users", column: "published_by_id"
+  add_foreign_key "property_photos", "users", column: "uploaded_by_id"
+  add_foreign_key "rooms", "buildings"
+  add_foreign_key "rooms", "organizations"
+  add_foreign_key "rooms", "properties"
+  add_foreign_key "rooms", "units"
+  add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_ready_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_recurring_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "solid_queue_scheduled_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
+  add_foreign_key "tenant_invitations", "leases"
+  add_foreign_key "tenant_invitations", "organizations"
+  add_foreign_key "tenant_invitations", "parties", column: "tenant_party_id"
+  add_foreign_key "tenant_invitations", "properties"
+  add_foreign_key "tenant_invitations", "users", column: "accepted_user_id"
+  add_foreign_key "tenant_invitations", "users", column: "invited_by_id"
+  add_foreign_key "tenant_invitations", "users", column: "revoked_by_id"
+  add_foreign_key "tenant_notifications", "lease_extension_requests"
+  add_foreign_key "tenant_notifications", "lease_renewal_proposals"
+  add_foreign_key "tenant_notifications", "leases"
+  add_foreign_key "tenant_notifications", "maintenance_request_updates"
+  add_foreign_key "tenant_notifications", "organizations"
+  add_foreign_key "tenant_notifications", "tenant_profiles"
+  add_foreign_key "tenant_profiles", "organizations"
+  add_foreign_key "tenant_profiles", "party_accounts"
+  add_foreign_key "units", "buildings"
+  add_foreign_key "units", "organizations"
+  add_foreign_key "units", "properties"
+  add_foreign_key "users", "organizations"
 end

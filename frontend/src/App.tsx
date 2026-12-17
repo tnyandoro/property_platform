@@ -147,7 +147,14 @@ function App() {
         setUser(nextUser)
       }} />
     }
-    if (currentPath === '/register') return <RegistrationPage />
+    if (currentPath === '/register') {
+      return <RegistrationPage onRegister={(nextUser, token) => {
+        localStorage.setItem('property_platform_token', token)
+        localStorage.setItem('property_platform_user', JSON.stringify(nextUser))
+        window.history.replaceState({}, '', '/dashboard')
+        setUser(nextUser)
+      }} />
+    }
     return <PublicLandingPage />
   }
 

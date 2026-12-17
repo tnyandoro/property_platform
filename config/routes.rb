@@ -8,6 +8,7 @@ Rails.application.routes.draw do
   namespace :api do
     namespace :v1 do
       post "login", to: "sessions#create"
+      post "registrations", to: "registrations#create"
       delete "logout", to: "sessions#destroy"
       post "password/forgot", to: "password_resets#create"
       post "password/reset", to: "password_resets#update"
