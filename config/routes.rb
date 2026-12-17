@@ -9,6 +9,8 @@ Rails.application.routes.draw do
     namespace :v1 do
       post "login", to: "sessions#create"
       post "registrations", to: "registrations#create"
+      post "email/verification/confirm", to: "email_verifications#confirm"
+      post "email/verification/resend", to: "email_verifications#resend"
       delete "logout", to: "sessions#destroy"
       post "password/forgot", to: "password_resets#create"
       post "password/reset", to: "password_resets#update"
