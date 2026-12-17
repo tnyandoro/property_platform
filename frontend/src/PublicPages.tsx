@@ -142,7 +142,7 @@ function VerificationResendForm({ initialEmail }: { initialEmail: string }) {
     setSent(false)
     setSending(true)
     try {
-      const result = await api<{ message: string }>('/email/verification/resend', {
+      await api<{ message: string }>('/email/verification/resend', {
         method: 'POST',
         body: JSON.stringify({ email }),
       })
