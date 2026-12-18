@@ -3,9 +3,9 @@ class Country < ApplicationRecord
   has_many :country_currencies, dependent: :restrict_with_error
   has_many :currencies, through: :country_currencies
 
-  validates :iso_code, presence: true, uniqueness: true, format: { with: /\\A[A-Z]{2}\\z/ }
+  validates :iso_code, presence: true, uniqueness: true, format: { with: /\A[A-Z]{2}\z/ }
   validates :name, :phone_calling_code, presence: true
-  validates :phone_calling_code, format: { with: /\\A\\+[1-9]\\d{0,3}\\z/ }
+  validates :phone_calling_code, format: { with: /\A\+[1-9]\d{0,3}\z/ }
 
   scope :active, -> { where(active: true) }
 
