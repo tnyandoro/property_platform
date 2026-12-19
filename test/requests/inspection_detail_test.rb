@@ -7,7 +7,8 @@ class InspectionDetailTest < ActionDispatch::IntegrationTest
       email: "inspector@example.com",
       first_name: "Iris",
       last_name: "Inspector",
-      password: "password123"
+      password: "password123",
+      email_verified_at: Time.current
     )
     @property = @organization.properties.create!(name: "Inspection House", property_type: "residential")
     @property.property_assignments.create!(
@@ -156,7 +157,8 @@ class InspectionDetailTest < ActionDispatch::IntegrationTest
       email: "other.inspector@example.com",
       first_name: "Olive",
       last_name: "Inspector",
-      password: "password123"
+      password: "password123",
+      email_verified_at: Time.current
     )
     other_property = other_organization.properties.create!(
       name: "Other Inspection House",

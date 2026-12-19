@@ -324,7 +324,8 @@ class PasswordResetsTest < ActionDispatch::IntegrationTest
       first_name: "Test",
       last_name: "User",
       password: "OldPassword123!",
-      organization_role: "administrator"
+      organization_role: "administrator",
+      email_verified_at: Time.current
     )
   end
 

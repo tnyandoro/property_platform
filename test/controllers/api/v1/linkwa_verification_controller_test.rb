@@ -185,6 +185,7 @@ class LinkwaVerificationControllerTest < ActionDispatch::IntegrationTest
   private
 
   def login_as(user)
+    user.update!(email_verified_at: Time.current) if user.email_verified_at.nil?
     post "/api/v1/login", params: {
       email: user.email,
       password: "password123",
