@@ -19,6 +19,7 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
     home = Organization.create!(name: "Login home #{SecureRandom.hex(4)}")
     managed = Organization.create!(name: "Login managed #{SecureRandom.hex(4)}")
     user = create_user(home, "multi-org")
+    user.update!(email_verified_at: Time.current)
     user.organization_memberships.create!(
       organization: managed,
       role: "administrator",
