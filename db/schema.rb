@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1292,4 +1292,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
   add_foreign_key "units", "organizations"
   add_foreign_key "units", "properties"
   add_foreign_key "users", "organizations"
+  add_foreign_key "countries", "currencies", column: "default_currency_id"
+  add_foreign_key "country_currencies", "countries"
+  add_foreign_key "country_currencies", "currencies"
 end
