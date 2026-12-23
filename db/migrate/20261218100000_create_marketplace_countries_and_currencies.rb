@@ -33,7 +33,6 @@ class CreateMarketplaceCountriesAndCurrencies < ActiveRecord::Migration[8.1]
       t.index [ :country_id, :is_default ], unique: true, where: "is_default = TRUE",
               name: "index_country_currencies_one_default_per_country"
     end
-
   end
 
   def down
@@ -41,5 +40,4 @@ class CreateMarketplaceCountriesAndCurrencies < ActiveRecord::Migration[8.1]
     drop_table :countries
     drop_table :currencies
   end
-
 end
