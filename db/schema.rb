@@ -87,6 +87,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.index ["property_id"], name: "index_buildings_on_property_id"
   end
 
+  create_table "countries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "iso_code", limit: 2, null: false
+    t.string "name", null: false
+    t.string "phone_calling_code", limit: 5, null: false
+    t.uuid "default_currency_id", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["default_currency_id"], name: "index_countries_on_default_currency_id"
+    t.index ["iso_code"], name: "index_countries_on_iso_code", unique: true
+    t.check_constraint "iso_code::text ~ '^[A-Z]{2}$'::text", name: "countries_iso_code_format"
+  end
+
+  create_table "country_currencies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "country_id", null: false
+    t.uuid "currency_id", null: false
+    t.boolean "is_default", default: false, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country_id", "currency_id"], name: "index_country_currencies_on_country_id_and_currency_id", unique: true
+    t.index ["country_id", "is_default"], name: "index_country_currencies_one_default_per_country", unique: true, where: "(is_default = true)"
+    t.index ["country_id"], name: "index_country_currencies_on_country_id"
+    t.index ["currency_id"], name: "index_country_currencies_on_currency_id"
+  end
+
+  create_table "currencies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "code", limit: 3, null: false
+    t.string "name", null: false
+    t.string "symbol", null: false
+    t.integer "decimal_places", default: 2, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_currencies_on_code", unique: true
+    t.check_constraint "code::text ~ '^[A-Z]{3}$'::text", name: "currencies_iso_code_format"
+    t.check_constraint "decimal_places >= 0 AND decimal_places <= 4", name: "currencies_decimal_places_range"
+  end
+
   create_table "damage_assessments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.decimal "agreed_cost", precision: 12, scale: 2
     t.uuid "assessed_by_id", null: false
