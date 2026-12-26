@@ -4,7 +4,7 @@ class VendorAppointment < ApplicationRecord
   has_many :vendor_appointment_notifications, dependent: :restrict_with_error
 
   STATUSES = %w[requested confirmed declined cancelled completed].freeze
-  DURATIONS = [ 15, 30, 45, 60, 90, 120, 180, 240, 480 ].freeze
+  DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 480].freeze
 
   validates :customer_name, :customer_email, :customer_phone, :subject, :starts_at, presence: true
   validates :customer_name, length: { maximum: 120 }
