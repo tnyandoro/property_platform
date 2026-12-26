@@ -52,15 +52,14 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
   end
 
   test "filters vendors by text category and service location" do
-    get "/api/v1/marketplace/vendors",
-        params: {
-          q: "electrical",
-          category: @category.slug,
-          country: @country.iso_code.downcase,
-          city: "JOHANNESBURG",
-          suburb: "Fourways"
-        },
-        as: :json
+    query = URI.encode_www_form(
+      q: "electrical",
+      category: @category.slug,
+      country: @country.iso_code.downcase,
+      city: "JOHANNESBURG",
+      suburb: "Fourways"
+    )
+    get "/api/v1/marketplace/vendors?#{query}", as: :json
 
     assert_response :success, "Unexpected response: #{response.status} #{response.body}"
     results = response.parsed_body.fetch("data")
@@ -86,21 +85,24 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
     )
     child_vendor.vendor_service_categories.create!(service_category: child)
 
-    get "/api/v1/marketplace/vendors", params: { category: @category.slug }, as: :json
+    query = URI.encode_www_form(category: @category.slug)
+    get "/api/v1/marketplace/vendors?#{query}", as: :json
 
     assert_response :success, "Unexpected response: #{response.status} #{response.body}"
     assert_includes response.parsed_body.fetch("data").map { |item| item.fetch("id") }, child_vendor.id
   end
 
   test "paginates results and caps page size" do
-    get "/api/v1/marketplace/vendors", params: { page: 1, per_page: 500 }, as: :json
+    query = URI.encode_www_form(page: 1, per_page: 500)
+    get "/api/v1/marketplace/vendors?#{query}", as: :json
 
     assert_response :success, "Unexpected response: #{response.status} #{response.body}"
     assert_equal 50, response.parsed_body.fetch("meta").fetch("per_page")
   end
 
   test "rejects invalid pagination values" do
-    get "/api/v1/marketplace/vendors", params: { page: "zero" }, as: :json
+    query = URI.encode_www_form(page: "zero")
+    get "/api/v1/marketplace/vendors?#{query}", as: :json
 
     assert_response :bad_request, "Unexpected response: #{response.status} #{response.body}"
   end
