@@ -1378,7 +1378,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
   add_foreign_key "vendor_memberships", "users", column: "added_by_id", on_delete: :restrict
   add_foreign_key "vendor_memberships", "users", on_delete: :restrict
   add_foreign_key "vendor_memberships", "vendor_businesses", on_delete: :restrict
-end::text", name: "vendor_businesses_slug_format"
+end
+::text", name: "vendor_businesses_slug_format"
     t.check_constraint "status::text = 'verified'::text AND verified_at IS NOT NULL OR status::text <> 'verified'::text AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'verified'::character varying, 'rejected'::character varying, 'suspended'::character varying]::text[])", name: "vendor_businesses_status_check"
   end
