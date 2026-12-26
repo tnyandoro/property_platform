@@ -1,7 +1,20 @@
 require "test_helper"
-require "minitest/mock"
 
 class Geocoding::Providers::GoogleMapsTest < ActiveSupport::TestCase
+  class FakeHttp
+    def initialize(response)
+      @response = response
+    end
+
+    def start(*_args, **_options)
+      yield self
+    end
+
+    def get(_path)
+      @response
+    end
+  end
+
   test "returns coordinates from a successful Google response" do
     response = Net::HTTPOK.new("1.1", "200", "OK")
     response.instance_variable_set(:@read, true)
@@ -9,13 +22,11 @@ class Geocoding::Providers::GoogleMapsTest < ActiveSupport::TestCase
       :@body,
       { status: "OK", results: [ { geometry: { location: { lat: -26.2041, lng: 28.0473 } } } ] }.to_json
     )
-    http = Object.new
-    http.define_singleton_method(:get) { |_path| response }
 
-    result = nil
-    Net::HTTP.stub(:start, ->(*_args, **_options, &block) { block.call(http) }) do
-      result = Geocoding::Providers::GoogleMaps.new(api_key: "test-key").geocode("Johannesburg, South Africa")
-    end
+    result = Geocoding::Providers::GoogleMaps.new(
+      api_key: "test-key",
+      http: FakeHttp.new(response)
+    ).geocode("Johannesburg, South Africa")
 
     assert_equal({ latitude: -26.2041, longitude: 28.0473 }, result)
   end
@@ -24,13 +35,11 @@ class Geocoding::Providers::GoogleMapsTest < ActiveSupport::TestCase
     response = Net::HTTPOK.new("1.1", "200", "OK")
     response.instance_variable_set(:@read, true)
     response.instance_variable_set(:@body, { status: "ZERO_RESULTS", results: [] }.to_json)
-    http = Object.new
-    http.define_singleton_method(:get) { |_path| response }
 
-    result = nil
-    Net::HTTP.stub(:start, ->(*_args, **_options, &block) { block.call(http) }) do
-      result = Geocoding::Providers::GoogleMaps.new(api_key: "test-key").geocode("Unknown Place")
-    end
+    result = Geocoding::Providers::GoogleMaps.new(
+      api_key: "test-key",
+      http: FakeHttp.new(response)
+    ).geocode("Unknown Place")
 
     assert_nil result
   end
