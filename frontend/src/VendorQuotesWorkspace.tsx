@@ -51,6 +51,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
   const [expiresAt, setExpiresAt] = useState('')
   const [showComposer, setShowComposer] = useState(false)
   const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null)
+  const [editingCurrency, setEditingCurrency] = useState<Quote['currency'] | null>(null)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -129,7 +130,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
           method: editingQuoteId ? 'PATCH' : 'POST',
           body: JSON.stringify({
             quote: {
-              currency_id: currency.id,
+              currency_id: editingCurrency?.id || currency.id,
               amount_minor_units: Math.round(numericAmount * (10 ** currency.decimal_places)),
               description: description.trim(),
               terms: terms.trim() || undefined,
@@ -145,6 +146,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
       setExpiresAt('')
       setShowComposer(false)
       setEditingQuoteId(null)
+      setEditingCurrency(null)
       setNotice(editingQuoteId ? 'Draft quotation updated.' : 'Draft quotation saved.')
     } catch (err) {
       setError((err as Error).message)
@@ -175,6 +177,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
   function editDraft(quote: Quote) {
     const localExpiry = quote.expires_at ? new Date(new Date(quote.expires_at).getTime() - new Date(quote.expires_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''
     setEditingQuoteId(quote.id)
+    setEditingCurrency(quote.currency)
     setAmount((quote.amount_minor_units / (10 ** quote.currency.decimal_places)).toFixed(quote.currency.decimal_places))
     setDescription(quote.description)
     setTerms(quote.terms || '')
@@ -235,7 +238,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
           {!selectedEnquiry ? <div className="vendor-quotes-empty large"><FileText size={28} /><h2>Select an enquiry</h2><p>Choose a customer enquiry to review its details and prepare a quotation.</p></div> : <>
             <div className="vendor-quotes-section-heading">
               <div><p className="eyebrow">Selected enquiry</p><h2>{selectedEnquiry.subject}</h2></div>
-              {vendor && ['owner', 'manager'].includes(vendor.role) && <button className="primary-button" type="button" onClick={() => { setEditingQuoteId(null); setAmount(''); setDescription(''); setTerms(''); setExpiresAt(''); setShowComposer((value) => !value); setError('') }}><Plus size={16} /> New quotation</button>}
+              {vendor && ['owner', 'manager'].includes(vendor.role) && <button className="primary-button" type="button" onClick={() => { setEditingQuoteId(null); setEditingCurrency(null); setAmount(''); setDescription(''); setTerms(''); setExpiresAt(''); setShowComposer((value) => !value); setError('') }}><Plus size={16} /> New quotation</button>}
             </div>
             <div className="vendor-enquiry-summary">
               <div><span>Customer</span><strong>{selectedEnquiry.contact?.name || 'Customer'}</strong></div>
@@ -245,8 +248,8 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
             </div>
 
             {showComposer && <form className="vendor-quote-composer" onSubmit={createDraft}>
-              <div className="vendor-quotes-section-heading"><div><p className="eyebrow">Draft quotation</p><h3>{editingQuoteId ? 'Edit quotation' : 'Create quotation'}</h3></div><button type="button" className="text-link" onClick={() => { setShowComposer(false); setEditingQuoteId(null) }}>Cancel</button></div>
-              <label>Amount ({currency?.code || 'currency'})<input type="number" min="0.01" step={String(1 / (10 ** (currency?.decimal_places ?? 2)))} value={amount} onChange={(event) => setAmount(event.target.value)} required /></label>
+              <div className="vendor-quotes-section-heading"><div><p className="eyebrow">Draft quotation</p><h3>{editingQuoteId ? 'Edit quotation' : 'Create quotation'}</h3></div><button type="button" className="text-link" onClick={() => { setShowComposer(false); setEditingQuoteId(null); setEditingCurrency(null) }}>Cancel</button></div>
+              <label>Amount ({editingCurrency?.code || currency?.code || 'currency'})<input type="number" min="0.01" step={String(1 / (10 ** (currency?.decimal_places ?? 2)))} value={amount} onChange={(event) => setAmount(event.target.value)} required /></label>
               <label>Work included<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} maxLength={10000} required /></label>
               <label>Terms and conditions<textarea value={terms} onChange={(event) => setTerms(event.target.value)} rows={2} maxLength={10000} /></label>
               <label>Quotation expires<input type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} required /></label>
