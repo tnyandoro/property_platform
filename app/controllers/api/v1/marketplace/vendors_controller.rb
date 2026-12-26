@@ -7,12 +7,14 @@ module Api
 
         DEFAULT_PER_PAGE = 20
         MAX_PER_PAGE = 50
+        MAX_DISTANCE_KM = 500
 
         def index
           vendors = VendorBusiness.active
           vendors = filter_by_query(vendors)
           vendors = filter_by_category(vendors)
           vendors = filter_by_service_area(vendors)
+          vendors = filter_by_distance(vendors)
 
           total_count = vendors.distinct.count(:id)
           page = positive_integer_param(:page, default: 1)
@@ -79,6 +81,57 @@ module Api
 
           scope.joins(:vendor_service_areas)
                .where(vendor_service_areas: { id: areas.select(:id) })
+        end
+
+        def filter_by_distance(scope)
+          supplied = %i[latitude longitude radius_km].select { |key| params[key].present? }
+          return scope if supplied.empty?
+
+          unless supplied.size == 3
+            raise ActionController::BadRequest, "latitude, longitude, and radius_km must be provided together"
+          end
+
+          latitude = bounded_coordinate(:latitude, minimum: -90, maximum: 90)
+          longitude = bounded_coordinate(:longitude, minimum: -180, maximum: 180)
+          radius = decimal_param(:radius_km)
+          unless radius.positive? && radius <= MAX_DISTANCE_KM
+            raise ActionController::BadRequest, "radius_km must be greater than 0 and at most #{MAX_DISTANCE_KM}"
+          end
+
+          distance_sql = <<~SQL.squish
+            6371 * ACOS(LEAST(1.0, GREATEST(-1.0,
+              COS(RADIANS(:latitude)) * COS(RADIANS(latitude)) *
+              COS(RADIANS(longitude) - RADIANS(:longitude)) +
+              SIN(RADIANS(:latitude)) * SIN(RADIANS(latitude))
+            )))
+          SQL
+          condition = ActiveRecord::Base.sanitize_sql_array([
+            "(#{distance_sql}) <= :radius + COALESCE(coverage_radius_km, 0)",
+            latitude: latitude,
+            longitude: longitude,
+            radius: radius
+          ])
+
+          matching_areas = VendorServiceArea.where.not(latitude: nil).where.not(longitude: nil).where(condition)
+          scope.joins(:vendor_service_areas)
+               .where(vendor_service_areas: { id: matching_areas.select(:id) })
+        end
+
+        def bounded_coordinate(key, minimum:, maximum:)
+          value = decimal_param(key)
+          unless value.between?(minimum, maximum)
+            raise ActionController::BadRequest, "#{key} must be between #{minimum} and #{maximum}"
+          end
+
+          value
+        end
+
+        def decimal_param(key)
+          Float(params[key].to_s, exception: false).tap do |value|
+            unless value&.finite?
+              raise ActionController::BadRequest, "#{key} must be a valid number"
+            end
+          end
         end
 
         def positive_integer_param(key, default:, maximum: nil)
