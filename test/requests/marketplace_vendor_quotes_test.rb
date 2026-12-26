@@ -176,7 +176,7 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     @vendor.vendor_memberships.create!(user: staff_user, role: "staff")
 
     get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders",
-      headers: bearer_headers(access_token(user: staff_user))
+      headers: bearer_headers(access_token(user: staff_user, membership: staff_user.membership_for(@organization)))
     assert_response :forbidden
   end
 
@@ -198,7 +198,7 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     )
   end
 
-  def access_token(user: @user)
+  def access_token(user: @user, membership: @organization_membership)
     Rails.application.message_verifier(:authentication).generate(
       {
         token_id: SecureRandom.uuid,
@@ -206,7 +206,7 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
         expires_at: 24.hours.from_now.to_i,
         user_id: user.id,
         organization_id: @organization.id,
-        membership_id: @organization_membership.id,
+        membership_id: membership.id,
         workspace: "management"
       },
       purpose: :access_token,
