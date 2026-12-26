@@ -13,11 +13,15 @@ require "rails/test_help"
 
 class ActiveSupport::TestCase
   parallelize(workers: 1)
+end
 
-  # Legacy tests predate mandatory management email verification. Keep their
-  # default users verified while verification-specific tests opt out explicitly.
-  def after_setup
-    super
-    User.where(email_verified_at: nil).update_all(email_verified_at: Time.current)
+# Legacy tests predate mandatory management email verification. Verify test
+# users when they are created so setup-time login helpers receive valid tokens.
+# Verification-specific tests can opt out with skip_test_email_verification: true.
+User.class_eval do
+  attr_accessor :skip_test_email_verification
+
+  after_create do
+    update_column(:email_verified_at, Time.current) if email_verified_at.blank? && !skip_test_email_verification
   end
 end
