@@ -14,7 +14,7 @@ class VendorQuoteMailer < ApplicationMailer
       "",
       "#{@vendor.business_name} has sent you a quotation for: #{@enquiry.subject}",
       "",
-      "Quote amount: #{@currency.symbol} #{format_amount(@quote.amount_cents, @currency.decimal_places)} #{@currency.code}",
+      "Quote amount: #{@currency.symbol} #{format_amount(@quote.amount_minor_units, @currency.decimal_places)} #{@currency.code}",
       "",
       @quote.description,
       "",
@@ -32,7 +32,7 @@ class VendorQuoteMailer < ApplicationMailer
 
   private
 
-  def format_amount(cents, decimal_places)
-    format("%.#{decimal_places}f", cents.to_d / (10**decimal_places))
+  def format_amount(minor_units, decimal_places)
+    format("%.#{decimal_places}f", minor_units.to_d / (10**decimal_places))
   end
 end
