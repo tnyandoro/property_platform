@@ -9,9 +9,11 @@ class VendorQuote < ApplicationRecord
   validates :amount_minor_units, numericality: { only_integer: true, greater_than: 0 }
   validates :description, presence: true, length: { maximum: 10_000 }
   validates :terms, length: { maximum: 10_000 }, allow_nil: true
+  validates :response_note, length: { maximum: 2_000 }, allow_nil: true
   validates :status, inclusion: { in: STATUSES }
   validate :membership_must_belong_to_enquiry_vendor
   validate :currency_must_be_supported_by_vendor_country
+  validate :enquiry_must_be_open_for_quotation
 
   scope :recent, -> { order(created_at: :desc, id: :desc) }
   scope :active, -> { where(status: %w[draft sent]) }
@@ -60,6 +62,12 @@ class VendorQuote < ApplicationRecord
     return if vendor_membership.vendor_business_id == vendor_enquiry.vendor_business_id
 
     errors.add(:vendor_membership, "must belong to the enquiry vendor")
+  end
+
+  def enquiry_must_be_open_for_quotation
+    return if vendor_enquiry.blank? || %w[new in_progress quoted].include?(vendor_enquiry.status)
+
+    errors.add(:vendor_enquiry, "is no longer accepting quotations")
   end
 
   def currency_must_be_supported_by_vendor_country
