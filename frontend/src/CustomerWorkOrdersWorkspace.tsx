@@ -104,7 +104,7 @@ export function CustomerWorkOrdersWorkspace({ onClose }: Props) {
       <div className="customer-work-order-toolbar"><span>Jobs linked to your account and organisation</span><button className="secondary-button" type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} /> Refresh</button></div>
       {loading ? <div className="customer-work-orders-empty"><span className="spinner" /> Loading your work orders…</div> : orders.length ? <div className="customer-work-order-list">
         {orders.map((order) => {
-          const latestResponse = order.customer_responses.at(-1)
+          const latestResponse = order.customer_responses[order.customer_responses.length - 1]
           const alreadyConfirmed = latestResponse?.response_type === 'confirmed'
           return <article className="customer-work-order-card" key={order.id}>
             <div className="customer-work-order-heading"><div><p className="eyebrow">{order.property?.name || 'Marketplace job'}</p><h2>{order.subject}</h2><p className="customer-work-order-vendor">Provided by <strong>{order.vendor.name}</strong></p></div><span className={`customer-work-order-status status-${order.status}`}>{order.status.replace('_', ' ')}</span></div>
