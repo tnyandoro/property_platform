@@ -6,7 +6,7 @@ module Api
         skip_before_action :authenticate_user!, only: %i[availability create]
         before_action :authenticate_optional_user!, only: :create
         before_action :set_public_vendor, only: %i[availability create]
-        before_action :set_vendor_membership, except: %i[availability create customer_index customer_cancel customer_reschedule]
+        before_action :set_vendor_membership, except: %i[availability create customer_index export_customer_calendar customer_cancel customer_reschedule]
         before_action :set_appointment, only: %i[respond customer_cancel customer_reschedule respond_reschedule]
 
         def availability
@@ -38,6 +38,30 @@ module Api
 
           appointments = VendorAppointment.where(user: current_user).includes(:vendor_business).order(starts_at: :desc).limit(100)
           render json: { data: appointments.map { |appointment| serialize_appointment(appointment, include_contact: false) } }
+        end
+
+        def export_customer_calendar
+          return render_unauthorized unless current_user
+
+          appointments = VendorAppointment.where(user: current_user, status: %w[requested confirmed])
+            .where("starts_at >= ?", Time.current).includes(:vendor_business).order(:starts_at)
+          calendar = VendorAppointmentCalendar.new(appointments, calendar_name: "My PropaKeep Appointments").render
+          send_data calendar, filename: "propakeep-appointments.ics",
+            type: "text/calendar; charset=utf-8", disposition: "attachment"
+        end
+
+        def export_vendor_calendar
+          return render_forbidden unless manager?
+
+          appointments = @vendor_business.vendor_appointments.where(status: %w[requested confirmed])
+            .where("starts_at >= ?", Time.current).includes(:vendor_business).order(:starts_at)
+          calendar = VendorAppointmentCalendar.new(
+            appointments,
+            calendar_name: "#{@vendor_business.business_name} Appointments",
+            include_customer_details: true
+          ).render
+          send_data calendar, filename: "#{@vendor_business.slug}-appointments.ics",
+            type: "text/calendar; charset=utf-8", disposition: "attachment"
         end
 
         def customer_cancel
