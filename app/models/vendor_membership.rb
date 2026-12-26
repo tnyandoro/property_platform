@@ -57,7 +57,8 @@ class VendorMembership < ApplicationRecord
         !(role == "owner" && status == "active")
     end
 
-    return false unless owner?
+    was_active_owner = role_in_database == "owner" && status_in_database == "active"
+    return false unless was_active_owner
     return false if role == "owner" && status == "active"
 
     true
