@@ -13,7 +13,7 @@ class VendorAppointment < ApplicationRecord
   validates :message, length: { maximum: 3000 }
   validates :status, inclusion: { in: STATUSES }
   validates :duration_minutes, inclusion: { in: DURATIONS }
-  validate :appointment_must_fit_availability
+  validate :appointment_must_fit_availability, on: :create
   validate :appointment_must_not_overlap, on: :create
   validate :response_metadata_must_be_consistent
 
