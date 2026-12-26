@@ -69,6 +69,8 @@ class VendorEnquiryNotificationDeliveryJobTest < ActiveJob::TestCase
   end
 
   test "skips delivery when the vendor membership is no longer active" do
+    backup_owner = create_user("backup-owner")
+    @vendor.vendor_memberships.create!(user: backup_owner, role: "owner")
     @membership.update!(status: "suspended")
 
     VendorEnquiryNotificationDeliveryJob.perform_now(@notification.id)
