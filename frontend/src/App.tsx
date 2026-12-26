@@ -150,7 +150,7 @@ function App() {
   if (currentPath === '/accept-tenant-invitation') return <TenantInvitationActivation />
   if (currentPath === '/reset-password') return <PasswordReset />
   if (currentPath === '/verify-email') return <EmailVerificationPage />
-  if (/^\\/marketplace\\/quotes\\/[^/]+\\/respond$/.test(currentPath)) return <QuoteResponsePage />
+  if (/^\/marketplace\/quotes\/[^/]+\/respond$/.test(currentPath)) return <QuoteResponsePage />
   if (currentPath === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
 
   if (!user) {
