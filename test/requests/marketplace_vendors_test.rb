@@ -43,7 +43,7 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/marketplace/vendors", as: :json
 
-    assert_response :success
+    assert_response :success, "Unexpected response: #{response.status} #{response.body}"
     body = response.parsed_body
 
     assert_equal [ @vendor.id ], body.fetch("data").map { |item| item.fetch("id") }
@@ -62,7 +62,7 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
         },
         as: :json
 
-    assert_response :success
+    assert_response :success, "Unexpected response: #{response.status} #{response.body}"
     results = response.parsed_body.fetch("data")
 
     assert_equal [ @vendor.id ], results.map { |item| item.fetch("id") }
@@ -88,21 +88,21 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/marketplace/vendors", params: { category: @category.slug }, as: :json
 
-    assert_response :success
+    assert_response :success, "Unexpected response: #{response.status} #{response.body}"
     assert_includes response.parsed_body.fetch("data").map { |item| item.fetch("id") }, child_vendor.id
   end
 
   test "paginates results and caps page size" do
     get "/api/v1/marketplace/vendors", params: { page: 1, per_page: 500 }, as: :json
 
-    assert_response :success
+    assert_response :success, "Unexpected response: #{response.status} #{response.body}"
     assert_equal 50, response.parsed_body.fetch("meta").fetch("per_page")
   end
 
   test "rejects invalid pagination values" do
     get "/api/v1/marketplace/vendors", params: { page: "zero" }, as: :json
 
-    assert_response :bad_request
+    assert_response :bad_request, "Unexpected response: #{response.status} #{response.body}"
   end
 
   private
