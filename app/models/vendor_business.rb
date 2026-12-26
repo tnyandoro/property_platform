@@ -29,7 +29,7 @@ class VendorBusiness < ApplicationRecord
   validates :contact_email, presence: true, format: { with: URI::MailTo::EMAIL_REGEXP }
   validates :contact_phone, presence: true
   validates :registration_number, uniqueness: { scope: :registration_country_id }, allow_nil: true
-  validates :time_zone, inclusion: { in: ActiveSupport::TimeZone.all.map(&:name) }
+  validate :time_zone_must_be_valid
 
   validate :registration_details_must_be_consistent
   validate :verification_metadata_must_be_consistent
@@ -40,6 +40,12 @@ class VendorBusiness < ApplicationRecord
   scope :suspended, -> { where(status: "suspended") }
 
   private
+
+  def time_zone_must_be_valid
+    TZInfo::Timezone.get(time_zone)
+  rescue TZInfo::InvalidTimezoneIdentifier
+    errors.add(:time_zone, "is not a valid time zone")
+  end
 
   def registration_details_must_be_consistent
     return if registration_number.blank? && registration_country_id.blank?
