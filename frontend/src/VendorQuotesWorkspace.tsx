@@ -24,6 +24,8 @@ type Enquiry = {
 type Quote = {
   id: string
   vendor_enquiry_id: string
+  vendor?: { id: string; name: string }
+  enquiry_subject?: string
   amount_minor_units: number
   currency: { id: string; code: string; symbol: string; decimal_places: number }
   description: string
@@ -292,6 +294,7 @@ export function QuoteResponsePage() {
       <p className="eyebrow">PropaKeep · Vendor quotation</p>
       {loading ? <p>Loading your quotation…</p> : error && !quote ? <div className="form-error" role="alert">{error}</div> : quote && <>
         <h1>{complete ? 'Thank you for responding.' : 'Your quotation'}</h1>
+        <p className="quote-response-vendor">{quote.vendor?.name} · {quote.enquiry_subject}</p>
         <p className="quote-response-vendor">{quote.description}</p>
         <strong className="quote-response-amount">{amountLabel}</strong>
         {quote.terms && <div className="quote-response-terms"><strong>Terms</strong><p>{quote.terms}</p></div>}
