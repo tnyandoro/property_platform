@@ -1,7 +1,7 @@
 class CreateVendorWorkOrders < ActiveRecord::Migration[8.1]
   def change
     create_table :vendor_work_orders, id: :uuid do |t|
-      t.references :vendor_quote, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
+      t.references :vendor_quote, null: false, type: :uuid, foreign_key: { on_delete: :restrict }, index: { unique: true }
       t.references :vendor_enquiry, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
       t.references :vendor_business, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
       t.references :vendor_membership, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
@@ -14,7 +14,6 @@ class CreateVendorWorkOrders < ActiveRecord::Migration[8.1]
       t.timestamps
     end
 
-    add_index :vendor_work_orders, :vendor_quote_id, unique: true
     add_index :vendor_work_orders, [ :vendor_business_id, :status, :created_at ]
     add_check_constraint :vendor_work_orders,
                          "status IN ('scheduled', 'in_progress', 'completed', 'cancelled')",
