@@ -21,6 +21,7 @@ Rails.application.routes.draw do
         patch "vendor_businesses/:vendor_business_id/quotes/:id", to: "vendor_quotes#update"
         post "vendor_businesses/:vendor_business_id/quotes/:id/send", to: "vendor_quotes#send_quote"
         post "vendor_businesses/:vendor_business_id/quotes/:id/withdraw", to: "vendor_quotes#withdraw_quote"
+        get "customer/work_orders", to: "customer_work_orders#index"
         get "vendor_businesses/:vendor_business_id/work_orders", to: "vendor_work_orders#index"
         patch "vendor_businesses/:vendor_business_id/work_orders/:id", to: "vendor_work_orders#update"
         post "vendor_businesses/:vendor_business_id/work_orders/:id/start", to: "vendor_work_orders#start"
