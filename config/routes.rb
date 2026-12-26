@@ -15,6 +15,10 @@ Rails.application.routes.draw do
         post "vendors/:vendor_slug/enquiries", to: "vendor_enquiries#create"
         get "vendor_businesses/:vendor_business_id/enquiries", to: "vendor_enquiries#index"
         patch "vendor_businesses/:vendor_business_id/enquiries/:id", to: "vendor_enquiries#update"
+        get "vendor_businesses/:vendor_business_id/enquiries/:vendor_enquiry_id/quotes", to: "vendor_quotes#index"
+        post "vendor_businesses/:vendor_business_id/enquiries/:vendor_enquiry_id/quotes", to: "vendor_quotes#create"
+        patch "vendor_businesses/:vendor_business_id/quotes/:id", to: "vendor_quotes#update"
+        post "vendor_businesses/:vendor_business_id/quotes/:id/send", to: "vendor_quotes#send_quote"
       end
       post "email/verification/confirm", to: "email_verifications#confirm"
       post "email/verification/resend", to: "email_verifications#resend"
