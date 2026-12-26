@@ -1,0 +1,95 @@
+class VendorAppointment < ApplicationRecord
+  belongs_to :vendor_business
+  belongs_to :user, optional: true
+
+  STATUSES = %w[requested confirmed declined cancelled completed].freeze
+  DURATIONS = [ 15, 30, 45, 60, 90, 120, 180, 240, 480 ].freeze
+
+  validates :customer_name, :customer_email, :customer_phone, :subject, :starts_at, presence: true
+  validates :customer_name, length: { maximum: 120 }
+  validates :customer_email, length: { maximum: 254 }, format: { with: URI::MailTo::EMAIL_REGEXP }
+  validates :customer_phone, length: { maximum: 40 }
+  validates :subject, length: { maximum: 180 }
+  validates :message, length: { maximum: 3000 }
+  validates :status, inclusion: { in: STATUSES }
+  validates :duration_minutes, inclusion: { in: DURATIONS }
+  validate :appointment_must_fit_availability
+  validate :appointment_must_not_overlap, on: :create
+  validate :response_metadata_must_be_consistent
+
+  scope :upcoming, -> { where("starts_at >= ?", Time.current).where(status: %w[requested confirmed]).order(:starts_at) }
+
+  def respond!(decision:, response: nil)
+    raise ActiveRecord::RecordInvalid, self unless status == "requested"
+    raise ArgumentError, "Invalid appointment decision" unless %w[confirmed declined].include?(decision)
+
+    with_lock do
+      raise ActiveRecord::RecordInvalid, self unless status == "requested"
+      update!(status: decision, vendor_response: response, responded_at: Time.current)
+    end
+  end
+
+  def cancel!
+    raise ActiveRecord::RecordInvalid, self unless %w[requested confirmed].include?(status)
+
+    update!(status: "cancelled", responded_at: responded_at || Time.current)
+  end
+
+  private
+
+  def appointment_must_fit_availability
+    return if vendor_business.blank? || starts_at.blank? || duration_minutes.blank?
+
+    zone = ActiveSupport::TimeZone[vendor_business.time_zone]
+    unless zone
+      errors.add(:vendor_business, "has an invalid time zone")
+      return
+    end
+
+    local_start = starts_at.in_time_zone(zone)
+    local_end = (starts_at + duration_minutes.minutes).in_time_zone(zone)
+    date = local_start.to_date
+    exception = vendor_business.vendor_availability_exceptions.find_by(exception_on: date)
+
+    if exception
+      unless exception.available? && inside_window?(local_start, local_end, exception.starts_at, exception.ends_at)
+        errors.add(:starts_at, "is outside the vendor's availability")
+      end
+      return
+    end
+
+    windows = vendor_business.vendor_availability_rules.for_weekday(local_start.wday)
+    fits = windows.any? { |window| inside_window?(local_start, local_end, window.starts_at, window.ends_at) }
+    errors.add(:starts_at, "is outside the vendor's availability") unless fits
+  end
+
+  def inside_window?(local_start, local_end, window_start, window_end)
+    return false if window_start.blank? || window_end.blank?
+
+    start_minutes = local_start.hour * 60 + local_start.min
+    end_minutes = local_end.hour * 60 + local_end.min
+    window_start_minutes = window_start.hour * 60 + window_start.min
+    window_end_minutes = window_end.hour * 60 + window_end.min
+    start_minutes >= window_start_minutes && end_minutes <= window_end_minutes && local_start.to_date == local_end.to_date
+  end
+
+  def appointment_must_not_overlap
+    return if vendor_business.blank? || starts_at.blank? || duration_minutes.blank?
+
+    vendor_business.with_lock do
+      finish = starts_at + duration_minutes.minutes
+      overlap = vendor_business.vendor_appointments
+        .where(status: %w[requested confirmed])
+        .where("starts_at < ? AND starts_at + (duration_minutes * interval '1 minute') > ?", finish, starts_at)
+        .exists?
+      errors.add(:starts_at, "conflicts with another appointment") if overlap
+    end
+  end
+
+  def response_metadata_must_be_consistent
+    if %w[declined completed].include?(status) && responded_at.blank?
+      errors.add(:responded_at, "must be present for this status")
+    end
+    errors.add(:vendor_response, "is too long") if vendor_response.present? && vendor_response.length > 2000
+  end
+end
