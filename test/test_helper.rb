@@ -14,6 +14,8 @@ require "rails/test_help"
 class ActiveSupport::TestCase
   parallelize(workers: 1)
 
+  # Legacy tests predate mandatory management email verification. Keep their
+  # default users verified while verification-specific tests opt out explicitly.
   def after_setup
     super
     User.where(email_verified_at: nil).update_all(email_verified_at: Time.current)
