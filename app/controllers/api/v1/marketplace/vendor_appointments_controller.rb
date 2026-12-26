@@ -5,8 +5,8 @@ module Api
         skip_before_action :require_management_workspace!
         skip_before_action :authenticate_user!, only: %i[availability available_slots create]
         before_action :authenticate_optional_user!, only: :create
-        before_action :set_public_vendor, only: %i[availability create]
-        before_action :set_vendor_membership, except: %i[availability create customer_index export_customer_calendar customer_cancel customer_reschedule]
+        before_action :set_public_vendor, only: %i[availability available_slots create]
+        before_action :set_vendor_membership, except: %i[availability available_slots create customer_index export_customer_calendar customer_cancel customer_reschedule]
         before_action :set_appointment, only: %i[respond customer_cancel customer_reschedule respond_reschedule]
 
         def availability
