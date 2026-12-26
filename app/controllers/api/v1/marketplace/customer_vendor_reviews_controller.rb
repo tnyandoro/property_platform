@@ -5,7 +5,7 @@ module Api
         skip_before_action :require_management_workspace!
 
         def create
-          work_order = customer_work_orders.find(params[:work_order_id])
+          work_order = customer_work_orders
           review = nil
           work_order.with_lock do
             unless work_order.customer_responses.exists?(user_id: current_user.id, response_type: "confirmed")
