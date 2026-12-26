@@ -72,6 +72,7 @@ class VendorAppointment < ApplicationRecord
         reschedule_requested_duration_minutes: duration_minutes,
         reschedule_requested_at: Time.current
       )
+      notify_vendor_reschedule_request
     end
   end
 
@@ -98,6 +99,7 @@ class VendorAppointment < ApplicationRecord
           reschedule_requested_at: nil
         )
       end
+      notify_customer_of_reschedule_response(decision)
     end
   end
 
@@ -117,6 +119,35 @@ class VendorAppointment < ApplicationRecord
     end
   rescue StandardError => error
     Rails.logger.error("Vendor appointment notifications could not be created for #{id}: #{error.class}: #{error.message}")
+  end
+
+  def notify_vendor_reschedule_request
+    vendor_business.vendor_memberships.active.where(role: %w[ owner manager ]).includes(:user).find_each do |membership|
+      recipient = membership.user
+      next if recipient.blank? || recipient.email.blank?
+
+      vendor_appointment_notifications.create!(
+        event_type: "reschedule_requested",
+        recipient_type: "vendor",
+        recipient_email: recipient.email,
+        recipient_name: [ recipient.first_name, recipient.last_name ].compact.join(" ").presence || recipient.email
+      )
+    end
+  rescue StandardError => error
+    Rails.logger.error("Vendor reschedule notifications could not be created for #{id}: #{error.class}: #{error.message}")
+  end
+
+  def notify_customer_of_reschedule_response(decision)
+    return if customer_email.blank?
+
+    vendor_appointment_notifications.create!(
+      event_type: "reschedule_#{decision}",
+      recipient_type: "customer",
+      recipient_email: customer_email,
+      recipient_name: customer_name
+    )
+  rescue StandardError => error
+    Rails.logger.error("Customer reschedule notification could not be created for #{id}: #{error.class}: #{error.message}")
   end
 
   def notify_customer_of_status_change
