@@ -11,6 +11,7 @@ Rails.application.routes.draw do
       post "registrations", to: "registrations#create"
       namespace :marketplace do
         resources :service_categories, only: :index
+        resources :vendors, only: :index
       end
       post "email/verification/confirm", to: "email_verifications#confirm"
       post "email/verification/resend", to: "email_verifications#resend"
