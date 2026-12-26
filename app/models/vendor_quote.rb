@@ -54,7 +54,7 @@ class VendorQuote < ApplicationRecord
 
   def currency_must_be_supported_by_vendor_country
     return if currency.blank? || vendor_enquiry.blank?
-    return if vendor_enquiry.vendor_business.country.currencies.exists?(id: currency_id)
+    return if vendor_enquiry.vendor_business.country.supports_currency?(currency)
 
     errors.add(:currency, "is not supported by the vendor's country")
   end
