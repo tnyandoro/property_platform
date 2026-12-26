@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, CheckCircle2, Clock3, FileText, Plus, Send, X } from 'lucide-react'
 import { api } from './api'
 import './vendor-quotes.css'
@@ -99,7 +99,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
     }).format(quote.amount_minor_units / (10 ** decimals))
   }
 
-  async function createDraft(event: React.FormEvent) {
+  async function createDraft(event: FormEvent) {
     event.preventDefault()
     if (!vendor || !selectedEnquiry || !currency) return
     const numericAmount = Number(amount)
@@ -215,7 +215,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
 
             {showComposer && <form className="vendor-quote-composer" onSubmit={createDraft}>
               <div className="vendor-quotes-section-heading"><div><p className="eyebrow">New draft</p><h3>Create quotation</h3></div><button type="button" className="text-link" onClick={() => setShowComposer(false)}>Cancel</button></div>
-              <label>Amount ({currency?.code || 'currency'})<input type="number" min="0.01" step={currency?.decimal_places === 0 ? '1' : '0.01'} value={amount} onChange={(event) => setAmount(event.target.value)} required /></label>
+              <label>Amount ({currency?.code || 'currency'})<input type="number" min="0.01" step={String(1 / (10 ** (currency?.decimal_places ?? 2)))} value={amount} onChange={(event) => setAmount(event.target.value)} required /></label>
               <label>Work included<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} maxLength={10000} required /></label>
               <label>Terms and conditions<textarea value={terms} onChange={(event) => setTerms(event.target.value)} rows={2} maxLength={10000} /></label>
               <label>Quotation expires<input type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} required /></label>
