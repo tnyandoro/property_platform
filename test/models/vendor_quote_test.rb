@@ -7,6 +7,7 @@ class VendorQuoteTest < ActiveSupport::TestCase
       iso_code: unique_code(2), name: "Test Country", phone_calling_code: "+999",
       default_currency: @currency
     )
+    @country.country_currencies.create!(currency: @currency, active: true, is_default: true)
     @vendor = VendorBusiness.create!(
       business_name: "Quote Vendor #{SecureRandom.hex(3)}",
       slug: "quote-vendor-#{SecureRandom.hex(4)}",
