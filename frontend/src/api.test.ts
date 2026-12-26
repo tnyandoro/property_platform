@@ -1,5 +1,4 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { downloadCalendar } from './api'
 
 describe('apiUrl', () => {
   afterEach(() => {
@@ -33,6 +32,9 @@ describe('apiUrl', () => {
 
 describe('downloadCalendar', () => {
   it('downloads the authenticated calendar response with the requested filename', async () => {
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('VITE_API_URL', '')
+    const { downloadCalendar } = await import('./api')
     const click = vi.fn()
     const remove = vi.fn()
     const link = { href: '', download: '', click, remove }
@@ -61,6 +63,9 @@ describe('downloadCalendar', () => {
   })
 
   it('surfaces API errors instead of downloading an error response', async () => {
+    vi.stubEnv('DEV', false)
+    vi.stubEnv('VITE_API_URL', '')
+    const { downloadCalendar } = await import('./api')
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => null) })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Forbidden' }), {
       status: 403,
