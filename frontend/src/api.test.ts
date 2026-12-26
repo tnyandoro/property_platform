@@ -41,7 +41,10 @@ describe('downloadCalendar', () => {
     const appendChild = vi.fn()
     const createObjectURL = vi.fn(() => 'blob:calendar')
     const revokeObjectURL = vi.fn()
-    const setTimeout = vi.fn()
+    const setTimeout = vi.fn((callback: () => void) => {
+      callback()
+      return 0
+    })
     vi.stubGlobal('localStorage', { getItem: vi.fn(() => 'customer-token') })
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('BEGIN:VCALENDAR', { status: 200 })))
     vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
