@@ -24,6 +24,12 @@ module Api
                 status: vendor.status,
                 role: membership.role,
                 country: { iso_code: vendor.country.iso_code, name: vendor.country.name },
+                currency: {
+                  id: vendor.country.default_currency_id,
+                  code: vendor.country.default_currency.code,
+                  symbol: vendor.country.default_currency.symbol,
+                  decimal_places: vendor.country.default_currency.decimal_places
+                },
                 service_categories: vendor.service_categories.active.order(:position, :name)
                   .map { |category| { id: category.id, name: category.name } }
               }
