@@ -14,10 +14,11 @@ class VendorAppointment < ApplicationRecord
   validates :message, length: { maximum: 3000 }
   validates :status, inclusion: { in: STATUSES }
   validates :duration_minutes, inclusion: { in: DURATIONS }
-  validate :appointment_must_fit_availability, on: :create
-  validate :appointment_must_be_in_the_future, on: :create
-  validate :appointment_must_not_overlap, on: :create
+  validate :appointment_must_fit_availability, on: %i[create reschedule]
+  validate :appointment_must_be_in_the_future, on: %i[create reschedule]
+  validate :appointment_must_not_overlap, on: %i[create reschedule]
   validate :response_metadata_must_be_consistent
+  validate :reschedule_request_metadata_must_be_consistent
 
   scope :upcoming, -> { where("starts_at >= ?", Time.current).where(status: %w[requested confirmed]).order(:starts_at) }
 
@@ -39,6 +40,61 @@ class VendorAppointment < ApplicationRecord
 
     update!(status: "cancelled", responded_at: responded_at || Time.current)
   end
+
+  def request_reschedule!(starts_at:, duration_minutes:)
+    with_lock do
+      raise ActiveRecord::RecordInvalid, self unless status == "confirmed" && self.starts_at > Time.current
+      raise ActiveRecord::RecordInvalid, self if reschedule_requested_at.present?
+
+      original_start = self.starts_at
+      original_duration = self.duration_minutes
+      self.starts_at = starts_at
+      self.duration_minutes = duration_minutes
+      valid_request = valid?(:reschedule)
+      validation_messages = errors.full_messages
+      self.starts_at = original_start
+      self.duration_minutes = original_duration
+
+      unless valid_request
+        errors.clear
+        validation_messages.each { |message| errors.add(:base, message) }
+        raise ActiveRecord::RecordInvalid, self
+      end
+
+      update!(
+        reschedule_requested_starts_at: starts_at,
+        reschedule_requested_duration_minutes: duration_minutes,
+        reschedule_requested_at: Time.current
+      )
+    end
+  end
+
+  def respond_to_reschedule!(decision:)
+    raise ArgumentError, "Decision must be accepted or declined" unless %w[accepted declined].include?(decision)
+
+    with_lock do
+      raise ActiveRecord::RecordInvalid, self if reschedule_requested_at.blank?
+
+      if decision == "accepted"
+        self.starts_at = reschedule_requested_starts_at
+        self.duration_minutes = reschedule_requested_duration_minutes
+        self.reschedule_requested_starts_at = nil
+        self.reschedule_requested_duration_minutes = nil
+        self.reschedule_requested_at = nil
+        unless valid?(:reschedule)
+          raise ActiveRecord::RecordInvalid, self
+        end
+        save!
+      else
+        update!(
+          reschedule_requested_starts_at: nil,
+          reschedule_requested_duration_minutes: nil,
+          reschedule_requested_at: nil
+        )
+      end
+    end
+  end
+
 
   private
 
@@ -120,8 +176,9 @@ class VendorAppointment < ApplicationRecord
 
     vendor_business.with_lock do
       finish = starts_at + duration_minutes.minutes
-      overlap = vendor_business.vendor_appointments
-        .where(status: %w[requested confirmed])
+      appointments = vendor_business.vendor_appointments.where(status: %w[requested confirmed])
+      appointments = appointments.where.not(id: id) if persisted?
+      overlap = appointments
         .where("starts_at < ? AND starts_at + (duration_minutes * interval '1 minute') > ?", finish, starts_at)
         .exists?
       errors.add(:starts_at, "conflicts with another appointment") if overlap
@@ -133,5 +190,13 @@ class VendorAppointment < ApplicationRecord
       errors.add(:responded_at, "must be present for this status")
     end
     errors.add(:vendor_response, "is too long") if vendor_response.present? && vendor_response.length > 2000
+  end
+
+  def reschedule_request_metadata_must_be_consistent
+    values = [reschedule_requested_starts_at, reschedule_requested_duration_minutes, reschedule_requested_at]
+    errors.add(:base, "Reschedule request details must be provided together") if values.any?(&:present?) && values.any?(&:blank?)
+    if reschedule_requested_duration_minutes.present? && !DURATIONS.include?(reschedule_requested_duration_minutes)
+      errors.add(:reschedule_requested_duration_minutes, "is invalid")
+    end
   end
 end
