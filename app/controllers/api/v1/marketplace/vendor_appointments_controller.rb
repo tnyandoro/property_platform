@@ -19,6 +19,23 @@ module Api
           }
         end
 
+        def available_slots
+          from_date = params[:from].present? ? Date.iso8601(params[:from]) : Date.current
+          to_date = params[:to].present? ? Date.iso8601(params[:to]) : from_date
+          duration = params[:duration_minutes].present? ? params[:duration_minutes].to_i : 60
+          unless (to_date - from_date).to_i.between?(0, VendorAppointmentAvailableSlots::MAX_RANGE_DAYS - 1) &&
+              VendorAppointment::DURATIONS.include?(duration)
+            return render json: { error: "Choose a date range of up to 14 days and a supported appointment duration." }, status: :bad_request
+          end
+
+          slots = VendorAppointmentAvailableSlots.new(
+            vendor: @vendor, from_date: from_date, to_date: to_date, duration_minutes: duration
+          ).call
+          render json: { data: { time_zone: @vendor.time_zone, slots: slots } }
+        rescue Date::Error
+          render json: { error: "Dates must use YYYY-MM-DD format." }, status: :bad_request
+        end
+
         def create
           attributes = appointment_params
           appointment = @vendor.vendor_appointments.new(
