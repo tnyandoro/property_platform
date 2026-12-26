@@ -10,13 +10,13 @@ Rails.application.routes.draw do
       post "login", to: "sessions#create"
       post "registrations", to: "registrations#create"
       namespace :marketplace do
+        get "vendors/:vendor_slug/availability/slots", to: "vendor_appointments#available_slots"
         resources :service_categories, only: :index
         resources :vendors, only: :index
         get "vendor_businesses/mine", to: "vendors#mine"
         get "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#show"
         patch "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#update"
         get "vendors/:vendor_slug/availability", to: "vendor_appointments#availability"
-        get "vendors/:vendor_slug/availability/slots", to: "vendor_appointments#available_slots"
         post "vendors/:vendor_slug/appointments", to: "vendor_appointments#create"
         get "customer/appointments", to: "vendor_appointments#customer_index"
         get "customer/appointments/calendar", to: "vendor_appointments#export_customer_calendar"
