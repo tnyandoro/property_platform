@@ -46,7 +46,8 @@ class MarketplaceCustomerWorkOrdersTest < ActionDispatch::IntegrationTest
   end
 
   test "does not expose work orders belonging to another customer or organisation" do
-    create_work_order(user: create_user(nil, "other"))
+    other_organization = Organization.create!(name: "Other customer #{SecureRandom.hex(3)}")
+    create_work_order(user: create_user(other_organization, "other"))
 
     get "/api/v1/marketplace/customer/work_orders",
       headers: bearer_headers(access_token(@customer)), as: :json
