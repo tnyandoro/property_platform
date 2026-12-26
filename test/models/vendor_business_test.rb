@@ -304,8 +304,9 @@ class VendorBusinessTest < ActiveSupport::TestCase
   end
 
   test "prevents deleting a country used as a vendor registration country" do
+    registration_iso_code = ("AA".."ZZ").find { |code| !Country.exists?(iso_code: code) }
     registration_country = Country.create!(
-      iso_code: "XY",
+      iso_code: registration_iso_code,
       name: "Registration Test Country",
       phone_calling_code: "+998",
       default_currency: @country.default_currency
