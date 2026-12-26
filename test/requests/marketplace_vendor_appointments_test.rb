@@ -51,6 +51,10 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal @vendor.business_name, data.dig("vendor_business", "name")
     assert_not data.key?("customer")
     assert_equal 1, @vendor.vendor_appointments.count
+    notification = VendorAppointmentNotification.sole
+    assert_equal "requested", notification.event_type
+    assert_equal "vendor", notification.recipient_type
+    assert_equal @owner.email, notification.recipient_email
   end
 
   test "rejects appointment requests outside vendor availability" do
@@ -87,6 +91,9 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "customer@example.com", data.dig("customer", "email")
     assert_equal "Please bring the site plans.", data.fetch("vendor_response")
     assert_not_nil appointment.reload.responded_at
+    notification = appointment.vendor_appointment_notifications.find_by!(event_type: "confirmed")
+    assert_equal "customer", notification.recipient_type
+    assert_equal "customer@example.com", notification.recipient_email
   end
 
   test "staff cannot confirm or decline appointments" do
@@ -121,6 +128,8 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
       headers: bearer_headers(access_token(@customer)), as: :json
     assert_response :success
     assert_equal "cancelled", appointment.reload.status
+    notification = appointment.vendor_appointment_notifications.find_by!(event_type: "cancelled")
+    assert_equal "customer@example.com", notification.recipient_email
   end
 
   test "an owner can manage weekly hours and calendar exceptions" do

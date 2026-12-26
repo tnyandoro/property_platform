@@ -1,6 +1,7 @@
 class VendorAppointment < ApplicationRecord
   belongs_to :vendor_business
   belongs_to :user, optional: true
+  has_many :vendor_appointment_notifications, dependent: :restrict_with_error
 
   STATUSES = %w[requested confirmed declined cancelled completed].freeze
   DURATIONS = [ 15, 30, 45, 60, 90, 120, 180, 240, 480 ].freeze
@@ -20,6 +21,9 @@ class VendorAppointment < ApplicationRecord
 
   scope :upcoming, -> { where("starts_at >= ?", Time.current).where(status: %w[requested confirmed]).order(:starts_at) }
 
+  after_create_commit :notify_vendor_members
+  after_update_commit :notify_customer_of_status_change, if: :saved_change_to_status?
+
   def respond!(decision:, response: nil)
     raise ActiveRecord::RecordInvalid, self unless status == "requested"
     raise ArgumentError, "Invalid appointment decision" unless %w[confirmed declined].include?(decision)
@@ -37,6 +41,37 @@ class VendorAppointment < ApplicationRecord
   end
 
   private
+
+  def notify_vendor_members
+    vendor_business.vendor_memberships.active.where(role: %w[ owner manager ]).includes(:user).find_each do |membership|
+      recipient = membership.user
+      next if recipient.blank? || recipient.email.blank?
+
+      vendor_appointment_notifications.create!(
+        event_type: "requested",
+        recipient_type: "vendor",
+        recipient_email: recipient.email,
+        recipient_name: [ recipient.first_name, recipient.last_name ].compact.join(" ").presence || recipient.email
+      )
+    end
+  rescue StandardError => error
+    Rails.logger.error("Vendor appointment notifications could not be created for #{id}: #{error.class}: #{error.message}")
+  end
+
+  def notify_customer_of_status_change
+    event = saved_change_to_status&.last
+    return unless %w[confirmed declined cancelled].include?(event)
+    return if customer_email.blank?
+
+    vendor_appointment_notifications.create!(
+      event_type: event,
+      recipient_type: "customer",
+      recipient_email: customer_email,
+      recipient_name: customer_name
+    )
+  rescue StandardError => error
+    Rails.logger.error("Customer appointment notification could not be created for #{id}: #{error.class}: #{error.message}")
+  end
 
   def appointment_must_fit_availability
     return if vendor_business.blank? || starts_at.blank? || duration_minutes.blank?
