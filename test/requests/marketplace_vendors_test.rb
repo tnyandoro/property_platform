@@ -30,7 +30,9 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
       country: @country,
       region: "Gauteng",
       city: "Johannesburg",
-      suburb: "Fourways"
+      suburb: "Fourways",
+      latitude: -26.2041,
+      longitude: 28.0473
     )
   end
 
@@ -69,6 +71,64 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
       results.first.fetch("service_categories").first.fetch("slug")
     assert_equal "Fourways",
       results.first.fetch("service_areas").first.fetch("suburb")
+  end
+
+  test "filters vendors by distance using service area coordinates" do
+    distant_vendor = create_vendor(
+      name: "Pretoria Electrical",
+      slug: "pretoria-electrical-#{SecureRandom.hex(4)}"
+    )
+    distant_vendor.vendor_service_areas.create!(
+      country: @country,
+      city: "Pretoria",
+      latitude: -25.7479,
+      longitude: 28.2293
+    )
+
+    query = URI.encode_www_form(latitude: -26.2041, longitude: 28.0473, radius_km: 10)
+    get "/api/v1/marketplace/vendors?#{query}", as: :json
+
+    assert_response :success, "Unexpected response: #{response.status} #{response.body}"
+    ids = response.parsed_body.fetch("data").map { |item| item.fetch("id") }
+
+    assert_includes ids, @vendor.id
+    assert_not_includes ids, distant_vendor.id
+  end
+
+  test "includes a service area's declared coverage radius in distance matching" do
+    covered_vendor = create_vendor(
+      name: "Midrand Electrical",
+      slug: "midrand-electrical-#{SecureRandom.hex(4)}"
+    )
+    covered_vendor.vendor_service_areas.create!(
+      country: @country,
+      city: "Midrand",
+      latitude: -25.9895,
+      longitude: 28.1284,
+      coverage_radius_km: 15
+    )
+
+    query = URI.encode_www_form(latitude: -26.2041, longitude: 28.0473, radius_km: 10)
+    get "/api/v1/marketplace/vendors?#{query}", as: :json
+
+    assert_response :success, "Unexpected response: #{response.status} #{response.body}"
+    ids = response.parsed_body.fetch("data").map { |item| item.fetch("id") }
+
+    assert_includes ids, covered_vendor.id
+  end
+
+  test "rejects incomplete or invalid distance search parameters" do
+    incomplete = URI.encode_www_form(latitude: -26.2, longitude: 28.0)
+    get "/api/v1/marketplace/vendors?#{incomplete}", as: :json
+    assert_response :bad_request
+
+    invalid = URI.encode_www_form(latitude: 91, longitude: 28.0, radius_km: 10)
+    get "/api/v1/marketplace/vendors?#{invalid}", as: :json
+    assert_response :bad_request
+
+    excessive = URI.encode_www_form(latitude: -26.2, longitude: 28.0, radius_km: 501)
+    get "/api/v1/marketplace/vendors?#{excessive}", as: :json
+    assert_response :bad_request
   end
 
   test "includes vendors assigned to active subcategories when filtering by parent category" do
