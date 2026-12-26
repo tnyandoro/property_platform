@@ -71,7 +71,8 @@ class MarketplaceCustomerVendorReviewsTest < ActionDispatch::IntegrationTest
 
   test "does not allow another customer to review a work order" do
     work_order = confirmed_work_order
-    other = create_user(@organization, "other")
+    other_organization = Organization.create!(name: "Unrelated customer #{SecureRandom.hex(3)}")
+    other = create_user(other_organization, "other")
     post review_path(work_order), params: { review: { rating: 5 } },
       headers: bearer_headers(access_token(other)), as: :json
     assert_response :not_found
