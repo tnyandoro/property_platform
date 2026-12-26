@@ -38,7 +38,13 @@ class VendorAppointment < ApplicationRecord
   def cancel!
     raise ActiveRecord::RecordInvalid, self unless %w[requested confirmed].include?(status)
 
-    update!(status: "cancelled", responded_at: responded_at || Time.current, reschedule_requested_starts_at: nil, reschedule_requested_duration_minutes: nil, reschedule_requested_at: nil)
+    update!(
+      status: "cancelled",
+      responded_at: responded_at || Time.current,
+      reschedule_requested_starts_at: nil,
+      reschedule_requested_duration_minutes: nil,
+      reschedule_requested_at: nil
+    )
   end
 
   def request_reschedule!(starts_at:, duration_minutes:)
@@ -94,7 +100,6 @@ class VendorAppointment < ApplicationRecord
       end
     end
   end
-
 
   private
 
@@ -193,7 +198,7 @@ class VendorAppointment < ApplicationRecord
   end
 
   def reschedule_request_metadata_must_be_consistent
-    values = [reschedule_requested_starts_at, reschedule_requested_duration_minutes, reschedule_requested_at]
+    values = [ reschedule_requested_starts_at, reschedule_requested_duration_minutes, reschedule_requested_at ]
     errors.add(:base, "Reschedule request details must be provided together") if values.any?(&:present?) && values.any?(&:blank?)
     if reschedule_requested_duration_minutes.present? && !DURATIONS.include?(reschedule_requested_duration_minutes)
       errors.add(:reschedule_requested_duration_minutes, "is invalid")
