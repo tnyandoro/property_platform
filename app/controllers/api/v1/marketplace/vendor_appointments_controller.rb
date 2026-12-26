@@ -68,7 +68,6 @@ module Api
           render json: { error: "reschedule details are required." }, status: :bad_request
         end
 
-
         def availability_management
           return render_forbidden unless manager?
 
