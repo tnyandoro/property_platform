@@ -4,7 +4,7 @@ class CreateVendorQuotes < ActiveRecord::Migration[8.1]
       t.references :vendor_enquiry, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
       t.references :vendor_membership, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
       t.references :currency, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
-      t.integer :amount_cents, null: false
+      t.integer :amount_minor_units, null: false
       t.text :description, null: false
       t.text :terms
       t.string :status, null: false, default: "draft"
@@ -17,7 +17,7 @@ class CreateVendorQuotes < ActiveRecord::Migration[8.1]
 
     add_index :vendor_quotes, [ :vendor_enquiry_id, :created_at ]
     add_index :vendor_quotes, [ :vendor_membership_id, :status ]
-    add_check_constraint :vendor_quotes, "amount_cents > 0", name: "vendor_quotes_amount_positive"
+    add_check_constraint :vendor_quotes, "amount_minor_units > 0", name: "vendor_quotes_amount_positive"
     add_check_constraint :vendor_quotes,
                          "status IN ('draft', 'sent', 'accepted', 'rejected', 'expired', 'withdrawn')",
                          name: "vendor_quotes_status_check"
