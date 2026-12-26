@@ -38,7 +38,7 @@ class VendorAppointment < ApplicationRecord
   def cancel!
     raise ActiveRecord::RecordInvalid, self unless %w[requested confirmed].include?(status)
 
-    update!(status: "cancelled", responded_at: responded_at || Time.current)
+    update!(status: "cancelled", responded_at: responded_at || Time.current, reschedule_requested_starts_at: nil, reschedule_requested_duration_minutes: nil, reschedule_requested_at: nil)
   end
 
   def request_reschedule!(starts_at:, duration_minutes:)
@@ -73,7 +73,7 @@ class VendorAppointment < ApplicationRecord
     raise ArgumentError, "Decision must be accepted or declined" unless %w[accepted declined].include?(decision)
 
     with_lock do
-      raise ActiveRecord::RecordInvalid, self if reschedule_requested_at.blank?
+      raise ActiveRecord::RecordInvalid, self unless status == "confirmed" && reschedule_requested_at.present?
 
       if decision == "accepted"
         self.starts_at = reschedule_requested_starts_at
