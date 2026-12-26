@@ -5,6 +5,10 @@ class VendorEnquiry < ApplicationRecord
   belongs_to :property, optional: true
   belongs_to :user, optional: true
 
+  has_many :vendor_enquiry_notifications, dependent: :restrict_with_error
+
+  after_create_commit :notify_vendor_members
+
   STATUSES = %w[new in_progress quoted won lost closed].freeze
   SOURCES = %w[marketplace property organization].freeze
 
@@ -23,6 +27,14 @@ class VendorEnquiry < ApplicationRecord
   scope :recent, -> { order(created_at: :desc, id: :desc) }
 
   private
+
+  def notify_vendor_members
+    vendor_business.vendor_memberships.active.where(role: %w[owner manager]).find_each do |membership|
+      vendor_enquiry_notifications.create!(vendor_membership: membership)
+    end
+  rescue StandardError => error
+    Rails.logger.error("Vendor enquiry notifications could not be created for #{id}: #{error.class}: #{error.message}")
+  end
 
   def vendor_must_be_verified
     return if vendor_business&.status == "verified"
