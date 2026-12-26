@@ -50,6 +50,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
   const [terms, setTerms] = useState('')
   const [expiresAt, setExpiresAt] = useState('')
   const [showComposer, setShowComposer] = useState(false)
+  const [editingQuoteId, setEditingQuoteId] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
@@ -121,9 +122,11 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
     setNotice('')
     try {
       const result = await api<{ data: Quote }>(
-        `/marketplace/vendor_businesses/${vendor.id}/enquiries/${selectedEnquiry.id}/quotes`,
+        editingQuoteId
+          ? `/marketplace/vendor_businesses/${vendor.id}/quotes/${editingQuoteId}`
+          : `/marketplace/vendor_businesses/${vendor.id}/enquiries/${selectedEnquiry.id}/quotes`,
         {
-          method: 'POST',
+          method: editingQuoteId ? 'PATCH' : 'POST',
           body: JSON.stringify({
             quote: {
               currency_id: currency.id,
@@ -135,13 +138,14 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
           }),
         },
       )
-      setQuotes((current) => [result.data, ...current])
+      setQuotes((current) => editingQuoteId ? current.map((item) => item.id === editingQuoteId ? result.data : item) : [result.data, ...current])
       setAmount('')
       setDescription('')
       setTerms('')
       setExpiresAt('')
       setShowComposer(false)
-      setNotice('Draft quotation saved.')
+      setEditingQuoteId(null)
+      setNotice(editingQuoteId ? 'Draft quotation updated.' : 'Draft quotation saved.')
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -168,6 +172,33 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
     }
   }
 
+  function editDraft(quote: Quote) {
+    const localExpiry = quote.expires_at ? new Date(new Date(quote.expires_at).getTime() - new Date(quote.expires_at).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ''
+    setEditingQuoteId(quote.id)
+    setAmount((quote.amount_minor_units / (10 ** quote.currency.decimal_places)).toFixed(quote.currency.decimal_places))
+    setDescription(quote.description)
+    setTerms(quote.terms || '')
+    setExpiresAt(localExpiry)
+    setShowComposer(true)
+    setError('')
+    setNotice('')
+  }
+
+  async function withdrawQuote(quote: Quote) {
+    if (!vendor) return
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const result = await api<{ data: Quote }>(`/marketplace/vendor_businesses/${vendor.id}/quotes/${quote.id}/withdraw`, { method: 'POST', body: JSON.stringify({}) })
+      setQuotes((current) => current.map((item) => item.id === quote.id ? result.data : item))
+      setNotice('Quotation withdrawn. Its customer response link is no longer valid.')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
   return <div className="vendor-quotes-overlay" role="dialog" aria-modal="true" aria-labelledby="vendor-quotes-title">
     <div className="vendor-quotes-shell">
       <header className="vendor-quotes-header">
@@ -204,7 +235,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
           {!selectedEnquiry ? <div className="vendor-quotes-empty large"><FileText size={28} /><h2>Select an enquiry</h2><p>Choose a customer enquiry to review its details and prepare a quotation.</p></div> : <>
             <div className="vendor-quotes-section-heading">
               <div><p className="eyebrow">Selected enquiry</p><h2>{selectedEnquiry.subject}</h2></div>
-              {vendor && ['owner', 'manager'].includes(vendor.role) && <button className="primary-button" type="button" onClick={() => { setShowComposer((value) => !value); setError('') }}><Plus size={16} /> New quotation</button>}
+              {vendor && ['owner', 'manager'].includes(vendor.role) && <button className="primary-button" type="button" onClick={() => { setEditingQuoteId(null); setAmount(''); setDescription(''); setTerms(''); setExpiresAt(''); setShowComposer((value) => !value); setError('') }}><Plus size={16} /> New quotation</button>}
             </div>
             <div className="vendor-enquiry-summary">
               <div><span>Customer</span><strong>{selectedEnquiry.contact?.name || 'Customer'}</strong></div>
@@ -214,12 +245,12 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
             </div>
 
             {showComposer && <form className="vendor-quote-composer" onSubmit={createDraft}>
-              <div className="vendor-quotes-section-heading"><div><p className="eyebrow">New draft</p><h3>Create quotation</h3></div><button type="button" className="text-link" onClick={() => setShowComposer(false)}>Cancel</button></div>
+              <div className="vendor-quotes-section-heading"><div><p className="eyebrow">Draft quotation</p><h3>{editingQuoteId ? 'Edit quotation' : 'Create quotation'}</h3></div><button type="button" className="text-link" onClick={() => { setShowComposer(false); setEditingQuoteId(null) }}>Cancel</button></div>
               <label>Amount ({currency?.code || 'currency'})<input type="number" min="0.01" step={String(1 / (10 ** (currency?.decimal_places ?? 2)))} value={amount} onChange={(event) => setAmount(event.target.value)} required /></label>
               <label>Work included<textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} maxLength={10000} required /></label>
               <label>Terms and conditions<textarea value={terms} onChange={(event) => setTerms(event.target.value)} rows={2} maxLength={10000} /></label>
               <label>Quotation expires<input type="datetime-local" value={expiresAt} onChange={(event) => setExpiresAt(event.target.value)} required /></label>
-              <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : 'Save draft quotation'} <ArrowRight size={16} /></button>
+              <button className="primary-button" type="submit" disabled={saving}>{saving ? 'Saving…' : editingQuoteId ? 'Update draft quotation' : 'Save draft quotation'} <ArrowRight size={16} /></button>
             </form>}
 
             <div className="vendor-quotes-section-heading vendor-quotes-list-heading"><div><p className="eyebrow">Commercial response</p><h3>Quotations</h3></div><span>{quotes.length}</span></div>
@@ -230,7 +261,7 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
                 {quote.terms && <small>{quote.terms}</small>}
                 <div className="vendor-quote-meta"><span><Clock3 size={13} /> {quote.expires_at ? `Expires ${new Date(quote.expires_at).toLocaleString()}` : 'Expiry not set'}</span>{quote.responded_at && <span><CheckCircle2 size={13} /> Responded {new Date(quote.responded_at).toLocaleDateString()}</span>}</div>
                 {quote.response_note && <p className="vendor-quote-response">Customer response: {quote.response_note}</p>}
-                {quote.status === 'draft' && <button className="secondary-button" type="button" disabled={saving} onClick={() => sendQuote(quote)}><Send size={14} /> {saving ? 'Sending…' : 'Send to customer'}</button>}
+                {quote.status === 'draft' && <div className="vendor-quote-actions"><button className="secondary-button" type="button" disabled={saving} onClick={() => editDraft(quote)}>Edit draft</button><button className="secondary-button" type="button" disabled={saving} onClick={() => sendQuote(quote)}><Send size={14} /> {saving ? 'Sending…' : 'Send to customer'}</button></div>}{quote.status === 'sent' && vendor && ['owner', 'manager'].includes(vendor.role) && <button className="secondary-button" type="button" disabled={saving} onClick={() => withdrawQuote(quote)}>Withdraw quotation</button>}
               </article>,
             )}</div> : <p className="vendor-quotes-empty">No quotations have been prepared for this enquiry.</p>}
           </>}
