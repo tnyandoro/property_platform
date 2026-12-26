@@ -3,7 +3,7 @@ module Api
     module Marketplace
       class VendorQuotesController < Api::V1::ApplicationController
         skip_before_action :require_management_workspace!
-        skip_before_action :authenticate_user!, only: :decide
+        skip_before_action :authenticate_user!, only: %i[show_response decide]
 
         before_action :set_vendor_membership, only: %i[index create update send_quote]
         before_action :set_quote, only: %i[update send_quote]
@@ -49,6 +49,12 @@ module Api
                  status: :unprocessable_entity
         end
 
+        def show_response
+          return render_forbidden unless customer_can_decide?
+
+          render json: { data: serialize_quote(@quote) }
+        end
+
         def decide
           return render_forbidden unless customer_can_decide?
 
@@ -84,10 +90,10 @@ module Api
 
         def customer_can_decide?
           return true if current_user && @quote.vendor_enquiry.user_id == current_user.id
-          return false if params[:response_token].blank?
+          return false if (params[:response_token] || params[:token]).blank?
 
           payload = Rails.application.message_verifier(:vendor_quote_response).verified(
-            params[:response_token], purpose: :vendor_quote_response
+            params[:response_token] || params[:token], purpose: :vendor_quote_response
           )
           payload && (payload["quote_id"] || payload[:quote_id]).to_s == @quote.id.to_s
         rescue ActiveSupport::MessageVerifier::InvalidSignature
