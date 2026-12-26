@@ -71,6 +71,43 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     assert_equal "won", enquiry.reload.status
   end
 
+  test "allows a vendor manager to revise a draft quotation" do
+    enquiry = create_enquiry
+    quote = create_quote(enquiry)
+
+    patch "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/quotes/#{quote.id}",
+      params: { quote: { amount_minor_units: 150_000, description: "Revised scope", terms: "Updated terms" } },
+      headers: bearer_headers(access_token), as: :json
+
+    assert_response :success
+    assert_equal 150_000, quote.reload.amount_minor_units
+    assert_equal "Revised scope", quote.description
+    assert_equal "Updated terms", quote.terms
+    assert_equal "draft", quote.status
+  end
+
+  test "allows a vendor manager to withdraw a sent quote and blocks its customer token" do
+    enquiry = create_enquiry
+    quote = create_quote(enquiry)
+    quote.send_to_customer!
+    token = quote.response_token
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/quotes/#{quote.id}/withdraw",
+      headers: bearer_headers(access_token), as: :json
+
+    assert_response :success
+    assert_equal "withdrawn", response.parsed_body.dig("data", "status")
+    assert_equal "in_progress", enquiry.reload.status
+
+    get "/api/v1/marketplace/quotes/#{quote.id}/respond", params: { token: token }
+    assert_response :forbidden
+
+    post "/api/v1/marketplace/quotes/#{quote.id}/decision",
+      params: { token: token, decision: "accepted" }, as: :json
+    assert_response :forbidden
+    assert_equal "withdrawn", quote.reload.status
+  end
+
   test "rejects quote response access without a valid token" do
     enquiry = @vendor.vendor_enquiries.create!(
       contact_name: "Customer", contact_email: "customer@example.com",
@@ -91,6 +128,22 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def create_enquiry
+    @vendor.vendor_enquiries.create!(
+      contact_name: "Customer", contact_email: "customer@example.com",
+      contact_phone: "+27111222333", subject: "Electrical work",
+      message: "Please quote for electrical work at my property."
+    )
+  end
+
+  def create_quote(enquiry)
+    enquiry.vendor_quotes.create!(
+      vendor_membership: @vendor_membership, currency: @currency,
+      amount_minor_units: 125_500, description: "Supply and installation",
+      expires_at: 3.days.from_now
+    )
+  end
 
   def access_token
     Rails.application.message_verifier(:authentication).generate(
