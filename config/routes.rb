@@ -12,6 +12,9 @@ Rails.application.routes.draw do
       namespace :marketplace do
         resources :service_categories, only: :index
         resources :vendors, only: :index
+        post "vendors/:vendor_slug/enquiries", to: "vendor_enquiries#create"
+        get "vendor_businesses/:vendor_business_id/enquiries", to: "vendor_enquiries#index"
+        patch "vendor_businesses/:vendor_business_id/enquiries/:id", to: "vendor_enquiries#update"
       end
       post "email/verification/confirm", to: "email_verifications#confirm"
       post "email/verification/resend", to: "email_verifications#resend"
