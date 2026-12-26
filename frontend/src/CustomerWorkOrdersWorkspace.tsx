@@ -10,6 +10,8 @@ type CustomerResponse = {
   responded_at: string
 }
 
+type VendorReview = { id: string; rating: number; comment: string | null; created_at: string }
+
 type CustomerWorkOrder = {
   id: string
   subject: string
@@ -23,6 +25,7 @@ type CustomerWorkOrder = {
   cancelled_at: string | null
   completion_note: string | null
   customer_responses: CustomerResponse[]
+  review: VendorReview | null
   created_at: string
 }
 
@@ -44,6 +47,8 @@ export function CustomerWorkOrdersWorkspace({ onClose }: Props) {
   const [error, setError] = useState('')
   const [responseNotes, setResponseNotes] = useState<Record<string, string>>({})
   const [submittingId, setSubmittingId] = useState('')
+  const [reviewRatings, setReviewRatings] = useState<Record<string, number>>({})
+  const [reviewComments, setReviewComments] = useState<Record<string, string>>({})
 
   async function refresh() {
     setLoading(true)
@@ -79,6 +84,18 @@ export function CustomerWorkOrdersWorkspace({ onClose }: Props) {
     } finally {
       setSubmittingId('')
     }
+  }
+
+  async function submitReview(order: CustomerWorkOrder) {
+    const rating = reviewRatings[order.id]
+    if (!rating) { setError('Choose a star rating before submitting your review.'); return }
+    setSubmittingId(order.id)
+    setError('')
+    try {
+      await api(`/marketplace/customer/work_orders/${order.id}/review`, { method: 'POST', body: JSON.stringify({ review: { rating, comment: reviewComments[order.id]?.trim() || '' } }) })
+      await refresh()
+    } catch (err) { setError(err instanceof Error ? err.message : 'Your review could not be submitted.') }
+    finally { setSubmittingId('') }
   }
 
   useEffect(() => { void refresh() }, [])
@@ -130,6 +147,17 @@ export function CustomerWorkOrdersWorkspace({ onClose }: Props) {
               </div>
             </section>}
             {alreadyConfirmed && <p className="customer-work-order-confirmed"><CheckCircle2 size={15} /> You confirmed this work order.</p>}
+            {alreadyConfirmed && order.review && <section className="customer-work-order-note"><strong>Your review · {'★'.repeat(order.review.rating)}{'☆'.repeat(5 - order.review.rating)}</strong><p>{order.review.comment || 'No written feedback provided.'}</p></section>}
+            {alreadyConfirmed && !order.review && <section className="customer-work-order-feedback customer-work-order-review">
+              <h3>Rate your experience with {order.vendor.name}</h3>
+              <label>Overall rating</label>
+              <div className="customer-work-order-feedback-actions" role="group" aria-label="Vendor rating from one to five stars">
+                {[1, 2, 3, 4, 5].map((rating) => <button key={rating} type="button" className={reviewRatings[order.id] === rating ? 'primary-button' : 'secondary-button'} aria-pressed={reviewRatings[order.id] === rating} onClick={() => setReviewRatings((current) => ({ ...current, [order.id]: rating }))}>{'★'.repeat(rating)}</button>)}
+              </div>
+              <label htmlFor={`review-comment-${order.id}`}>Written feedback (optional)</label>
+              <textarea id={`review-comment-${order.id}`} rows={3} maxLength={2000} value={reviewComments[order.id] || ''} onChange={(event) => setReviewComments((current) => ({ ...current, [order.id]: event.target.value }))} />
+              <div className="customer-work-order-feedback-actions"><button type="button" className="primary-button" disabled={submittingId === order.id || !reviewRatings[order.id]} onClick={() => void submitReview(order)}>{submittingId === order.id ? 'Submitting…' : 'Submit review'}</button></div>
+            </section>}
           </article>
         })}
       </div> : <div className="customer-work-orders-empty"><Clock3 size={28} /><h2>No work orders yet</h2><p>When a vendor quotation you accepted becomes a job, it will appear here with its schedule and progress.</p></div>}

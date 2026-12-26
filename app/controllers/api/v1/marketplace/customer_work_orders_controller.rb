@@ -6,7 +6,7 @@ module Api
 
         def index
           work_orders = customer_work_orders
-            .includes(:vendor_business, :vendor_quote, :customer_responses,
+            .includes(:vendor_business, :vendor_quote, :customer_responses, :vendor_review,
                       vendor_enquiry: [ :property, :organization ], vendor_quote: :currency)
             .recent
 
@@ -94,6 +94,7 @@ module Api
             cancelled_at: work_order.cancelled_at,
             completion_note: work_order.completion_note,
             customer_responses: work_order.customer_responses.chronological.map { |response| serialize_customer_response(response) },
+            review: work_order.vendor_review && { id: work_order.vendor_review.id, rating: work_order.vendor_review.rating, comment: work_order.vendor_review.comment, created_at: work_order.vendor_review.created_at },
             created_at: work_order.created_at
           }
         end

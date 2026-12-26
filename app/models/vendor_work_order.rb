@@ -4,6 +4,7 @@ class VendorWorkOrder < ApplicationRecord
   belongs_to :vendor_business
   belongs_to :vendor_membership
   has_many :customer_responses, class_name: "VendorWorkOrderCustomerResponse", dependent: :restrict_with_exception
+  has_one :vendor_review, dependent: :restrict_with_exception
 
   STATUSES = %w[scheduled in_progress completed cancelled].freeze
 

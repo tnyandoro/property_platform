@@ -49,7 +49,7 @@ module Api
           per_page = positive_integer_param(:per_page, default: DEFAULT_PER_PAGE, maximum: MAX_PER_PAGE)
 
           vendors = vendors.distinct
-                           .includes(:country, :service_categories, vendor_service_areas: :country)
+                           .includes(:country, :service_categories, :vendor_reviews, vendor_service_areas: :country)
                            .order(:business_name, :id)
                            .limit(per_page)
                            .offset((page - 1) * per_page)
@@ -188,6 +188,8 @@ module Api
                                      .select(&:active?)
                                      .sort_by { |category| [ category.position, category.name ] }
                                      .map { |category| { id: category.id, name: category.name, slug: category.slug } },
+            rating_average: vendor.vendor_reviews.any? ? vendor.vendor_reviews.sum(&:rating).to_f / vendor.vendor_reviews.size : nil,
+            review_count: vendor.vendor_reviews.size,
             service_areas: vendor.vendor_service_areas.map do |area|
               {
                 country: {
