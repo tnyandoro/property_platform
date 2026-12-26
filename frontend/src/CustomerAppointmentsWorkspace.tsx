@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
-import { CalendarClock, RefreshCw, X } from 'lucide-react'
-import { api } from './api'
+import { CalendarClock, Download, RefreshCw, X } from 'lucide-react'
+import { api, downloadCalendar } from './api'
 import './customer-appointments.css'
 
 type CustomerAppointment = {
@@ -29,6 +29,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
   const [appointments, setAppointments] = useState<CustomerAppointment[]>([])
   const [loading, setLoading] = useState(true)
   const [cancellingId, setCancellingId] = useState('')
+  const [exportingCalendar, setExportingCalendar] = useState(false)
   const [reschedulingId, setReschedulingId] = useState('')
   const [rescheduleStart, setRescheduleStart] = useState('')
   const [rescheduleDuration, setRescheduleDuration] = useState(60)
@@ -45,6 +46,20 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
       setError(err instanceof Error ? err.message : 'Your appointments could not be loaded.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function exportCalendar() {
+    setExportingCalendar(true)
+    setError('')
+    setNotice('')
+    try {
+      await downloadCalendar('/marketplace/customer/appointments/calendar', 'propakeep-appointments.ics')
+      setNotice('Your appointment calendar has been downloaded.')
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Your calendar could not be downloaded.')
+    } finally {
+      setExportingCalendar(false)
     }
   }
 
@@ -107,7 +122,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
       </section>
       {error && <div className="error-banner" role="alert">{error}</div>}
       {notice && <div className="success-banner" role="status">{notice}</div>}
-      <div className="customer-appointment-toolbar"><span>Bookings linked to your account</span><button className="secondary-button" type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} /> Refresh</button></div>
+      <div className="customer-appointment-toolbar"><span>Bookings linked to your account</span><div className="customer-appointment-toolbar-actions"><button className="secondary-button" type="button" onClick={() => void exportCalendar()} disabled={exportingCalendar || loading}><Download size={14} /> {exportingCalendar ? "Preparing…" : "Export calendar"}</button><button className="secondary-button" type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} /> Refresh</button></div></div>
       {loading ? <div className="customer-appointments-empty"><span className="spinner" /> Loading your appointments…</div> : appointments.length ? <div className="customer-appointment-list">
         {appointments.map((appointment) => <article className="customer-appointment-card" key={appointment.id}>
           <div className="customer-appointment-heading"><div><p className="eyebrow">Vendor appointment</p><h2>{appointment.subject}</h2><p>With <strong>{appointment.vendor_business.name}</strong></p></div><span className={`customer-appointment-status status-${appointment.status}`}>{appointment.status}</span></div>
