@@ -42,6 +42,51 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "Closed for the day", data.fetch("exceptions").sole.fetch("note")
   end
 
+  test "public slot search excludes occupied times and returns vendor-local timestamps" do
+    create_appointment(time: "10:00")
+
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }, as: :json
+
+    assert_response :success
+    data = response.parsed_body.fetch("data")
+    assert_equal "Africa/Johannesburg", data.fetch("time_zone")
+    starts = data.fetch("slots").map { |value| Time.iso8601(value).in_time_zone("Africa/Johannesburg").strftime("%H:%M") }
+    assert_includes starts, "09:00"
+    assert_not_includes starts, "09:30"
+    assert_not_includes starts, "10:00"
+    assert_includes starts, "11:00"
+  end
+
+  test "public slot search respects closed and special-hours exceptions" do
+    @vendor.vendor_availability_exceptions.create!(exception_on: @date, available: false, note: "Closed")
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }, as: :json
+    assert_response :success
+    assert_empty response.parsed_body.dig("data", "slots")
+
+    @vendor.vendor_availability_exceptions.find_by!(exception_on: @date).update!(
+      available: true, starts_at: "13:00", ends_at: "15:00"
+    )
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }, as: :json
+    assert_response :success
+    starts = response.parsed_body.dig("data", "slots").map do |value|
+      Time.iso8601(value).in_time_zone("Africa/Johannesburg").strftime("%H:%M")
+    end
+    assert_equal %w[13:00 13:30 14:00], starts
+  end
+
+  test "public slot search rejects unsupported durations and oversized date ranges" do
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: 20.days.from_now.to_date.iso8601, duration_minutes: 60 }, as: :json
+    assert_response :bad_request
+
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 25 }, as: :json
+    assert_response :bad_request
+  end
+
   test "allows a customer to request an appointment inside vendor availability" do
     post appointment_path, params: { appointment: valid_appointment }, as: :json
 
