@@ -168,7 +168,14 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
   end
 
   test "prevents staff from managing vendor work orders" do
+    backup_owner = @organization.users.create!(
+      email: "backup-owner-#{SecureRandom.hex(4)}@example.com",
+      first_name: "Backup", last_name: "Owner", password: "password123",
+      email_verified_at: Time.current, organization_role: "administrator"
+    )
+    @vendor.vendor_memberships.create!(user: backup_owner, role: "owner")
     @vendor_membership.update!(role: "staff")
+
     get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders",
       headers: bearer_headers(access_token)
     assert_response :forbidden
