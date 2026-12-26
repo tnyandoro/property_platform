@@ -1,5 +1,5 @@
 class VendorAppointmentAvailableSlots
-  SLOT_INTERVAL = 30.minutes
+  SLOT_INTERVAL_MINUTES = 30
   MAX_RANGE_DAYS = 14
 
   def initialize(vendor:, from_date:, to_date:, duration_minutes:)
@@ -47,7 +47,7 @@ class VendorAppointmentAvailableSlots
     now = Time.current
     slots = []
 
-    (start_minutes...end_minutes).step(SLOT_INTERVAL / 60) do |minute|
+    (start_minutes...end_minutes).step(SLOT_INTERVAL_MINUTES) do |minute|
       local_start = zone.local(date.year, date.month, date.day, minute / 60, minute % 60)
       local_end = local_start + @duration
       next if local_start <= now || local_end.to_date != date || (local_end.hour * 60 + local_end.min) > end_minutes
