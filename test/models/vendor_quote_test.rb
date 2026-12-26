@@ -66,6 +66,16 @@ class VendorQuoteTest < ActiveSupport::TestCase
     assert_equal "won", @enquiry.reload.status
   end
 
+  test "generates a response token scoped to the quote and its expiry" do
+    quote = build_quote(expires_at: 3.days.from_now)
+
+    payload = Rails.application.message_verifier(:vendor_quote_response).verified(
+      quote.response_token, purpose: :vendor_quote_response
+    )
+
+    assert_equal quote.id, payload.fetch("quote_id")
+  end
+
   test "expires a sent quote after its deadline" do
     quote = build_quote(expires_at: 1.hour.from_now)
     quote.send_to_customer!
