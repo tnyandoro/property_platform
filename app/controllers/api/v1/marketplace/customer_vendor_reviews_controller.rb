@@ -16,13 +16,13 @@ module Api
               vendor_work_order: work_order,
               vendor_business: work_order.vendor_business,
               user: current_user,
-              rating: review_params.fetch(:rating),
+              rating: review_params[:rating],
               comment: review_params[:comment]
             )
           end
 
           render json: { data: serialize_review(review) }, status: :created
-        rescue ActionController::ParameterMissing, KeyError
+        rescue ActionController::ParameterMissing
           render json: { error: "A rating from 1 to 5 is required." }, status: :bad_request
         rescue ActiveRecord::RecordNotUnique
           render json: { error: "This work order has already been reviewed." }, status: :conflict
