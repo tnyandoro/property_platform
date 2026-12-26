@@ -94,7 +94,7 @@ module Api
         end
 
         def quote_params
-          params.require(:quote).permit(:currency_id, :amount_cents, :description, :terms, :expires_at)
+          params.require(:quote).permit(:currency_id, :amount_minor_units, :description, :terms, :expires_at)
         end
 
         def manager?
@@ -113,7 +113,7 @@ module Api
           {
             id: quote.id,
             vendor_enquiry_id: quote.vendor_enquiry_id,
-            amount_cents: quote.amount_cents,
+            amount_minor_units: quote.amount_minor_units,
             currency: { id: quote.currency_id, code: quote.currency.code, symbol: quote.currency.symbol },
             description: quote.description,
             terms: quote.terms,
