@@ -12,6 +12,9 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
     when "confirmed" then "#{@vendor.business_name} confirmed your appointment."
     when "declined" then "#{@vendor.business_name} declined your appointment request."
     when "cancelled" then "Your appointment with #{@vendor.business_name} was cancelled."
+    when "reschedule_requested" then "A customer has requested a change to their appointment with #{@vendor.business_name}."
+    when "reschedule_accepted" then "#{@vendor.business_name} accepted your appointment rescheduling request."
+    when "reschedule_declined" then "#{@vendor.business_name} declined your appointment rescheduling request. Your original booking remains in place."
     end
 
     details = [
@@ -19,6 +22,12 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
       "Date and time: #{@appointment.starts_at.in_time_zone(@vendor.time_zone).strftime('%A, %d %B %Y at %H:%M %Z')}",
       "Duration: #{@appointment.duration_minutes} minutes"
     ]
+    if @notification.event_type == "reschedule_requested"
+      details += [
+        "Proposed date and time: #{@appointment.reschedule_requested_starts_at.in_time_zone(@vendor.time_zone).strftime('%A, %d %B %Y at %H:%M %Z')}",
+        "Proposed duration: #{@appointment.reschedule_requested_duration_minutes} minutes"
+      ]
+    end
     if @notification.recipient_type == "vendor"
       details += ["Customer: #{@appointment.customer_name}", "Email: #{@appointment.customer_email}", "Phone: #{@appointment.customer_phone}"]
     end
