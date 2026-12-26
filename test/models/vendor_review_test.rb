@@ -4,6 +4,7 @@ class VendorReviewTest < ActiveSupport::TestCase
   setup do
     @currency = Currency.create!(code: unique_code(3), name: "Test Currency", symbol: "T")
     @country = Country.create!(iso_code: unique_code(2), name: "Test Country", phone_calling_code: "+999", default_currency: @currency)
+    @country.country_currencies.create!(currency: @currency, active: true, is_default: true)
     @organization = Organization.create!(name: "Vendor review #{SecureRandom.hex(3)}")
     @user = User.create!(
       email: "review-#{SecureRandom.hex(4)}@example.com", first_name: "Review", last_name: "Customer",
