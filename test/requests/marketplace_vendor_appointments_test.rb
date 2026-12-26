@@ -104,7 +104,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
   test "a customer can see and cancel only their own appointments" do
     appointment = create_appointment(user: @customer)
-    other = create_appointment(user: @outsider)
+    other = create_appointment(user: @outsider, time: "11:00")
 
     get "/api/v1/marketplace/customer/appointments",
       headers: bearer_headers(access_token(@customer)), as: :json
@@ -189,8 +189,8 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     }
   end
 
-  def create_appointment(user: nil)
-    @vendor.vendor_appointments.create!(valid_appointment.merge(user: user))
+  def create_appointment(user: nil, time: "10:00")
+    @vendor.vendor_appointments.create!(valid_appointment.merge(user: user, starts_at: appointment_time(time).iso8601))
   end
 
   def create_user(prefix)
