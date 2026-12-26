@@ -13,6 +13,7 @@ type CustomerAppointment = {
   status: 'requested' | 'confirmed' | 'declined' | 'cancelled' | 'completed'
   vendor_response: string | null
   created_at: string
+  reschedule_request?: { starts_at: string; duration_minutes: number; requested_at: string } | null
 }
 
 type Props = { onClose: () => void }
@@ -28,6 +29,9 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
   const [appointments, setAppointments] = useState<CustomerAppointment[]>([])
   const [loading, setLoading] = useState(true)
   const [cancellingId, setCancellingId] = useState('')
+  const [reschedulingId, setReschedulingId] = useState('')
+  const [rescheduleStart, setRescheduleStart] = useState('')
+  const [rescheduleDuration, setRescheduleDuration] = useState(60)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -44,6 +48,28 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
     }
   }
 
+  async function requestReschedule(appointment: CustomerAppointment) {
+    if (!rescheduleStart) {
+      setError('Choose a proposed date and time.')
+      return
+    }
+    setReschedulingId(appointment.id)
+    setError('')
+    setNotice('')
+    try {
+      await api(`/marketplace/customer/appointments/${appointment.id}/reschedule`, {
+        method: 'POST',
+        body: JSON.stringify({ reschedule: { starts_at: new Date(rescheduleStart).toISOString(), duration_minutes: rescheduleDuration } }),
+      })
+      setNotice('Your rescheduling request has been sent to the vendor. Your current booking remains in place until they respond.')
+      setRescheduleStart('')
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Your rescheduling request could not be sent.')
+    } finally {
+      setReschedulingId('')
+    }
+  }
   async function cancel(appointment: CustomerAppointment) {
     if (!window.confirm(`Cancel your appointment with ${appointment.vendor_business.name}?`)) return
     setCancellingId(appointment.id)
@@ -88,6 +114,13 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
           <div className="customer-appointment-meta"><span><CalendarClock size={15} /> {formatAppointmentDate(appointment.starts_at)}</span><span>{appointment.duration_minutes} minutes</span></div>
           {appointment.message && <p className="customer-appointment-message">{appointment.message}</p>}
           {appointment.vendor_response && <section className="customer-appointment-response"><strong>Vendor response</strong><p>{appointment.vendor_response}</p></section>}
+          {appointment.reschedule_request && <section className="customer-appointment-response"><strong>Reschedule request pending</strong><p>Proposed: {formatAppointmentDate(appointment.reschedule_request.starts_at)} · {appointment.reschedule_request.duration_minutes} minutes</p><p>Your current booking remains unchanged until the vendor responds.</p></section>}
+          {appointment.status === 'confirmed' && new Date(appointment.starts_at) > new Date() && !appointment.reschedule_request && <form className="customer-reschedule-form" onSubmit={(event) => { event.preventDefault(); void requestReschedule(appointment) }}>
+            <strong>Request a new time</strong>
+            <label>Proposed date and time<input type="datetime-local" value={reschedulingId === appointment.id ? rescheduleStart : ''} onChange={(event) => { setReschedulingId(appointment.id); setRescheduleStart(event.target.value) }} required /></label>
+            <label>Duration<select value={rescheduleDuration} onChange={(event) => setRescheduleDuration(Number(event.target.value))}><option value={15}>15 minutes</option><option value={30}>30 minutes</option><option value={45}>45 minutes</option><option value={60}>1 hour</option><option value={90}>90 minutes</option><option value={120}>2 hours</option><option value={180}>3 hours</option><option value={240}>4 hours</option><option value={480}>8 hours</option></select></label>
+            <button className="secondary-button" type="submit" disabled={reschedulingId === appointment.id && !rescheduleStart}>{reschedulingId === appointment.id ? 'Sending…' : 'Request reschedule'}</button>
+          </form>}
           {['requested', 'confirmed'].includes(appointment.status) && <div className="customer-appointment-actions"><button className="secondary-button" type="button" disabled={cancellingId === appointment.id} onClick={() => void cancel(appointment)}>{cancellingId === appointment.id ? 'Cancelling…' : 'Cancel appointment'}</button></div>}
         </article>)}
       </div> : <div className="customer-appointments-empty"><CalendarClock size={28} /><h2>No appointments yet</h2><p>When you request an appointment with a PropaKeep vendor, it will appear here.</p></div>}
