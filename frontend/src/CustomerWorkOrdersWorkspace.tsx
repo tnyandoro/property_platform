@@ -25,6 +25,7 @@ type CustomerWorkOrder = {
   cancelled_at: string | null
   completion_note: string | null
   customer_responses: CustomerResponse[]
+  review: VendorReview | null
   created_at: string
 }
 
