@@ -133,7 +133,9 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
 export function PublicVendorBookingPage() {
   const slug = window.location.pathname.split('/').filter(Boolean)[2] || ''
   const [availability, setAvailability] = useState<{ time_zone: string; weekly_rules: Rule[]; exceptions: Exception[] } | null>(null)
-  const [startsAt, setStartsAt] = useState('')
+  const [selectedDate, setSelectedDate] = useState(() => new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10))
+  const [selectedSlot, setSelectedSlot] = useState('')
+  const [availableSlots, setAvailableSlots] = useState<string[]>([])
   const [duration, setDuration] = useState('60')
   const [name, setName] = useState('')
   const [email, setEmail] = useState('')
@@ -143,13 +145,26 @@ export function PublicVendorBookingPage() {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   useEffect(() => { api<{ data: typeof availability }>(`/marketplace/vendors/${slug}/availability`).then((result) => setAvailability(result.data)).catch((err) => setError((err as Error).message)) }, [slug])
+  useEffect(() => {
+    if (!selectedDate) return
+    setSelectedSlot('')
+    setAvailableSlots([])
+    api<{ data: { slots: string[] } }>(`/marketplace/vendors/${slug}/availability/slots?from=${selectedDate}&to=${selectedDate}&duration_minutes=${duration}`)
+      .then((result) => setAvailableSlots(result.data.slots))
+      .catch((err) => { setAvailableSlots([]); setError((err as Error).message) })
+  }, [slug, selectedDate, duration])
+  function formatVendorSlot(value: string) {
+    return availability
+      ? new Intl.DateTimeFormat('en-GB', { timeZone: availability.time_zone, hour: '2-digit', minute: '2-digit' }).format(new Date(value))
+      : value
+  }
   async function submit(event: FormEvent) {
     event.preventDefault(); setError(''); setNotice('')
     try {
-      await api(`/marketplace/vendors/${slug}/appointments`, { method: 'POST', body: JSON.stringify({ appointment: { customer_name: name, customer_email: email, customer_phone: phone, subject, message, starts_at: new Date(startsAt).toISOString(), duration_minutes: Number(duration) } }) })
+      await api(`/marketplace/vendors/${slug}/appointments`, { method: 'POST', body: JSON.stringify({ appointment: { customer_name: name, customer_email: email, customer_phone: phone, subject, message, starts_at: selectedSlot, duration_minutes: Number(duration) } }) })
       setNotice('Your appointment request has been sent. The vendor will contact you to confirm.')
-      setStartsAt(''); setSubject(''); setMessage('')
+      setSelectedSlot(''); setSubject(''); setMessage('')
     } catch (err) { setError((err as Error).message) }
   }
-  return <main className="public-vendor-booking"><a href="/">PropaKeep</a><section><p className="eyebrow">Vendor network</p><h1>Request an appointment</h1><p>Choose a time within the vendor’s published working hours. Your appointment is not confirmed until the vendor accepts it.</p>{availability && <div className="public-vendor-hours"><strong>Published hours · {availability.time_zone}</strong>{availability.weekly_rules.map((rule) => <span key={rule.id}>{weekdays[rule.weekday]} · {rule.starts_at}–{rule.ends_at}</span>)}</div>}{error && <div className="error-banner" role="alert">{error}</div>}{notice && <div className="success-banner" role="status">{notice}</div>}<form onSubmit={(event) => void submit(event)} className="public-vendor-booking-form"><label>Your name<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} /></label><label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label><label>Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} required /></label><label>Appointment date and time<input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required /></label><label>Duration<select value={duration} onChange={(event) => setDuration(event.target.value)}>{[15,30,45,60,90,120,180,240].map((value) => <option key={value} value={value}>{value} minutes</option>)}</select></label><label>What do you need?<input value={subject} onChange={(event) => setSubject(event.target.value)} required maxLength={180} /></label><label>Additional details<textarea rows={3} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={3000} /></label><button className="primary-button" type="submit" disabled={!availability}>Request appointment</button></form></section></main>
+  return <main className="public-vendor-booking"><a href="/">PropaKeep</a><section><p className="eyebrow">Vendor network</p><h1>Request an appointment</h1><p>Choose a time within the vendor’s published working hours. Your appointment is not confirmed until the vendor accepts it.</p>{availability && <div className="public-vendor-hours"><strong>Published hours · {availability.time_zone}</strong>{availability.weekly_rules.map((rule) => <span key={rule.id}>{weekdays[rule.weekday]} · {rule.starts_at}–{rule.ends_at}</span>)}</div>}{error && <div className="error-banner" role="alert">{error}</div>}{notice && <div className="success-banner" role="status">{notice}</div>}<form onSubmit={(event) => void submit(event)} className="public-vendor-booking-form"><label>Your name<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} /></label><label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label><label>Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} required /></label><label>Appointment date<input type="date" min={new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10)} value={selectedDate} onChange={(event) => setSelectedDate(event.target.value)} required /></label><label>Duration<select value={duration} onChange={(event) => setDuration(event.target.value)}>{[15,30,45,60,90,120,180,240].map((value) => <option key={value} value={value}>{value} minutes</option>)}</select></label><label>Available time<select value={selectedSlot} onChange={(event) => setSelectedSlot(event.target.value)} required><option value="">Choose an available time</option>{availableSlots.map((slot) => <option key={slot} value={slot}>{formatVendorSlot(slot)}</option>)}</select></label>{availableSlots.length === 0 && <p className="vendor-availability-empty">No available times for this date and duration. Try another date.</p>}<label>What do you need?<input value={subject} onChange={(event) => setSubject(event.target.value)} required maxLength={180} /></label><label>Additional details<textarea rows={3} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={3000} /></label><button className="primary-button" type="submit" disabled={!availability || !selectedSlot}>Request appointment</button></form></section></main>
 }
