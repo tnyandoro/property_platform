@@ -123,6 +123,31 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "cancelled", appointment.reload.status
   end
 
+  test "an owner can manage weekly hours and calendar exceptions" do
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/rules",
+      params: { rule: { weekday: 2, starts_at: "08:00", ends_at: "12:00", active: true } },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :created
+    assert_equal 2, @vendor.vendor_availability_rules.count
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/exceptions",
+      params: { exception: { exception_on: 5.days.from_now.to_date, available: false, note: "Public holiday" } },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :created
+    assert_equal "Public holiday", @vendor.vendor_availability_exceptions.sole.note
+  end
+
+  test "does not allow overlapping weekly availability windows" do
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/rules",
+      params: { rule: { weekday: @date.wday, starts_at: "16:00", ends_at: "18:00", active: true } },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal 1, @vendor.vendor_availability_rules.count
+  end
+
   test "a vendor member cannot manage another vendor's availability or appointments" do
     other_vendor = VendorBusiness.create!(
       business_name: "Other Vendor #{SecureRandom.hex(3)}",
