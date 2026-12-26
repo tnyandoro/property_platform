@@ -7,7 +7,7 @@ module Api
 
         before_action :set_vendor_membership, only: %i[index create update send_quote]
         before_action :set_quote, only: %i[update send_quote]
-        before_action :set_customer_quote, only: :decide
+        before_action :set_customer_quote, only: %i[show_response decide]
 
         def index
           enquiry = @vendor_membership.vendor_business.vendor_enquiries.find(params[:vendor_enquiry_id])
