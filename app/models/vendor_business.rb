@@ -5,6 +5,8 @@ class VendorBusiness < ApplicationRecord
   has_many :organizations, through: :organization_vendor_relationships
   has_many :vendor_service_areas, dependent: :restrict_with_error
   has_many :service_area_countries, through: :vendor_service_areas, source: :country
+  has_many :vendor_service_categories, dependent: :restrict_with_error
+  has_many :service_categories, through: :vendor_service_categories
 
   belongs_to :country
 
