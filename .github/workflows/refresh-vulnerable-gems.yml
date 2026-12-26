@@ -23,10 +23,12 @@ jobs:
         uses: ruby/setup-ruby@v1
         with:
           ruby-version: "3.3.6"
-          bundler-cache: true
+          bundler-cache: false
 
       - name: Resolve patched gem versions
-        run: bundle update --conservative action_text-trix bootsnap crass kamal puma rdoc simplecov
+        run: |
+          bundle config set frozen false
+          bundle update --conservative action_text-trix bootsnap crass kamal puma rdoc simplecov
 
       - name: Verify dependency audit
         run: bundle exec bundler-audit check --config config/bundler-audit.yml
