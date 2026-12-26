@@ -45,8 +45,20 @@ class VendorQuote < ApplicationRecord
     raise ActiveRecord::RecordInvalid, self unless status == "sent"
     raise ActiveRecord::RecordInvalid, self if expires_at.blank? || expires_at <= Time.current
 
-    update!(status: decision, responded_at: Time.current, response_note: note)
-    vendor_enquiry.update!(status: decision == "accepted" ? "won" : "in_progress")
+    transaction do
+      update!(status: decision, responded_at: Time.current, response_note: note)
+      if decision == "accepted"
+        vendor_enquiry.update!(status: "won")
+        VendorWorkOrder.create!(
+          vendor_quote: self,
+          vendor_enquiry: vendor_enquiry,
+          vendor_business: vendor_enquiry.vendor_business,
+          vendor_membership: vendor_membership
+        )
+      else
+        vendor_enquiry.update!(status: "in_progress")
+      end
+    end
   end
 
   def response_token
