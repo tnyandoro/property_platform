@@ -127,6 +127,53 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     assert_response :forbidden, "Unexpected invalid-token response: #{response.status} #{response.body}"
   end
 
+  test "creates a vendor work order when the customer accepts a quotation" do
+    enquiry = create_enquiry
+    quote = create_quote(enquiry)
+    quote.send_to_customer!
+
+    post "/api/v1/marketplace/quotes/#{quote.id}/decision",
+      params: { token: quote.response_token, decision: "accepted" }, as: :json
+
+    assert_response :success
+    work_order = VendorWorkOrder.find_by!(vendor_quote: quote)
+    assert_equal "scheduled", work_order.status
+    assert_equal enquiry.id, work_order.vendor_enquiry_id
+    assert_equal @vendor.id, work_order.vendor_business_id
+    assert_equal "won", enquiry.reload.status
+  end
+
+  test "allows vendor managers to list and progress work orders" do
+    enquiry = create_enquiry
+    quote = create_quote(enquiry)
+    quote.send_to_customer!
+    quote.decide!(decision: "accepted")
+    work_order = VendorWorkOrder.find_by!(vendor_quote: quote)
+    headers = bearer_headers(access_token)
+
+    get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders", headers: headers
+    assert_response :success
+    assert_equal work_order.id, response.parsed_body.dig("data", 0, "id")
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders/#{work_order.id}/start",
+      headers: headers, as: :json
+    assert_response :success
+    assert_equal "in_progress", work_order.reload.status
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders/#{work_order.id}/complete",
+      params: { completion_note: "Tested and handed over" }, headers: headers, as: :json
+    assert_response :success
+    assert_equal "completed", work_order.reload.status
+    assert_equal "Tested and handed over", work_order.completion_note
+  end
+
+  test "prevents staff from managing vendor work orders" do
+    @vendor_membership.update!(role: "staff")
+    get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders",
+      headers: bearer_headers(access_token)
+    assert_response :forbidden
+  end
+
   private
 
   def create_enquiry
