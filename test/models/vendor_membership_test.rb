@@ -229,7 +229,7 @@ class VendorMembershipTest < ActiveSupport::TestCase
     @vendor_business.vendor_memberships.create!(user: @owner, role: "owner")
 
     assert_raises(ActiveRecord::StatementInvalid) do
-      VendorMembership.insert_all!([{
+      VendorMembership.insert_all!([ {
         id: SecureRandom.uuid,
         vendor_business_id: @vendor_business.id,
         user_id: @staff.id,
@@ -237,7 +237,7 @@ class VendorMembershipTest < ActiveSupport::TestCase
         status: "active",
         created_at: Time.current,
         updated_at: Time.current
-      }])
+      } ])
     end
   end
 
@@ -245,7 +245,7 @@ class VendorMembershipTest < ActiveSupport::TestCase
     @vendor_business.vendor_memberships.create!(user: @owner, role: "owner")
 
     assert_raises(ActiveRecord::StatementInvalid) do
-      VendorMembership.insert_all!([{
+      VendorMembership.insert_all!([ {
         id: SecureRandom.uuid,
         vendor_business_id: @vendor_business.id,
         user_id: @staff.id,
@@ -253,7 +253,7 @@ class VendorMembershipTest < ActiveSupport::TestCase
         status: "pending",
         created_at: Time.current,
         updated_at: Time.current
-      }])
+      } ])
     end
   end
 
