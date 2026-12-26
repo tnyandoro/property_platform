@@ -4,6 +4,8 @@ class VendorQuoteMailer < ApplicationMailer
     @enquiry = @quote.vendor_enquiry
     @vendor = @enquiry.vendor_business
     @currency = @quote.currency
+    frontend_url = ENV.fetch("FRONTEND_URL", "http://localhost:5173").delete_suffix("/")
+    @response_url = "#{frontend_url}/marketplace/quotes/#{@quote.id}/respond?token=#{ERB::Util.url_encode(@quote.response_token)}"
 
     headers["X-Resend-Idempotency-Key"] = "vendor-quote/#{@quote.id}"
 
@@ -19,7 +21,8 @@ class VendorQuoteMailer < ApplicationMailer
       ("Terms: #{@quote.terms}" if @quote.terms.present?),
       "Valid until: #{@quote.expires_at.in_time_zone.strftime('%d %B %Y at %H:%M %Z')}",
       "",
-      "Please sign in to PropaKeep to respond to this quotation if you submitted your enquiry through an account.",
+      "Review and respond to this quotation using this secure link before it expires:",
+      @response_url,
       "",
       "This is an automated message from PropaKeep."
     ].compact.join("\n")
