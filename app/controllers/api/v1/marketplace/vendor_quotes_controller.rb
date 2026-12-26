@@ -84,6 +84,7 @@ module Api
 
         def customer_can_decide?
           return true if current_user && @quote.vendor_enquiry.user_id == current_user.id
+          return false if params[:response_token].blank?
 
           payload = Rails.application.message_verifier(:vendor_quote_response).verified(
             params[:response_token], purpose: :vendor_quote_response
