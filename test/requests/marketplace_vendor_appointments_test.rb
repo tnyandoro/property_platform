@@ -309,8 +309,8 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_match "BEGIN:VEVENT", response.body
     assert_match "UID:vendor-appointment-#{appointment.id}@propakeep", response.body
     assert_match "STATUS:CONFIRMED", response.body
-    assert_not_includes response.body, "outsider"
-    assert_not_includes response.body, @customer.email
+    refute_includes response.body, "outsider"
+    refute_includes response.body, @customer.email
   end
 
   test "a customer cannot export another customer's appointment" do
@@ -321,7 +321,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
       headers: bearer_headers(access_token(@customer))
 
     assert_response :success
-    assert_not_includes response.body, "UID:vendor-appointment-#{appointment.id}@propakeep"
+    refute_includes response.body, "UID:vendor-appointment-#{appointment.id}@propakeep"
   end
 
   test "a vendor owner can export upcoming appointments with customer contact details" do
