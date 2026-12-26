@@ -13,6 +13,8 @@ Rails.application.routes.draw do
         resources :service_categories, only: :index
         resources :vendors, only: :index
         get "vendor_businesses/mine", to: "vendors#mine"
+        get "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#show"
+        patch "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#update"
         post "vendors/:vendor_slug/enquiries", to: "vendor_enquiries#create"
         get "vendor_businesses/:vendor_business_id/enquiries", to: "vendor_enquiries#index"
         patch "vendor_businesses/:vendor_business_id/enquiries/:id", to: "vendor_enquiries#update"
