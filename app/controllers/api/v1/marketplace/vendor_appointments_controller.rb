@@ -36,7 +36,7 @@ module Api
         def customer_index
           return render_unauthorized unless current_user
 
-          appointments = current_user.vendor_appointments.includes(:vendor_business).order(starts_at: :desc).limit(100)
+          appointments = VendorAppointment.where(user: current_user).includes(:vendor_business).order(starts_at: :desc).limit(100)
           render json: { data: appointments.map { |appointment| serialize_appointment(appointment, include_contact: false) } }
         end
 
