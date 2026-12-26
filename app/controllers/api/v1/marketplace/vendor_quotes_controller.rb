@@ -120,6 +120,8 @@ module Api
           {
             id: quote.id,
             vendor_enquiry_id: quote.vendor_enquiry_id,
+            vendor: { id: quote.vendor_enquiry.vendor_business_id, name: quote.vendor_enquiry.vendor_business.business_name },
+            enquiry_subject: quote.vendor_enquiry.subject,
             amount_minor_units: quote.amount_minor_units,
             currency: {
               id: quote.currency_id,
