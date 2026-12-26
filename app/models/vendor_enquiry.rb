@@ -7,6 +7,7 @@ class VendorEnquiry < ApplicationRecord
 
   has_many :vendor_enquiry_notifications, dependent: :restrict_with_error
   has_many :vendor_quotes, dependent: :restrict_with_error
+  has_many :vendor_work_orders, dependent: :restrict_with_error
 
   after_create_commit :notify_vendor_members
 
