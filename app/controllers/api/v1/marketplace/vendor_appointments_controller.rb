@@ -6,8 +6,8 @@ module Api
         skip_before_action :authenticate_user!, only: %i[availability create]
         before_action :authenticate_optional_user!, only: :create
         before_action :set_public_vendor, only: %i[availability create]
-        before_action :set_vendor_membership, except: %i[availability create customer_index customer_cancel]
-        before_action :set_appointment, only: %i[respond customer_cancel]
+        before_action :set_vendor_membership, except: %i[availability create customer_index customer_cancel customer_reschedule]
+        before_action :set_appointment, only: %i[respond customer_cancel customer_reschedule respond_reschedule]
 
         def availability
           render json: {
@@ -49,6 +49,25 @@ module Api
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :conflict
         end
+
+        def customer_reschedule
+          return render_unauthorized unless current_user
+          return render_forbidden unless @appointment.user_id == current_user.id
+
+          attributes = reschedule_params
+          @appointment.request_reschedule!(
+            starts_at: parse_starts_at(attributes[:starts_at]),
+            duration_minutes: attributes[:duration_minutes]
+          )
+          render json: { data: serialize_appointment(@appointment.reload, include_contact: false) }
+        rescue ArgumentError
+          render json: { error: "starts_at must be a valid ISO 8601 timestamp." }, status: :bad_request
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages }, status: :conflict
+        rescue ActionController::ParameterMissing
+          render json: { error: "reschedule details are required." }, status: :bad_request
+        end
+
 
         def availability_management
           return render_forbidden unless manager?
@@ -132,6 +151,20 @@ module Api
           render json: { errors: error.record.errors.full_messages }, status: :conflict
         end
 
+        def respond_reschedule
+          return render_forbidden unless manager?
+
+          @appointment.respond_to_reschedule!(decision: params.require(:decision).to_s)
+          render json: { data: serialize_appointment(@appointment, include_contact: true) }
+        rescue ArgumentError
+          render json: { error: "Decision must be accepted or declined." }, status: :unprocessable_entity
+        rescue ActionController::ParameterMissing
+          render json: { error: "decision is required." }, status: :bad_request
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages }, status: :conflict
+        end
+
+
         private
 
         def authenticate_optional_user!
@@ -153,12 +186,16 @@ module Api
         end
 
         def set_appointment
-          @appointment = if action_name == "customer_cancel"
+          @appointment = if %w[customer_cancel customer_reschedule].include?(action_name)
             VendorAppointment.find_by(id: params[:id], user_id: current_user&.id)
           else
             @vendor_business&.vendor_appointments&.find_by(id: params[:id])
           end
           raise ActiveRecord::RecordNotFound unless @appointment
+        end
+
+        def reschedule_params
+          params.require(:reschedule).permit(:starts_at, :duration_minutes)
         end
 
         def appointment_params
@@ -212,6 +249,13 @@ module Api
             vendor_response: appointment.vendor_response,
             created_at: appointment.created_at
           }
+          if appointment.reschedule_requested_at.present?
+            payload[:reschedule_request] = {
+              starts_at: appointment.reschedule_requested_starts_at,
+              duration_minutes: appointment.reschedule_requested_duration_minutes,
+              requested_at: appointment.reschedule_requested_at
+            }
+          end
           if include_contact
             payload[:customer] = { name: appointment.customer_name, email: appointment.customer_email, phone: appointment.customer_phone }
           end
