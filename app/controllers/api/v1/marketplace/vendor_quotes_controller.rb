@@ -5,7 +5,8 @@ module Api
         skip_before_action :require_management_workspace!
 
         before_action :set_vendor_membership, only: %i[index create update send_quote]
-        before_action :set_quote, only: %i[update send_quote decide]
+        before_action :set_quote, only: %i[update send_quote]
+        before_action :set_customer_quote, only: :decide
 
         def index
           enquiry = @vendor_membership.vendor_business.vendor_enquiries.find(params[:vendor_enquiry_id])
@@ -74,6 +75,10 @@ module Api
 
         def set_quote
           @quote = @vendor_membership.vendor_business.vendor_quotes.find(params[:id])
+        end
+
+        def set_customer_quote
+          @quote = VendorQuote.includes(:vendor_enquiry, :currency).find(params[:id])
         end
 
         def quote_params
