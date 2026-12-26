@@ -178,7 +178,26 @@ class VendorMembershipTest < ActiveSupport::TestCase
     assert VendorMembership.exists?(membership.id)
   end
 
+  test "allows changing an owner to manager when another active owner remains" do
+    membership = @vendor_business.vendor_memberships.create!(
+      user: @owner,
+      role: "owner"
+    )
+    @vendor_business.vendor_memberships.create!(
+      user: @manager,
+      role: "owner"
+    )
+
+    assert membership.update(role: "manager")
+    assert membership.manager?
+  end
+
   test "records the user who added a membership" do
+    @vendor_business.vendor_memberships.create!(
+      user: @owner,
+      role: "owner"
+    )
+
     membership = VendorMemberships::Manage.create!(
       vendor_business: @vendor_business,
       actor: @owner,
