@@ -83,7 +83,7 @@ module Api
 
         def positive_integer_param(key, default:, maximum: nil)
           value = params[key].presence
-          number = value ? Integer(value, 10) : default
+          number = value ? Integer(value.to_s, 10) : default
           raise ActionController::BadRequest, "#{key} must be a positive integer" unless number.positive?
 
           maximum ? [ number, maximum ].min : number
