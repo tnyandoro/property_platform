@@ -11,12 +11,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
     @owner = create_user("owner")
     @manager = create_user("manager")
     @staff = create_user("staff")
-    @outsider_org = Organization.create!(name: "Unrelated #{SecureRandom.hex(3)}")
-    @outsider = @outsider_org.users.create!(
-      email: "outsider-#{SecureRandom.hex(4)}@example.com",
-      first_name: "Outside", last_name: "User", password: "password123",
-      email_verified_at: Time.current, organization_role: "administrator"
-    )
+    @outsider = create_user("outsider")
     @vendor = VendorBusiness.create!(
       business_name: "Profile Vendor #{SecureRandom.hex(3)}",
       slug: "profile-vendor-#{SecureRandom.hex(4)}",
@@ -24,6 +19,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
       contact_email: "profile-#{SecureRandom.hex(3)}@example.com",
       contact_phone: "+27123456789", status: "verified", verified_at: Time.current
     )
+    @original_slug = @vendor.slug
     @owner_membership = @vendor.vendor_memberships.create!(user: @owner, role: "owner")
     @vendor.vendor_memberships.create!(user: @manager, role: "manager")
     @vendor.vendor_memberships.create!(user: @staff, role: "staff")
@@ -107,7 +103,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
     assert_response :success
     @vendor.reload
     assert_equal "Safe update", @vendor.business_name
-    assert_equal "profile-vendor-#{@vendor.slug.split('-').last}", @vendor.slug unless @vendor.slug == "hijacked-slug"
+    assert_equal @original_slug, @vendor.slug
     assert_equal "verified", @vendor.status
     assert_equal @country.id, @vendor.country_id
   end
