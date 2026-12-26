@@ -45,7 +45,7 @@ module Api
           @quote.send_to_customer!
           render json: { data: serialize_quote(@quote) }
         rescue ActiveRecord::RecordInvalid => error
-          render json: { errors: error.record.errors.full_messages.presence || [error.message] },
+          render json: { errors: error.record.errors.full_messages.presence || [ error.message ] },
                  status: :unprocessable_entity
         end
 
@@ -58,7 +58,7 @@ module Api
         rescue ArgumentError => error
           render json: { error: error.message }, status: :unprocessable_entity
         rescue ActiveRecord::RecordInvalid => error
-          render json: { errors: error.record.errors.full_messages.presence || [error.message] },
+          render json: { errors: error.record.errors.full_messages.presence || [ error.message ] },
                  status: :unprocessable_entity
         end
 
