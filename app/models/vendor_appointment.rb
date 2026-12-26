@@ -14,6 +14,7 @@ class VendorAppointment < ApplicationRecord
   validates :status, inclusion: { in: STATUSES }
   validates :duration_minutes, inclusion: { in: DURATIONS }
   validate :appointment_must_fit_availability, on: :create
+  validate :appointment_must_be_in_the_future, on: :create
   validate :appointment_must_not_overlap, on: :create
   validate :response_metadata_must_be_consistent
 
@@ -71,6 +72,12 @@ class VendorAppointment < ApplicationRecord
     window_start_minutes = window_start.hour * 60 + window_start.min
     window_end_minutes = window_end.hour * 60 + window_end.min
     start_minutes >= window_start_minutes && end_minutes <= window_end_minutes && local_start.to_date == local_end.to_date
+  end
+
+  def appointment_must_be_in_the_future
+    return if starts_at.blank? || starts_at > Time.current
+
+    errors.add(:starts_at, "must be in the future")
   end
 
   def appointment_must_not_overlap
