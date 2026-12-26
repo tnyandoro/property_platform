@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class VendorServiceAreaGeocodingJobTest < ActiveJob::TestCase
   setup do
