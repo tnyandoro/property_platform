@@ -294,6 +294,61 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_response :forbidden
   end
 
+  test "a customer can export only their own upcoming appointments as an iCalendar file" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    create_appointment(user: @outsider, time: "11:00")
+
+    get "/api/v1/marketplace/customer/appointments/calendar",
+      headers: bearer_headers(access_token(@customer))
+
+    assert_response :success
+    assert_equal "text/calendar", response.media_type
+    assert_match "attachment; filename=\"propakeep-appointments.ics\"", response.headers.fetch("Content-Disposition")
+    assert_match "BEGIN:VCALENDAR", response.body
+    assert_match "BEGIN:VEVENT", response.body
+    assert_match "UID:vendor-appointment-#{appointment.id}@propakeep", response.body
+    assert_match "STATUS:CONFIRMED", response.body
+    assert_not_includes response.body, "outsider"
+    assert_not_includes response.body, @customer.email
+  end
+
+  test "a customer cannot export another customer's appointment" do
+    appointment = create_appointment(user: @outsider)
+    appointment.respond!(decision: "confirmed")
+
+    get "/api/v1/marketplace/customer/appointments/calendar",
+      headers: bearer_headers(access_token(@customer))
+
+    assert_response :success
+    assert_not_includes response.body, "UID:vendor-appointment-#{appointment.id}@propakeep"
+  end
+
+  test "a vendor owner can export upcoming appointments with customer contact details" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+
+    get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/calendar",
+      headers: bearer_headers(access_token(@owner))
+
+    assert_response :success
+    assert_match "BEGIN:VCALENDAR", response.body
+    assert_match "UID:vendor-appointment-#{appointment.id}@propakeep", response.body
+    assert_match "Customer: Alex Customer", response.body
+    assert_match "Phone: +27111222333", response.body
+    assert_match "LOCATION:#{@vendor.business_name}", response.body
+  end
+
+  test "vendor staff cannot export appointment calendars" do
+    staff = create_user("staff")
+    @vendor.vendor_memberships.create!(user: staff, role: "staff")
+
+    get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/calendar",
+      headers: bearer_headers(access_token(staff))
+
+    assert_response :forbidden
+  end
+
   private
 
   def appointment_path
