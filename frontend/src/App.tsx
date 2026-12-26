@@ -1,7 +1,7 @@
 import React, { Fragment } from 'react';
 import propakeepLogo from './assets/PropaKeep logo.png';
 import { useEffect, useState } from 'react'
-import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, CreditCard, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
+import { Building2, CalendarClock, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, CreditCard, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
 import { api } from './api'
 import { MaintenanceWorkspace } from './MaintenanceWorkspace'
 import { TenantDashboard } from './TenantDashboard'
@@ -9,6 +9,7 @@ import { PricingPage } from './PricingPage'
 import { BillingSettings } from './BillingSettings'
 import { QuoteResponsePage, VendorQuotesWorkspace } from './VendorQuotesWorkspace'
 import { VendorWorkOrdersWorkspace } from './VendorWorkOrdersWorkspace'
+import { CustomerWorkOrdersWorkspace } from './CustomerWorkOrdersWorkspace'
 import { EmailVerificationPage, PublicLandingPage, RegistrationPage } from './PublicPages'
 
 type Workspace = 'management' | 'tenant'
@@ -106,6 +107,7 @@ function App() {
   const [vendorBusinesses, setVendorBusinesses] = useState<VendorWorkspaceEntry[]>([])
   const [showVendorQuotes, setShowVendorQuotes] = useState(false)
   const [showVendorWorkOrders, setShowVendorWorkOrders] = useState(false)
+  const [showCustomerWorkOrders, setShowCustomerWorkOrders] = useState(false)
   const [selected, setSelected] = useState<Property | null>(null)
   const [portfolio, setPortfolio] = useState<Portfolio | null>(null)
   const [portfolioLoading, setPortfolioLoading] = useState(false)
@@ -173,7 +175,7 @@ function App() {
   return <div className="app-shell">
     <aside className="sidebar">
       <div className="brand"><img className="brand-logo" src={propakeepLogo} alt="PropaKeep" /></div>
-      <nav><a className="active"><Building2 size={17} /> Portfolio <span className="nav-count">{properties.length}</span></a><div className="sidebar-group"><button className="sidebar-group-title" type="button" aria-label="Operations" aria-expanded={operationsExpanded} aria-controls="operations-submenu" onClick={() => setOperationsExpanded((expanded) => !expanded)}><SlidersHorizontal size={17} /><span>Operations</span><ChevronDown className="sidebar-group-chevron" size={14} /></button><div id="operations-submenu" className="sidebar-submenu" hidden={!operationsExpanded}><button className="sidebar-subitem" type="button" aria-label="Maintenance" onClick={() => setShowMaintenancePropertyPicker(true)}><Wrench size={16} /><span>Maintenance</span></button></div></div>{vendorBusinesses.length > 0 && <button className="sidebar-group-title" type="button" onClick={() => setShowVendorQuotes(true)}><FileText size={17} /><span>Vendor quotations</span></button>}{vendorBusinesses.some((vendor) => ['owner', 'manager'].includes(vendor.role)) && <button className="sidebar-group-title" type="button" onClick={() => setShowVendorWorkOrders(true)}><CalendarPlus size={17} /><span>Work orders</span></button>}<button className="sidebar-group-title" type="button" onClick={() => setShowBilling(true)}><CreditCard size={17} /><span>Billing</span></button></nav>
+      <nav><a className="active"><Building2 size={17} /> Portfolio <span className="nav-count">{properties.length}</span></a><div className="sidebar-group"><button className="sidebar-group-title" type="button" aria-label="Operations" aria-expanded={operationsExpanded} aria-controls="operations-submenu" onClick={() => setOperationsExpanded((expanded) => !expanded)}><SlidersHorizontal size={17} /><span>Operations</span><ChevronDown className="sidebar-group-chevron" size={14} /></button><div id="operations-submenu" className="sidebar-submenu" hidden={!operationsExpanded}><button className="sidebar-subitem" type="button" aria-label="Maintenance" onClick={() => setShowMaintenancePropertyPicker(true)}><Wrench size={16} /><span>Maintenance</span></button></div></div><button className="sidebar-group-title" type="button" onClick={() => setShowCustomerWorkOrders(true)}><CalendarClock size={17} /><span>My work orders</span></button>{vendorBusinesses.length > 0 && <button className="sidebar-group-title" type="button" onClick={() => setShowVendorQuotes(true)}><FileText size={17} /><span>Vendor quotations</span></button>}{vendorBusinesses.some((vendor) => ['owner', 'manager'].includes(vendor.role)) && <button className="sidebar-group-title" type="button" onClick={() => setShowVendorWorkOrders(true)}><CalendarPlus size={17} /><span>Work orders</span></button>}<button className="sidebar-group-title" type="button" onClick={() => setShowBilling(true)}><CreditCard size={17} /><span>Billing</span></button></nav>
       <div className="sidebar-footer"><div className="mini-user"><CircleUserRound size={30} /><div><strong>{user.first_name} {user.last_name}</strong><span>Portfolio manager</span></div></div><button className="logout" onClick={signOut}><LogOut size={15} /> Sign out</button></div>
     </aside>
     <main className="main-content">
@@ -192,6 +194,7 @@ function App() {
     {showCreate && <CreateProperty onClose={() => setShowCreate(false)} onCreated={(property) => { setProperties((current) => [...current, property]); setShowCreate(false); openProperty(property, 'structure') }} />}
     {showVendorQuotes && vendorBusinesses.length > 0 && <VendorQuotesWorkspace vendors={vendorBusinesses} onClose={() => setShowVendorQuotes(false)} />}
     {showVendorWorkOrders && vendorBusinesses.some((vendor) => ['owner', 'manager'].includes(vendor.role)) && <VendorWorkOrdersWorkspace vendors={vendorBusinesses.filter((vendor) => ['owner', 'manager'].includes(vendor.role))} onClose={() => setShowVendorWorkOrders(false)} />}
+    {showCustomerWorkOrders && <CustomerWorkOrdersWorkspace onClose={() => setShowCustomerWorkOrders(false)} />}
     {showBilling && <BillingSettings onClose={() => setShowBilling(false)} />}
   </div>
 
