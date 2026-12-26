@@ -16,11 +16,17 @@ module Geocoding
     private
 
     def address_for(service_area)
-      [
+      locality = [
         service_area.suburb,
         service_area.city,
         service_area.region,
-        service_area.postal_code,
+        service_area.postal_code
+      ].compact_blank
+
+      return if locality.empty?
+
+      [
+        *locality,
         service_area.country.name,
         service_area.country.iso_code
       ].compact_blank.join(", ")
