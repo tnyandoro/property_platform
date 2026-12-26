@@ -15,6 +15,14 @@ class VendorAppointmentNotificationDeliveryJob < ApplicationJob
       notification.reload
       return if %w[delivered skipped].include?(notification.email_delivery_status)
 
+      if notification.event_type.start_with?("reminder_")
+        appointment = notification.vendor_appointment
+        unless appointment.status == "confirmed" && notification.reminder_for.present? && appointment.starts_at == notification.reminder_for
+          notification.update!(email_delivery_status: "skipped", email_delivery_error: nil)
+          return
+        end
+      end
+
       if notification.recipient_type == "vendor"
         membership = notification.vendor_appointment.vendor_business.vendor_memberships.active
           .joins(:user).find_by(users: { email: notification.recipient_email })
