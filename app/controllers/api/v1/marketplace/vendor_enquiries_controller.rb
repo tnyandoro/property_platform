@@ -18,9 +18,14 @@ module Api
           organization = nil
           property = nil
 
-          if current_user.present? && params[:organization_id].present?
-            organization = current_user.member_organizations.find_by(id: params[:organization_id])
-            return render_forbidden unless organization
+          if current_user.present?
+            organization = if params[:organization_id].present?
+              current_user.member_organizations.find_by(id: params[:organization_id]) ||
+                (current_organization if current_organization&.id.to_s == params[:organization_id].to_s)
+            else
+              current_organization
+            end
+            return render_forbidden if params[:organization_id].present? && organization.blank?
           end
 
           if params[:property_id].present?
