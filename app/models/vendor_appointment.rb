@@ -4,7 +4,7 @@ class VendorAppointment < ApplicationRecord
   has_many :vendor_appointment_notifications, dependent: :restrict_with_error
 
   STATUSES = %w[requested confirmed declined cancelled completed].freeze
-  DURATIONS = [15, 30, 45, 60, 90, 120, 180, 240, 480].freeze
+  DURATIONS = [ 15, 30, 45, 60, 90, 120, 180, 240, 480 ].freeze
 
   validates :customer_name, :customer_email, :customer_phone, :subject, :starts_at, presence: true
   validates :customer_name, length: { maximum: 120 }
@@ -43,7 +43,7 @@ class VendorAppointment < ApplicationRecord
   private
 
   def notify_vendor_members
-    vendor_business.vendor_memberships.active.where(role: %w[owner manager]).includes(:user).find_each do |membership|
+    vendor_business.vendor_memberships.active.where(role: %w[ owner manager ]).includes(:user).find_each do |membership|
       recipient = membership.user
       next if recipient.blank? || recipient.email.blank?
 
