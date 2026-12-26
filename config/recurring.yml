@@ -7,3 +7,7 @@ production:
     class: ProcessSubscriptionLifecycleJob
     queue: default
     schedule: every day at 2am
+  send_vendor_appointment_reminders:
+    class: VendorAppointmentRemindersJob
+    queue: default
+    schedule: every 15 minutes
