@@ -22,6 +22,8 @@ User.class_eval do
   attr_accessor :skip_test_email_verification
 
   after_create do
-    update_column(:email_verified_at, Time.current) if email_verified_at.blank? && !skip_test_email_verification
+    if email_verified_at.blank? && organization_id.present? && !skip_test_email_verification
+      update_column(:email_verified_at, Time.current)
+    end
   end
 end
