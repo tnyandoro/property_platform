@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ArrowRight, CheckCircle2, Clock3, FileText, Plus, Send, X } from 'lucide-react'
 import { api } from './api'
+import './vendor-quotes.css'
 
 type Vendor = {
   id: string
