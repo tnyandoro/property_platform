@@ -21,6 +21,8 @@ class VendorQuote < ApplicationRecord
     raise ActiveRecord::RecordInvalid, self if expires_at.blank? || expires_at <= Time.current
 
     update!(status: "sent", sent_at: Time.current)
+    VendorQuoteDeliveryJob.perform_later(id)
+    VendorQuoteExpiryJob.set(wait_until: expires_at).perform_later(id)
     vendor_enquiry.update!(status: "quoted") unless vendor_enquiry.status == "quoted"
   end
 
