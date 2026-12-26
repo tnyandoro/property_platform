@@ -1,0 +1,132 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { CalendarClock, Plus, X } from 'lucide-react'
+import { api } from './api'
+import './vendor-availability.css'
+
+type Vendor = { id: string; name: string; role: string }
+type Rule = { id: string; weekday: number; starts_at: string; ends_at: string; active: boolean }
+type Exception = { id: string; exception_on: string; available: boolean; starts_at: string | null; ends_at: string | null; note: string | null }
+type Appointment = { id: string; subject: string; message: string | null; starts_at: string; duration_minutes: number; status: string; vendor_response: string | null; customer?: { name: string; email: string; phone: string } }
+type Props = { vendors: Vendor[]; onClose: () => void }
+const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
+
+export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
+  const [vendorId, setVendorId] = useState(vendors[0]?.id || '')
+  const [rules, setRules] = useState<Rule[]>([])
+  const [exceptions, setExceptions] = useState<Exception[]>([])
+  const [appointments, setAppointments] = useState<Appointment[]>([])
+  const [weekday, setWeekday] = useState('1')
+  const [startsAt, setStartsAt] = useState('09:00')
+  const [endsAt, setEndsAt] = useState('17:00')
+  const [exceptionDate, setExceptionDate] = useState('')
+  const [exceptionNote, setExceptionNote] = useState('')
+  const [exceptionAvailable, setExceptionAvailable] = useState(false)
+  const [exceptionStart, setExceptionStart] = useState('09:00')
+  const [exceptionEnd, setExceptionEnd] = useState('13:00')
+  const [response, setResponse] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  async function load() {
+    if (!vendorId) return
+    setLoading(true); setError('')
+    try {
+      const [availability, bookings] = await Promise.all([
+        api<{ data: { weekly_rules: Rule[]; exceptions: Exception[] } }>(`/marketplace/vendor_businesses/${vendorId}/availability`),
+        api<{ data: Appointment[] }>(`/marketplace/vendor_businesses/${vendorId}/appointments`),
+      ])
+      setRules(availability.data.weekly_rules)
+      setExceptions(availability.data.exceptions)
+      setAppointments(bookings.data)
+    } catch (err) { setError((err as Error).message) } finally { setLoading(false) }
+  }
+  useEffect(() => { void load() }, [vendorId])
+
+  async function addRule(event: FormEvent) {
+    event.preventDefault()
+    try {
+      await api(`/marketplace/vendor_businesses/${vendorId}/availability/rules`, { method: 'POST', body: JSON.stringify({ rule: { weekday: Number(weekday), starts_at: startsAt, ends_at: endsAt, active: true } }) })
+      setNotice('Weekly availability added.')
+      await load()
+    } catch (err) { setError((err as Error).message) }
+  }
+  async function removeRule(id: string) {
+    try { await api(`/marketplace/vendor_businesses/${vendorId}/availability/rules/${id}`, { method: 'DELETE' }); await load() }
+    catch (err) { setError((err as Error).message) }
+  }
+  async function addException(event: FormEvent) {
+    event.preventDefault()
+    const exception = exceptionAvailable
+      ? { exception_on: exceptionDate, available: true, starts_at: exceptionStart, ends_at: exceptionEnd, note: exceptionNote }
+      : { exception_on: exceptionDate, available: false, note: exceptionNote }
+    try {
+      await api(`/marketplace/vendor_businesses/${vendorId}/availability/exceptions`, { method: 'POST', body: JSON.stringify({ exception }) })
+      setNotice('Calendar exception saved.')
+      setExceptionDate(''); setExceptionNote('')
+      await load()
+    } catch (err) { setError((err as Error).message) }
+  }
+  async function removeException(id: string) {
+    try { await api(`/marketplace/vendor_businesses/${vendorId}/availability/exceptions/${id}`, { method: 'DELETE' }); await load() }
+    catch (err) { setError((err as Error).message) }
+  }
+  async function decide(appointment: Appointment, decision: 'confirmed' | 'declined') {
+    try {
+      await api(`/marketplace/vendor_businesses/${vendorId}/appointments/${appointment.id}/respond`, { method: 'POST', body: JSON.stringify({ decision, response }) })
+      setResponse(''); setNotice(`Appointment ${decision}.`); await load()
+    } catch (err) { setError((err as Error).message) }
+  }
+
+  return <div className="vendor-availability-overlay" role="dialog" aria-modal="true" aria-labelledby="vendor-availability-title">
+    <div className="vendor-availability-shell">
+      <header className="vendor-availability-header"><div><p className="eyebrow">Vendor network · Scheduling</p><h1 id="vendor-availability-title">Availability & appointments</h1><p>Set your working hours and manage customer appointment requests.</p></div><button className="icon-button" type="button" aria-label="Close availability" onClick={onClose}><X size={18} /></button></header>
+      {vendors.length > 1 && <label className="vendor-availability-select">Vendor business<select value={vendorId} onChange={(event) => setVendorId(event.target.value)}>{vendors.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}</select></label>}
+      {error && <div className="error-banner" role="alert">{error}</div>}{notice && <div className="success-banner" role="status">{notice}</div>}
+      <div className="vendor-availability-columns">
+        <section className="vendor-availability-panel"><h2>Weekly working hours</h2><form onSubmit={(event) => void addRule(event)} className="vendor-availability-form">
+          <label>Day<select value={weekday} onChange={(event) => setWeekday(event.target.value)}>{weekdays.map((day, index) => <option key={day} value={index}>{day}</option>)}</select></label>
+          <label>From<input type="time" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required /></label>
+          <label>Until<input type="time" value={endsAt} onChange={(event) => setEndsAt(event.target.value)} required /></label>
+          <button className="primary-button" type="submit"><Plus size={15} /> Add hours</button>
+        </form>
+        {rules.length === 0 ? <p className="vendor-availability-empty">No weekly hours configured.</p> : <ul className="vendor-availability-list">{rules.map((rule) => <li key={rule.id}><span><strong>{weekdays[rule.weekday]}</strong><small>{rule.starts_at}–{rule.ends_at}</small></span><button className="secondary-button" type="button" onClick={() => void removeRule(rule.id)}>Remove</button></li>)}</ul>}</section>
+        <section className="vendor-availability-panel"><h2>Calendar exceptions</h2><form onSubmit={(event) => void addException(event)} className="vendor-availability-form">
+          <label>Date<input type="date" value={exceptionDate} onChange={(event) => setExceptionDate(event.target.value)} required /></label>
+          <label className="vendor-availability-check"><input type="checkbox" checked={exceptionAvailable} onChange={(event) => setExceptionAvailable(event.target.checked)} /> Offer special hours</label>
+          {exceptionAvailable && <><label>From<input type="time" value={exceptionStart} onChange={(event) => setExceptionStart(event.target.value)} required /></label><label>Until<input type="time" value={exceptionEnd} onChange={(event) => setExceptionEnd(event.target.value)} required /></label></>}
+          <label>Note<input value={exceptionNote} onChange={(event) => setExceptionNote(event.target.value)} maxLength={240} /></label>
+          <button className="primary-button" type="submit">Save exception</button>
+        </form>
+        {exceptions.length === 0 ? <p className="vendor-availability-empty">No exceptions added.</p> : <ul className="vendor-availability-list">{exceptions.map((item) => <li key={item.id}><span><strong>{item.exception_on}</strong><small>{item.available ? `Special hours ${item.starts_at}–${item.ends_at}` : 'Unavailable'}{item.note ? ` · ${item.note}` : ''}</small></span><button className="secondary-button" type="button" onClick={() => void removeException(item.id)}>Remove</button></li>)}</ul>}</section>
+      </div>
+      <section className="vendor-availability-appointments"><div className="vendor-availability-section-heading"><h2><CalendarClock size={18} /> Appointment requests</h2><span>{appointments.length} shown</span></div>
+        {loading ? <p className="vendor-availability-empty">Loading schedule…</p> : appointments.length === 0 ? <p className="vendor-availability-empty">No appointment requests yet.</p> : <div className="vendor-availability-bookings">{appointments.map((appointment) => <article key={appointment.id} className="vendor-availability-booking"><div><strong>{appointment.subject}</strong><span>{new Date(appointment.starts_at).toLocaleString()} · {appointment.duration_minutes} min</span><span>{appointment.customer?.name} · {appointment.customer?.email} · {appointment.customer?.phone}</span>{appointment.message && <p>{appointment.message}</p>}<small className={`appointment-status ${appointment.status}`}>{appointment.status}</small>{appointment.vendor_response && <p>{appointment.vendor_response}</p>}</div>{appointment.status === 'requested' && <div className="vendor-availability-booking-actions"><input aria-label="Response to customer" placeholder="Optional message" value={response} onChange={(event) => setResponse(event.target.value)} /><button className="primary-button" type="button" onClick={() => void decide(appointment, 'confirmed')}>Confirm</button><button className="secondary-button" type="button" onClick={() => void decide(appointment, 'declined')}>Decline</button></div>}</article>)}</div>}
+      </section>
+    </div>
+  </div>
+}
+
+export function PublicVendorBookingPage() {
+  const slug = window.location.pathname.split('/').filter(Boolean)[2] || ''
+  const [availability, setAvailability] = useState<{ time_zone: string; weekly_rules: Rule[]; exceptions: Exception[] } | null>(null)
+  const [startsAt, setStartsAt] = useState('')
+  const [duration, setDuration] = useState('60')
+  const [name, setName] = useState('')
+  const [email, setEmail] = useState('')
+  const [phone, setPhone] = useState('')
+  const [subject, setSubject] = useState('')
+  const [message, setMessage] = useState('')
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+  useEffect(() => { api<{ data: typeof availability }>(`/marketplace/vendors/${slug}/availability`).then((result) => setAvailability(result.data)).catch((err) => setError((err as Error).message)) }, [slug])
+  async function submit(event: FormEvent) {
+    event.preventDefault(); setError(''); setNotice('')
+    try {
+      await api(`/marketplace/vendors/${slug}/appointments`, { method: 'POST', body: JSON.stringify({ appointment: { customer_name: name, customer_email: email, customer_phone: phone, subject, message, starts_at: new Date(startsAt).toISOString(), duration_minutes: Number(duration) } }) })
+      setNotice('Your appointment request has been sent. The vendor will contact you to confirm.')
+      setStartsAt(''); setSubject(''); setMessage('')
+    } catch (err) { setError((err as Error).message) }
+  }
+  return <main className="public-vendor-booking"><a href="/">PropaKeep</a><section><p className="eyebrow">Vendor network</p><h1>Request an appointment</h1><p>Choose a time within the vendor’s published working hours. Your appointment is not confirmed until the vendor accepts it.</p>{availability && <div className="public-vendor-hours"><strong>Published hours · {availability.time_zone}</strong>{availability.weekly_rules.map((rule) => <span key={rule.id}>{weekdays[rule.weekday]} · {rule.starts_at}–{rule.ends_at}</span>)}</div>}{error && <div className="error-banner" role="alert">{error}</div>}{notice && <div className="success-banner" role="status">{notice}</div>}<form onSubmit={(event) => void submit(event)} className="public-vendor-booking-form"><label>Your name<input value={name} onChange={(event) => setName(event.target.value)} required maxLength={120} /></label><label>Email<input type="email" value={email} onChange={(event) => setEmail(event.target.value)} required /></label><label>Phone<input value={phone} onChange={(event) => setPhone(event.target.value)} required /></label><label>Appointment date and time<input type="datetime-local" value={startsAt} onChange={(event) => setStartsAt(event.target.value)} required /></label><label>Duration<select value={duration} onChange={(event) => setDuration(event.target.value)}>{[15,30,45,60,90,120,180,240].map((value) => <option key={value} value={value}>{value} minutes</option>)}</select></label><label>What do you need?<input value={subject} onChange={(event) => setSubject(event.target.value)} required maxLength={180} /></label><label>Additional details<textarea rows={3} value={message} onChange={(event) => setMessage(event.target.value)} maxLength={3000} /></label><button className="primary-button" type="submit" disabled={!availability}>Request appointment</button></form></section></main>
+}

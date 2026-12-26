@@ -1,0 +1,225 @@
+require "test_helper"
+
+class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
+  setup do
+    currency = Currency.create!(code: unique_code(3), name: "Test Currency", symbol: "T")
+    country = Country.create!(
+      iso_code: unique_code(2), name: "Test Country", phone_calling_code: "+999",
+      default_currency: currency
+    )
+    @organization = Organization.create!(name: "Appointment tests #{SecureRandom.hex(3)}")
+    @customer = create_user("customer")
+    @owner = create_user("owner")
+    @outsider = create_user("outsider")
+    @vendor = VendorBusiness.create!(
+      business_name: "Appointment Vendor #{SecureRandom.hex(3)}",
+      slug: "appointment-vendor-#{SecureRandom.hex(4)}",
+      business_type: "sole_trader", country: country,
+      contact_email: "appointment-#{SecureRandom.hex(3)}@example.com",
+      contact_phone: "+27123456789", status: "verified", verified_at: Time.current
+    )
+    @vendor.vendor_memberships.create!(user: @owner, role: "owner")
+    @date = 2.days.from_now.to_date
+    @vendor.vendor_availability_rules.create!(
+      weekday: @date.wday, starts_at: "09:00", ends_at: "17:00"
+    )
+  end
+
+  test "public availability exposes only active weekly rules and dated exceptions" do
+    @vendor.vendor_availability_rules.create!(
+      weekday: (@date.wday + 1) % 7, starts_at: "10:00", ends_at: "12:00", active: false
+    )
+    @vendor.vendor_availability_exceptions.create!(
+      exception_on: @date, available: false, note: "Closed for the day"
+    )
+
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability", as: :json
+
+    assert_response :success
+    data = response.parsed_body.fetch("data")
+    assert_equal "Africa/Johannesburg", data.fetch("time_zone")
+    assert_equal [ @date.wday ], data.fetch("weekly_rules").map { |rule| rule.fetch("weekday") }
+    assert_equal "Closed for the day", data.fetch("exceptions").sole.fetch("note")
+  end
+
+  test "allows a customer to request an appointment inside vendor availability" do
+    post appointment_path, params: { appointment: valid_appointment }, as: :json
+
+    assert_response :created
+    data = response.parsed_body.fetch("data")
+    assert_equal "requested", data.fetch("status")
+    assert_equal @vendor.business_name, data.dig("vendor_business", "name")
+    assert_not data.key?("customer")
+    assert_equal 1, @vendor.vendor_appointments.count
+  end
+
+  test "rejects appointment requests outside vendor availability" do
+    post appointment_path,
+      params: { appointment: valid_appointment.merge(starts_at: appointment_time("18:00")) },
+      as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal 0, @vendor.vendor_appointments.count
+  end
+
+  test "rejects overlapping appointments even when both requests are otherwise valid" do
+    post appointment_path, params: { appointment: valid_appointment }, as: :json
+    assert_response :created
+
+    post appointment_path,
+      params: { appointment: valid_appointment.merge(starts_at: appointment_time("09:30")) },
+      as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal 1, @vendor.vendor_appointments.count
+  end
+
+  test "a vendor owner can confirm an appointment and view customer contact details" do
+    appointment = create_appointment
+
+    post vendor_appointment_response_path(appointment),
+      params: { decision: "confirmed", response: "Please bring the site plans." },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :success
+    data = response.parsed_body.fetch("data")
+    assert_equal "confirmed", data.fetch("status")
+    assert_equal "customer@example.com", data.dig("customer", "email")
+    assert_equal "Please bring the site plans.", data.fetch("vendor_response")
+    assert_not_nil appointment.reload.responded_at
+  end
+
+  test "staff cannot confirm or decline appointments" do
+    staff = create_user("staff")
+    @vendor.vendor_memberships.create!(user: staff, role: "staff")
+    appointment = create_appointment
+
+    post vendor_appointment_response_path(appointment),
+      params: { decision: "confirmed" },
+      headers: bearer_headers(access_token(staff)), as: :json
+
+    assert_response :forbidden
+    assert_equal "requested", appointment.reload.status
+  end
+
+  test "a customer can see and cancel only their own appointments" do
+    appointment = create_appointment(user: @customer)
+    other = create_appointment(user: @outsider, time: "11:00")
+
+    get "/api/v1/marketplace/customer/appointments",
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :success
+    assert_equal [ appointment.id ], response.parsed_body.fetch("data").map { |item| item.fetch("id") }
+
+    post "/api/v1/marketplace/customer/appointments/#{other.id}/cancel",
+      headers: bearer_headers(access_token(@customer)), as: :json
+    assert_response :not_found
+    assert_equal "requested", other.reload.status
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/cancel",
+      headers: bearer_headers(access_token(@customer)), as: :json
+    assert_response :success
+    assert_equal "cancelled", appointment.reload.status
+  end
+
+  test "an owner can manage weekly hours and calendar exceptions" do
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/rules",
+      params: { rule: { weekday: 2, starts_at: "08:00", ends_at: "12:00", active: true } },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :created
+    assert_equal 2, @vendor.vendor_availability_rules.count
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/exceptions",
+      params: { exception: { exception_on: 5.days.from_now.to_date, available: false, note: "Public holiday" } },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :created
+    assert_equal "Public holiday", @vendor.vendor_availability_exceptions.sole.note
+  end
+
+  test "does not allow overlapping weekly availability windows" do
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/rules",
+      params: { rule: { weekday: @date.wday, starts_at: "16:00", ends_at: "18:00", active: true } },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal 1, @vendor.vendor_availability_rules.count
+  end
+
+  test "a vendor member cannot manage another vendor's availability or appointments" do
+    other_vendor = VendorBusiness.create!(
+      business_name: "Other Vendor #{SecureRandom.hex(3)}",
+      slug: "other-vendor-#{SecureRandom.hex(4)}",
+      business_type: "sole_trader", country: @vendor.country,
+      contact_email: "other-#{SecureRandom.hex(3)}@example.com",
+      contact_phone: "+27123456780", status: "verified", verified_at: Time.current
+    )
+
+    get "/api/v1/marketplace/vendor_businesses/#{other_vendor.id}/availability",
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :forbidden
+  end
+
+  private
+
+  def appointment_path
+    "/api/v1/marketplace/vendors/#{@vendor.slug}/appointments"
+  end
+
+  def vendor_appointment_response_path(appointment)
+    "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/respond"
+  end
+
+  def appointment_time(time)
+    Time.zone.parse("#{@date} #{time}")
+  end
+
+  def valid_appointment
+    {
+      customer_name: "Alex Customer",
+      customer_email: "customer@example.com",
+      customer_phone: "+27111222333",
+      subject: "Electrical inspection",
+      message: "Please inspect the electrical installation.",
+      starts_at: appointment_time("10:00").iso8601,
+      duration_minutes: 60
+    }
+  end
+
+  def create_appointment(user: nil, time: "10:00")
+    @vendor.vendor_appointments.create!(valid_appointment.merge(user: user, starts_at: appointment_time(time).iso8601))
+  end
+
+  def create_user(prefix)
+    @organization.users.create!(
+      email: "#{prefix}-#{SecureRandom.hex(4)}@example.com",
+      first_name: prefix.capitalize, last_name: "Appointment",
+      password: "password123", email_verified_at: Time.current,
+      organization_role: "member"
+    )
+  end
+
+  def access_token(user)
+    membership = user.membership_for(@organization)
+    Rails.application.message_verifier(:authentication).generate(
+      {
+        token_id: SecureRandom.uuid, issued_at: Time.current.to_f,
+        expires_at: 24.hours.from_now.to_i, user_id: user.id,
+        organization_id: @organization.id, membership_id: membership.id,
+        workspace: "management"
+      },
+      purpose: :access_token, expires_in: 24.hours
+    )
+  end
+
+  def bearer_headers(token)
+    { "Authorization" => "Bearer #{token}" }
+  end
+
+  def unique_code(length)
+    Array.new(length) { ("A".."Z").to_a.sample }.join
+  end
+end
