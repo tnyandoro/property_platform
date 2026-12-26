@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_103931) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1217,6 +1217,24 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_103931) do
     t.check_constraint "status::text = 'verified'::text AND verified_at IS NOT NULL OR status::text <> 'verified'::text AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'verified'::character varying, 'rejected'::character varying, 'suspended'::character varying]::text[])", name: "vendor_businesses_status_check"
   end
+  create_table "vendor_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "user_id", null: false
+    t.uuid "added_by_id"
+    t.string "role", null: false
+    t.string "status", default: "active", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["added_by_id"], name: "index_vendor_memberships_on_added_by_id"
+    t.index ["user_id", "status"], name: "idx_vendor_memberships_user_status"
+    t.index ["user_id"], name: "index_vendor_memberships_on_user_id"
+    t.index ["vendor_business_id", "status", "role"], name: "idx_vendor_memberships_business_status_role"
+    t.index ["vendor_business_id", "user_id"], name: "idx_vendor_memberships_business_user", unique: true
+    t.index ["vendor_business_id"], name: "index_vendor_memberships_on_vendor_business_id"
+    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying, 'manager'::character varying, 'staff'::character varying]::text[])", name: "vendor_memberships_role_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying, 'revoked'::character varying]::text[])", name: "vendor_memberships_status_check"
+  end
+
 
   add_foreign_key "access_token_revocations", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -1380,4 +1398,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_103931) do
   add_foreign_key "users", "organizations"
   add_foreign_key "vendor_businesses", "countries", column: "registration_country_id", on_delete: :restrict
   add_foreign_key "vendor_businesses", "countries", on_delete: :restrict
+  add_foreign_key "vendor_memberships", "users", column: "added_by_id", on_delete: :restrict
+  add_foreign_key "vendor_memberships", "users", on_delete: :restrict
+  add_foreign_key "vendor_memberships", "vendor_businesses", on_delete: :restrict
 end

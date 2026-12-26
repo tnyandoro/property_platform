@@ -1,4 +1,7 @@
 class VendorBusiness < ApplicationRecord
+  has_many :vendor_memberships, dependent: :restrict_with_error
+  has_many :members, through: :vendor_memberships, source: :user
+
   belongs_to :country
 
   belongs_to :registration_country,
