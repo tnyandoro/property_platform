@@ -10,7 +10,7 @@ module Api
           return render_forbidden unless manager?
 
           work_orders = @vendor_membership.vendor_business.vendor_work_orders
-            .includes(:vendor_quote, :vendor_enquiry).recent
+            .includes(:vendor_quote, :vendor_enquiry, :customer_responses).recent
           render json: { data: work_orders.map { |work_order| serialize_work_order(work_order) } }
         end
 
@@ -99,6 +99,15 @@ module Api
             completed_at: work_order.completed_at,
             cancelled_at: work_order.cancelled_at,
             completion_note: work_order.completion_note,
+            customer_responses: work_order.customer_responses.chronological.map do |response|
+              {
+                id: response.id,
+                response_type: response.response_type,
+                note: response.note,
+                responded_at: response.created_at,
+                responded_by: response.user_id
+              }
+            end,
             created_at: work_order.created_at
           }
         end
