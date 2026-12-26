@@ -161,7 +161,7 @@ function App() {
   if (currentPath === '/reset-password') return <PasswordReset />
   if (currentPath === '/verify-email') return <EmailVerificationPage />
   if (/^\/marketplace\/quotes\/[^/]+\/respond$/.test(currentPath)) return <QuoteResponsePage />
-  if (/^\\/marketplace\\/vendors\\/[^/]+\\/book$/.test(currentPath)) return <PublicVendorBookingPage />
+  if (currentPath.startsWith('/marketplace/vendors/') && currentPath.endsWith('/book')) return <PublicVendorBookingPage />
   if (currentPath === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
 
   if (!user) {
