@@ -1,0 +1,123 @@
+require "test_helper"
+
+class VendorServiceAreaTest < ActiveSupport::TestCase
+  setup do
+    currency = Currency.create!(code: "TST", name: "Test Currency", symbol: "T")
+    @country = Country.create!(
+      iso_code: "XT",
+      name: "Test Country",
+      phone_calling_code: "+999",
+      default_currency: currency
+    )
+    @vendor = VendorBusiness.create!(
+      business_name: "Coverage Services #{SecureRandom.hex(3)}",
+      slug: "coverage-services-#{SecureRandom.hex(4)}",
+      business_type: "sole_trader",
+      country: @country,
+      contact_email: "coverage-#{SecureRandom.hex(4)}@example.com",
+      contact_phone: "+27123456789"
+    )
+  end
+
+  test "creates country-wide service coverage" do
+    area = @vendor.vendor_service_areas.create!(country: @country)
+
+    assert_equal @vendor, area.vendor_business
+    assert_equal @country, area.country
+  end
+
+  test "creates a specific local service area" do
+    area = @vendor.vendor_service_areas.create!(
+      country: @country,
+      region: "Gauteng",
+      city: "Johannesburg",
+      suburb: "Fourways"
+    )
+
+    assert_equal "Fourways", area.suburb
+    assert_equal [ area ], @vendor.vendor_service_areas.in_city("johannesburg")
+  end
+
+  test "supports postal-code coverage and a radius" do
+    area = @vendor.vendor_service_areas.create!(
+      country: @country,
+      city: "Johannesburg",
+      postal_code: "2191",
+      coverage_radius_km: 15
+    )
+
+    assert_equal BigDecimal("15"), area.coverage_radius_km
+  end
+
+  test "requires a specific locality when a radius is supplied" do
+    area = @vendor.vendor_service_areas.new(
+      country: @country,
+      region: "Gauteng",
+      coverage_radius_km: 20
+    )
+
+    assert_not area.valid?
+    assert area.errors[:coverage_radius_km].any?
+  end
+
+  test "rejects non-positive coverage radius" do
+    area = @vendor.vendor_service_areas.new(
+      country: @country,
+      city: "Johannesburg",
+      coverage_radius_km: 0
+    )
+
+    assert_not area.valid?
+    assert area.errors[:coverage_radius_km].any?
+  end
+
+  test "allows vendors to cover multiple locations and countries" do
+    second_currency = Currency.create!(code: "TSX", name: "Second Currency", symbol: "S")
+    second_country = Country.create!(
+      iso_code: "XY",
+      name: "Second Country",
+      phone_calling_code: "+998",
+      default_currency: second_currency
+    )
+
+    @vendor.vendor_service_areas.create!(country: @country, city: "Johannesburg")
+    @vendor.vendor_service_areas.create!(country: @country, city: "Pretoria")
+    @vendor.vendor_service_areas.create!(country: second_country)
+
+    assert_equal 3, @vendor.vendor_service_areas.count
+  end
+
+  test "database rejects duplicate locations regardless of case" do
+    @vendor.vendor_service_areas.create!(
+      country: @country,
+      region: "Gauteng",
+      city: "Johannesburg"
+    )
+
+    assert_raises(ActiveRecord::RecordNotUnique) do
+      VendorServiceArea.insert_all!([ {
+        id: SecureRandom.uuid,
+        vendor_business_id: @vendor.id,
+        country_id: @country.id,
+        region: "GAUTENG",
+        city: "JOHANNESBURG",
+        created_at: Time.current,
+        updated_at: Time.current
+      } ])
+    end
+  end
+
+  test "database rejects non-positive coverage radius" do
+    assert_raises(ActiveRecord::StatementInvalid) do
+      VendorServiceArea.insert_all!([ {
+        id: SecureRandom.uuid,
+        vendor_business_id: @vendor.id,
+        country_id: @country.id,
+        city: "Johannesburg",
+        coverage_radius_km: 0,
+        created_at: Time.current,
+        updated_at: Time.current
+      } ])
+    end
+  end
+end
