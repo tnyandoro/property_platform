@@ -77,6 +77,56 @@ class VendorServiceAreaTest < ActiveSupport::TestCase
     assert_equal BigDecimal("15"), area.coverage_radius_km
   end
 
+  test "stores optional latitude and longitude coordinates together" do
+    area = @vendor.vendor_service_areas.create!(
+      country: @country,
+      city: "Johannesburg",
+      latitude: "-26.2041000",
+      longitude: "28.0473000"
+    )
+
+    assert_equal BigDecimal("-26.2041000"), area.latitude
+    assert_equal BigDecimal("28.0473000"), area.longitude
+  end
+
+  test "allows both coordinates to be blank" do
+    area = @vendor.vendor_service_areas.create!(country: @country, city: "Johannesburg")
+
+    assert_nil area.latitude
+    assert_nil area.longitude
+  end
+
+  test "requires latitude and longitude to be provided together" do
+    area = @vendor.vendor_service_areas.new(
+      country: @country,
+      city: "Johannesburg",
+      latitude: -26.2041
+    )
+
+    assert_not area.valid?
+    assert area.errors[:latitude].any?
+  end
+
+  test "rejects coordinates outside geographic bounds" do
+    invalid_latitude = @vendor.vendor_service_areas.new(
+      country: @country,
+      city: "Johannesburg",
+      latitude: 91,
+      longitude: 28
+    )
+    invalid_longitude = @vendor.vendor_service_areas.new(
+      country: @country,
+      city: "Johannesburg",
+      latitude: -26,
+      longitude: 181
+    )
+
+    assert_not invalid_latitude.valid?
+    assert invalid_latitude.errors[:latitude].any?
+    assert_not invalid_longitude.valid?
+    assert invalid_longitude.errors[:longitude].any?
+  end
+
   test "requires a specific locality when a radius is supplied" do
     area = @vendor.vendor_service_areas.new(
       country: @country,
@@ -143,6 +193,35 @@ class VendorServiceAreaTest < ActiveSupport::TestCase
         country_id: @country.id,
         city: "Johannesburg",
         coverage_radius_km: 0,
+        created_at: Time.current,
+        updated_at: Time.current
+      } ])
+    end
+  end
+
+  test "database rejects unpaired coordinates" do
+    assert_raises(ActiveRecord::StatementInvalid) do
+      VendorServiceArea.insert_all!([ {
+        id: SecureRandom.uuid,
+        vendor_business_id: @vendor.id,
+        country_id: @country.id,
+        city: "Johannesburg",
+        latitude: -26.2041,
+        created_at: Time.current,
+        updated_at: Time.current
+      } ])
+    end
+  end
+
+  test "database rejects out-of-range coordinates" do
+    assert_raises(ActiveRecord::StatementInvalid) do
+      VendorServiceArea.insert_all!([ {
+        id: SecureRandom.uuid,
+        vendor_business_id: @vendor.id,
+        country_id: @country.id,
+        city: "Johannesburg",
+        latitude: 91,
+        longitude: 28,
         created_at: Time.current,
         updated_at: Time.current
       } ])
