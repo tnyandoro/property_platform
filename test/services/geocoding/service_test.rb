@@ -48,7 +48,7 @@ class Geocoding::ServiceTest < ActiveSupport::TestCase
   test "does not geocode a country-wide service area without locality details" do
     country_wide_area = @area.vendor_business.vendor_service_areas.create!(country: @area.country)
     provider = Object.new
-    provider.define_singleton_method(:geocode) { |_address| flunk "provider should not be called" }
+    provider.define_singleton_method(:geocode) { |_address| raise "provider should not be called" }
 
     result = Geocoding::Service.new(provider: provider).geocode(country_wide_area)
 
