@@ -31,6 +31,8 @@ class MarketplaceServiceCategoriesSeederTest < ActiveSupport::TestCase
   end
 
   test "rejects existing categories with conflicting attributes" do
+    Marketplace::ServiceCategorySeeder.call
+
     category = ServiceCategory.find_by!(slug: "electrical-services")
 
     category.update!(

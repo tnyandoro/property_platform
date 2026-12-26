@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_002821) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_103931) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1191,6 +1191,33 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_002821) do
     t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "users_organization_role_check"
   end
 
+  create_table "vendor_businesses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "business_name", null: false
+    t.string "legal_name"
+    t.string "slug", limit: 150, null: false
+    t.text "description"
+    t.string "business_type", null: false
+    t.string "registration_number"
+    t.uuid "country_id", null: false
+    t.uuid "registration_country_id"
+    t.string "contact_email", null: false
+    t.string "contact_phone", null: false
+    t.string "website_url"
+    t.string "status", default: "pending", null: false
+    t.datetime "verified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country_id"], name: "index_vendor_businesses_on_country_id"
+    t.index ["registration_country_id", "registration_number"], name: "idx_vendor_businesses_registration_identity", unique: true, where: "(registration_number IS NOT NULL)"
+    t.index ["registration_country_id"], name: "index_vendor_businesses_on_registration_country_id"
+    t.index ["slug"], name: "index_vendor_businesses_on_slug", unique: true
+    t.check_constraint "business_type::text = ANY (ARRAY['company'::character varying, 'sole_trader'::character varying, 'partnership'::character varying, 'informal'::character varying]::text[])", name: "vendor_businesses_business_type_check"
+    t.check_constraint "registration_number IS NULL AND registration_country_id IS NULL OR registration_number IS NOT NULL AND registration_country_id IS NOT NULL", name: "vendor_businesses_registration_details_check"
+    t.check_constraint "slug::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text", name: "vendor_businesses_slug_format"
+    t.check_constraint "status::text = 'verified'::text AND verified_at IS NOT NULL OR status::text <> 'verified'::text AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'verified'::character varying, 'rejected'::character varying, 'suspended'::character varying]::text[])", name: "vendor_businesses_status_check"
+  end
+
   add_foreign_key "access_token_revocations", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
   add_foreign_key "active_storage_variant_records", "active_storage_blobs", column: "blob_id"
@@ -1351,4 +1378,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_002821) do
   add_foreign_key "units", "organizations"
   add_foreign_key "units", "properties"
   add_foreign_key "users", "organizations"
+  add_foreign_key "vendor_businesses", "countries", column: "registration_country_id", on_delete: :restrict
+  add_foreign_key "vendor_businesses", "countries", on_delete: :restrict
 end
