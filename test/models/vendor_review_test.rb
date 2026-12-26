@@ -5,24 +5,28 @@ class VendorReviewTest < ActiveSupport::TestCase
     @currency = Currency.create!(code: unique_code(3), name: "Test Currency", symbol: "T")
     @country = Country.create!(iso_code: unique_code(2), name: "Test Country", phone_calling_code: "+999", default_currency: @currency)
     @organization = Organization.create!(name: "Vendor review #{SecureRandom.hex(3)}")
-    @user = User.create!(email: "review-#{SecureRandom.hex(4)}@example.com", organization: @organization, password: "Password123!")
+    @user = User.create!(
+      email: "review-#{SecureRandom.hex(4)}@example.com", first_name: "Review", last_name: "Customer",
+      password: "password123", email_verified_at: Time.current, skip_initial_organization_membership: true
+    )
+    @organization.organization_memberships.create!(user: @user, role: "member", status: "active")
     @vendor = VendorBusiness.create!(
       business_name: "Review Vendor #{SecureRandom.hex(3)}", slug: "review-vendor-#{SecureRandom.hex(4)}",
       business_type: "sole_trader", country: @country, contact_email: "vendor-#{SecureRandom.hex(3)}@example.com",
       contact_phone: "+27123456789", status: "verified", verified_at: Time.current
     )
     membership = @vendor.vendor_memberships.create!(user: @user, role: "owner")
-    enquiry = VendorEnquiry.create!(
-      vendor_business: @vendor, user: @user, organization: @organization,
-      subject: "Electrical repair", description: "Repair required", status: "won"
+    enquiry = @vendor.vendor_enquiries.create!(
+      user: @user, organization: @organization, contact_name: "Customer", contact_email: @user.email,
+      contact_phone: "+27111222333", subject: "Electrical work", message: "Please quote for electrical work."
     )
-    quote = VendorQuote.create!(
-      vendor_enquiry: enquiry, vendor_membership: membership, currency: @currency,
-      amount_minor_units: 10000, description: "Repair", status: "accepted"
+    quote = enquiry.vendor_quotes.create!(
+      vendor_membership: membership, currency: @currency, amount_minor_units: 10000,
+      description: "Repair", expires_at: 3.days.from_now
     )
-    @work_order = VendorWorkOrder.create!(
-      vendor_quote: quote, vendor_enquiry: enquiry, vendor_business: @vendor, vendor_membership: membership
-    )
+    quote.send_to_customer!
+    quote.decide!(decision: "accepted")
+    @work_order = VendorWorkOrder.find_by!(vendor_quote: quote)
     @work_order.customer_responses.create!(user: @user, response_type: "confirmed")
   end
 
@@ -39,12 +43,8 @@ class VendorReviewTest < ActiveSupport::TestCase
   end
 
   test "requires a matching vendor and customer confirmation" do
-    other_vendor = VendorBusiness.create!(
-      business_name: "Other #{SecureRandom.hex(3)}", slug: "other-#{SecureRandom.hex(4)}",
-      business_type: "sole_trader", country: @country, contact_email: "other-#{SecureRandom.hex(3)}@example.com",
-      contact_phone: "+27123456789", status: "verified", verified_at: Time.current
-    )
-    review = VendorReview.new(vendor_work_order: @work_order, vendor_business: other_vendor, user: @user, rating: 4)
+    review = VendorReview.new(vendor_work_order: @work_order, vendor_business: @vendor, user: @user, rating: 4)
+    review.vendor_business_id = SecureRandom.uuid
     assert_not review.valid?
 
     @work_order.customer_responses.delete_all
