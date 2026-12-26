@@ -95,11 +95,15 @@ class VendorServiceAreaTest < ActiveSupport::TestCase
     )
 
     assert_raises(ActiveRecord::RecordNotUnique) do
-      @vendor.vendor_service_areas.insert!({
-        country: @country,
+      VendorServiceArea.insert_all!([ {
+        id: SecureRandom.uuid,
+        vendor_business_id: @vendor.id,
+        country_id: @country.id,
         region: "GAUTENG",
-        city: "JOHANNESBURG"
-      })
+        city: "JOHANNESBURG",
+        created_at: Time.current,
+        updated_at: Time.current
+      } ])
     end
   end
 
