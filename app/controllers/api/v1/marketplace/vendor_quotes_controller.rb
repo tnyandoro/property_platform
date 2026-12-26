@@ -121,7 +121,12 @@ module Api
             id: quote.id,
             vendor_enquiry_id: quote.vendor_enquiry_id,
             amount_minor_units: quote.amount_minor_units,
-            currency: { id: quote.currency_id, code: quote.currency.code, symbol: quote.currency.symbol },
+            currency: {
+              id: quote.currency_id,
+              code: quote.currency.code,
+              symbol: quote.currency.symbol,
+              decimal_places: quote.currency.decimal_places
+            },
             description: quote.description,
             terms: quote.terms,
             status: quote.status,
