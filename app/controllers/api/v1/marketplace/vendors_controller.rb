@@ -2,12 +2,34 @@ module Api
   module V1
     module Marketplace
       class VendorsController < Api::V1::ApplicationController
-        skip_before_action :authenticate_user!
+        skip_before_action :authenticate_user!, only: :index
         skip_before_action :require_management_workspace!
 
         DEFAULT_PER_PAGE = 20
         MAX_PER_PAGE = 50
         MAX_DISTANCE_KM = 500
+
+        def mine
+          memberships = current_user.vendor_memberships.active
+            .includes(vendor_business: [ :country, :service_categories ])
+            .order(:created_at, :id)
+
+          render json: {
+            data: memberships.map do |membership|
+              vendor = membership.vendor_business
+              {
+                id: vendor.id,
+                name: vendor.business_name,
+                slug: vendor.slug,
+                status: vendor.status,
+                role: membership.role,
+                country: { iso_code: vendor.country.iso_code, name: vendor.country.name },
+                service_categories: vendor.service_categories.active.order(:position, :name)
+                  .map { |category| { id: category.id, name: category.name } }
+              }
+            end
+          }
+        end
 
         def index
           vendors = VendorBusiness.active
