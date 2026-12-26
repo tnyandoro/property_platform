@@ -1,0 +1,141 @@
+import { useEffect, useState, type FormEvent } from 'react'
+import { Building2, Save, X } from 'lucide-react'
+import { api } from './api'
+import './vendor-business-profiles.css'
+
+type Vendor = { id: string; name: string; role: string }
+type Profile = {
+  id: string
+  business_name: string
+  legal_name: string | null
+  slug: string
+  description: string | null
+  business_type: string
+  contact_email: string
+  contact_phone: string
+  website_url: string | null
+  status: string
+  country: { id: string; iso_code: string; name: string }
+}
+type Props = { vendors: Vendor[]; onClose: () => void }
+type Draft = Pick<Profile, 'business_name' | 'legal_name' | 'description' | 'contact_email' | 'contact_phone' | 'website_url'>
+
+const blankDraft: Draft = {
+  business_name: '', legal_name: '', description: '', contact_email: '', contact_phone: '', website_url: '',
+}
+
+export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
+  const [vendorId, setVendorId] = useState(vendors[0]?.id || '')
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [draft, setDraft] = useState<Draft>(blankDraft)
+  const [loading, setLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [error, setError] = useState('')
+  const [notice, setNotice] = useState('')
+
+  async function loadProfile(selectedId = vendorId) {
+    if (!selectedId) return
+    setLoading(true)
+    setError('')
+    setNotice('')
+    try {
+      const result = await api<{ data: Profile }>(`/marketplace/vendor_businesses/${selectedId}/profile`)
+      setProfile(result.data)
+      setDraft({
+        business_name: result.data.business_name || '',
+        legal_name: result.data.legal_name || '',
+        description: result.data.description || '',
+        contact_email: result.data.contact_email || '',
+        contact_phone: result.data.contact_phone || '',
+        website_url: result.data.website_url || '',
+      })
+    } catch (err) {
+      setProfile(null)
+      setError((err as Error).message)
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    void loadProfile(vendorId)
+    // Reload only when the selected vendor changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [vendorId])
+
+  function updateField(field: keyof Draft, value: string) {
+    setDraft((current) => ({ ...current, [field]: value }))
+  }
+
+  async function saveProfile(event: FormEvent) {
+    event.preventDefault()
+    if (!profile) return
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      const result = await api<{ data: Profile }>(
+        `/marketplace/vendor_businesses/${vendorId}/profile`,
+        { method: 'PATCH', body: JSON.stringify({ vendor_business: draft }) },
+      )
+      setProfile(result.data)
+      setNotice('Business profile updated.')
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  const fields: Array<{ key: keyof Draft; label: string; type?: string; required?: boolean }> = [
+    { key: 'business_name', label: 'Public business name', required: true },
+    { key: 'legal_name', label: 'Registered legal name' },
+    { key: 'contact_email', label: 'Business contact email', type: 'email', required: true },
+    { key: 'contact_phone', label: 'Business contact phone', required: true },
+    { key: 'website_url', label: 'Website', type: 'url' },
+  ]
+
+  return <div className="vendor-profile-overlay" role="dialog" aria-modal="true" aria-labelledby="vendor-profile-title">
+    <div className="vendor-profile-shell">
+      <header className="vendor-profile-header">
+        <div><p className="eyebrow">Vendor network · Settings</p><h1 id="vendor-profile-title">Business profile</h1><p>Keep your public business information accurate and up to date.</p></div>
+        <button className="icon-button" type="button" aria-label="Close business profile" onClick={onClose}><X size={18} /></button>
+      </header>
+
+      {vendors.length > 1 && <label className="vendor-profile-select">Vendor business
+        <select value={vendorId} onChange={(event) => setVendorId(event.target.value)}>
+          {vendors.map((vendor) => <option key={vendor.id} value={vendor.id}>{vendor.name}</option>)}
+        </select>
+      </label>}
+
+      {error && <div className="error-banner" role="alert">{error}</div>}
+      {notice && <div className="success-banner" role="status">{notice}</div>}
+      {loading ? <div className="vendor-profile-empty">Loading business profile…</div> : profile && <form className="vendor-profile-form" onSubmit={(event) => void saveProfile(event)}>
+        <section className="vendor-profile-summary">
+          <Building2 size={22} />
+          <div><strong>{profile.business_name}</strong><span>{profile.country.name} · {profile.business_type.replace('_', ' ')} · {profile.status}</span></div>
+        </section>
+        <div className="vendor-profile-fields">
+          {fields.map((field) => <label key={field.key}>{field.label}
+            <input
+              type={field.type || 'text'}
+              value={draft[field.key] || ''}
+              onChange={(event) => updateField(field.key, event.target.value)}
+              required={field.required}
+              maxLength={field.key === 'business_name' ? 120 : field.key === 'contact_email' ? 254 : 255}
+            />
+          </label>)}
+          <label className="vendor-profile-description">Business description
+            <textarea rows={5} maxLength={5000} value={draft.description || ''} onChange={(event) => updateField('description', event.target.value)} />
+            <small>{(draft.description || '').length}/5000 characters</small>
+          </label>
+        </div>
+        <div className="vendor-profile-protected"><strong>Protected details</strong><span>Marketplace URL: /vendors/{profile.slug}</span><span>Verification status and registered country are managed by PropaKeep.</span></div>
+        <div className="vendor-profile-actions">
+          <button className="primary-button" type="submit" disabled={saving}><Save size={15} /> {saving ? 'Saving…' : 'Save profile'}</button>
+          <button className="secondary-button" type="button" onClick={() => void loadProfile()} disabled={saving || loading}>Discard changes</button>
+        </div>
+      </form>}
+    </div>
+  </div>
+}
