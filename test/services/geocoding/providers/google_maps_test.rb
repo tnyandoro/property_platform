@@ -1,4 +1,5 @@
 require "test_helper"
+require "minitest/mock"
 
 class Geocoding::Providers::GoogleMapsTest < ActiveSupport::TestCase
   test "returns coordinates from a successful Google response" do
