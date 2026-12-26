@@ -142,8 +142,8 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     data = response.parsed_body.fetch("data")
-    assert_equal appointment_time("10:00").iso8601, data.fetch("starts_at")
-    assert_equal appointment_time("13:00").iso8601, data.dig("reschedule_request", "starts_at")
+    assert_equal appointment_time("10:00"), Time.iso8601(data.fetch("starts_at"))
+    assert_equal appointment_time("13:00"), Time.iso8601(data.dig("reschedule_request", "starts_at"))
     assert_equal 90, data.dig("reschedule_request", "duration_minutes")
     assert_equal appointment_time("10:00"), appointment.reload.starts_at
   end
