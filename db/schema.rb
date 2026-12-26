@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -401,7 +401,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.uuid "organization_subscription_id", null: false
     t.string "plan_code", null: false
     t.string "billing_interval", null: false
-    t.integer "amount_minor_units", null: false
+    t.integer "amount_cents", null: false
     t.string "currency", null: false
     t.string "status", default: "creating", null: false
     t.string "external_payment_link_id"
@@ -417,7 +417,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.index ["external_payment_link_id"], name: "index_linkwa_checkouts_on_external_payment_link_id", unique: true, where: "(external_payment_link_id IS NOT NULL)"
     t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_on_organization_subscription_id"
     t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY (ARRAY[('creating'::character varying)::text, ('pending'::character varying)::text]))"
-    t.check_constraint "amount_minor_units > 0", name: "linkwa_checkouts_amount_positive"
+    t.check_constraint "amount_cents > 0", name: "linkwa_checkouts_amount_positive"
     t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying::text, 'annual'::character varying::text])", name: "linkwa_checkouts_billing_interval_check"
     t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying::text, 'ZAR'::character varying::text])", name: "linkwa_checkouts_currency_check"
     t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying::text, 'growth'::character varying::text, 'professional'::character varying::text])", name: "linkwa_checkouts_plan_code_check"
@@ -429,7 +429,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.string "payment_reference", null: false
     t.string "receipt_id"
     t.string "external_payment_link_id", null: false
-    t.integer "amount_minor_units", null: false
+    t.integer "amount_cents", null: false
     t.string "currency", null: false
     t.string "status", default: "pending", null: false
     t.datetime "paid_at"
@@ -441,7 +441,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.index ["linkwa_checkout_id"], name: "index_linkwa_payments_on_linkwa_checkout_id"
     t.index ["organization_subscription_id"], name: "index_linkwa_payments_on_organization_subscription_id"
     t.index ["payment_reference"], name: "index_linkwa_payments_on_payment_reference", unique: true
-    t.check_constraint "amount_minor_units > 0", name: "linkwa_payments_amount_positive"
+    t.check_constraint "amount_cents > 0", name: "linkwa_payments_amount_positive"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'paid'::character varying::text, 'review'::character varying::text])", name: "linkwa_payments_status_check"
   end
 
@@ -1191,60 +1191,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "users_organization_role_check"
   end
 
-  create_table "vendor_enquiries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "vendor_business_id", null: false
-    t.uuid "service_category_id"
-    t.uuid "organization_id"
-    t.uuid "property_id"
-    t.uuid "user_id"
-    t.string "contact_name", null: false
-    t.string "contact_email", null: false
-    t.string "contact_phone", null: false
-    t.string "subject", null: false
-    t.text "message", null: false
-    t.string "status", default: "new", null: false
-    t.string "source", default: "marketplace", null: false
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["vendor_business_id", "status", "created_at"], name: "idx_vendor_enquiries_vendor_status_created"
-    t.index ["user_id", "created_at"]
-    t.check_constraint "status::text = ANY (ARRAY['new'::character varying, 'in_progress'::character varying, 'quoted'::character varying, 'won'::character varying, 'lost'::character varying, 'closed'::character varying]::text[])", name: "vendor_enquiries_status_check"
-    t.check_constraint "source::text = ANY (ARRAY['marketplace'::character varying, 'property'::character varying, 'organization'::character varying]::text[])", name: "vendor_enquiries_source_check"
-    t.check_constraint "property_id IS NULL OR organization_id IS NOT NULL", name: "vendor_enquiries_property_organization_check"
-  end
-  create_table "vendor_enquiry_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "vendor_enquiry_id", null: false
-    t.uuid "vendor_membership_id", null: false
-    t.string "email_delivery_status", default: "not_requested", null: false
-    t.datetime "email_delivered_at"
-    t.text "email_delivery_error"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["vendor_enquiry_id", "vendor_membership_id"], name: "idx_vendor_enquiry_notifications_recipient", unique: true
-    t.index ["vendor_membership_id", "created_at"], name: "idx_vendor_enquiry_notifications_membership"
-    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying, 'pending'::character varying, 'delivered'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "vendor_enquiry_notifications_delivery_status_check"
-  end
-  create_table "vendor_quotes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "vendor_enquiry_id", null: false
-    t.uuid "vendor_membership_id", null: false
-    t.uuid "currency_id", null: false
-    t.integer "amount_minor_units", null: false
-    t.text "description", null: false
-    t.text "terms"
-    t.string "status", default: "draft", null: false
-    t.datetime "expires_at"
-    t.datetime "sent_at"
-    t.datetime "responded_at"
-    t.text "response_note"
-    t.datetime "created_at", null: false
-    t.datetime "updated_at", null: false
-    t.index ["vendor_enquiry_id", "created_at"]
-    t.index ["vendor_membership_id", "status"]
-    t.check_constraint "amount_minor_units > 0", name: "vendor_quotes_amount_positive"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'expired'::character varying, 'withdrawn'::character varying]::text[])", name: "vendor_quotes_status_check"
-    t.check_constraint "(status::text = 'draft'::text AND sent_at IS NULL) OR (status::text <> 'draft'::text AND sent_at IS NOT NULL)", name: "vendor_quotes_sent_metadata_check"
-    t.check_constraint "(status::text = ANY (ARRAY['accepted'::character varying, 'rejected'::character varying]::text[]) AND responded_at IS NOT NULL) OR (status::text <> ALL (ARRAY['accepted'::character varying, 'rejected'::character varying]::text[]) AND responded_at IS NULL)", name: "vendor_quotes_response_metadata_check"
-  end
   create_table "vendor_businesses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "business_name", null: false
     t.string "legal_name"
@@ -1450,16 +1396,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
   add_foreign_key "units", "organizations"
   add_foreign_key "units", "properties"
   add_foreign_key "users", "organizations"
-  add_foreign_key "vendor_enquiries", "vendor_businesses", on_delete: :restrict
-  add_foreign_key "vendor_enquiries", "service_categories", on_delete: :restrict
-  add_foreign_key "vendor_enquiries", "organizations", on_delete: :restrict
-  add_foreign_key "vendor_enquiries", "properties", on_delete: :restrict
-  add_foreign_key "vendor_enquiries", "users", on_delete: :restrict
-  add_foreign_key "vendor_enquiry_notifications", "vendor_enquiries", on_delete: :restrict
-  add_foreign_key "vendor_enquiry_notifications", "vendor_memberships", on_delete: :restrict
-  add_foreign_key "vendor_quotes", "vendor_enquiries", on_delete: :restrict
-  add_foreign_key "vendor_quotes", "vendor_memberships", on_delete: :restrict
-  add_foreign_key "vendor_quotes", "currencies", on_delete: :restrict
   add_foreign_key "vendor_businesses", "countries", column: "registration_country_id", on_delete: :restrict
   add_foreign_key "vendor_businesses", "countries", on_delete: :restrict
   add_foreign_key "vendor_memberships", "users", column: "added_by_id", on_delete: :restrict
