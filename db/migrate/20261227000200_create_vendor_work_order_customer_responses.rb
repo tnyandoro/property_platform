@@ -2,7 +2,7 @@ class CreateVendorWorkOrderCustomerResponses < ActiveRecord::Migration[8.1]
   def change
     create_table :vendor_work_order_customer_responses, id: :uuid do |t|
       t.references :vendor_work_order, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
-      t.references :user, null: false, foreign_key: { on_delete: :restrict }
+      t.references :user, null: false, type: :uuid, foreign_key: { on_delete: :restrict }
       t.string :response_type, null: false
       t.text :note
       t.timestamps
