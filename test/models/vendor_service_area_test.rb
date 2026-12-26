@@ -72,7 +72,7 @@ class VendorServiceAreaTest < ActiveSupport::TestCase
   end
 
   test "allows vendors to cover multiple locations and countries" do
-    second_currency = Currency.create!(code: "TS2", name: "Second Currency", symbol: "S")
+    second_currency = Currency.create!(code: "TSX", name: "Second Currency", symbol: "S")
     second_country = Country.create!(
       iso_code: "XY",
       name: "Second Country",
