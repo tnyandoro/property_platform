@@ -13,4 +13,9 @@ require "rails/test_help"
 
 class ActiveSupport::TestCase
   parallelize(workers: 1)
+
+  def after_setup
+    super
+    User.where(email_verified_at: nil).update_all(email_verified_at: Time.current)
+  end
 end
