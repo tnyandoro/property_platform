@@ -5,7 +5,7 @@ module Api
         skip_before_action :require_management_workspace!
 
         before_action :set_vendor_membership, only: %i[index create update send_quote]
-        before_action :set_quote, only: %i[update send_quote]
+        before_action :set_quote, only: %i[update send_quote decide]
 
         def index
           enquiry = @vendor_membership.vendor_business.vendor_enquiries.find(params[:vendor_enquiry_id])
@@ -40,9 +40,21 @@ module Api
           return render_forbidden unless manager?
           return render_conflict unless @quote.draft?
 
-          @quote.update!(expires_at: quote_params[:expires_at]) if quote_params[:expires_at].present?
           @quote.send_to_customer!
           render json: { data: serialize_quote(@quote) }
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages.presence || [error.message] },
+                 status: :unprocessable_entity
+        end
+
+        def decide
+          return render_forbidden unless current_user && @quote.vendor_enquiry.user_id == current_user.id
+
+          decision = params.require(:decision).to_s
+          @quote.decide!(decision: decision, note: params[:response_note])
+          render json: { data: serialize_quote(@quote) }
+        rescue ArgumentError => error
+          render json: { error: error.message }, status: :unprocessable_entity
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages.presence || [error.message] },
                  status: :unprocessable_entity
