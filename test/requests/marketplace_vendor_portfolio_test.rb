@@ -31,7 +31,7 @@ class MarketplaceVendorPortfolioTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     data = response.parsed_body.fetch("data")
-    assert_equal [published.id], data.map { |item| item.fetch("id") }
+    assert_equal [ published.id ], data.map { |item| item.fetch("id") }
     assert data.first.fetch("photo_url").start_with?("http")
   end
 
