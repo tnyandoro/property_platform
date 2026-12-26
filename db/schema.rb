@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_002821) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -416,12 +416,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.datetime "updated_at", null: false
     t.index ["external_payment_link_id"], name: "index_linkwa_checkouts_on_external_payment_link_id", unique: true, where: "(external_payment_link_id IS NOT NULL)"
     t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_on_organization_subscription_id"
-    t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY ((ARRAY['creating'::character varying, 'pending'::character varying])::text[]))"
+    t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY (ARRAY[('creating'::character varying)::text, ('pending'::character varying)::text]))"
     t.check_constraint "amount_cents > 0", name: "linkwa_checkouts_amount_positive"
-    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying, 'annual'::character varying]::text[])", name: "linkwa_checkouts_billing_interval_check"
-    t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying, 'ZAR'::character varying]::text[])", name: "linkwa_checkouts_currency_check"
-    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying, 'growth'::character varying, 'professional'::character varying]::text[])", name: "linkwa_checkouts_plan_code_check"
-    t.check_constraint "status::text = ANY (ARRAY['creating'::character varying, 'pending'::character varying, 'paid'::character varying, 'review'::character varying, 'failed'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "linkwa_checkouts_status_check"
+    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying::text, 'annual'::character varying::text])", name: "linkwa_checkouts_billing_interval_check"
+    t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying::text, 'ZAR'::character varying::text])", name: "linkwa_checkouts_currency_check"
+    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying::text, 'growth'::character varying::text, 'professional'::character varying::text])", name: "linkwa_checkouts_plan_code_check"
+    t.check_constraint "status::text = ANY (ARRAY['creating'::character varying::text, 'pending'::character varying::text, 'paid'::character varying::text, 'review'::character varying::text, 'failed'::character varying::text, 'expired'::character varying::text, 'cancelled'::character varying::text])", name: "linkwa_checkouts_status_check"
   end
 
   create_table "linkwa_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -929,6 +929,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'inactive'::character varying::text, 'under_maintenance'::character varying::text])", name: "rooms_status_check"
   end
 
+  create_table "service_categories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name", null: false
+    t.string "slug", limit: 100, null: false
+    t.text "description"
+    t.uuid "parent_id"
+    t.boolean "active", default: true, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active", "position"], name: "index_service_categories_on_active_and_position"
+    t.index ["parent_id"], name: "index_service_categories_on_parent_id"
+    t.index ["slug"], name: "index_service_categories_on_slug", unique: true
+    t.check_constraint "\"position\" >= 0", name: "service_categories_position_non_negative"
+    t.check_constraint "slug::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text", name: "service_categories_slug_format"
+  end
+
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.string "queue_name", null: false
@@ -1168,10 +1184,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
     t.datetime "email_verification_sent_at"
     t.string "email_verification_token_digest"
     t.string "password_reset_token_digest"
+    t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
     t.index ["organization_id", "email"], name: "index_users_on_organization_id_and_email", unique: true
     t.index ["organization_id"], name: "index_users_on_organization_id"
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
-    t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
     t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "users_organization_role_check"
   end
 
@@ -1182,6 +1198,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   add_foreign_key "audit_logs", "users", column: "actor_id"
   add_foreign_key "buildings", "organizations"
   add_foreign_key "buildings", "properties"
+  add_foreign_key "countries", "currencies", column: "default_currency_id"
+  add_foreign_key "country_currencies", "countries"
+  add_foreign_key "country_currencies", "currencies"
   add_foreign_key "damage_assessments", "inspection_items"
   add_foreign_key "damage_assessments", "inspections"
   add_foreign_key "damage_assessments", "organizations"
@@ -1306,6 +1325,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   add_foreign_key "rooms", "organizations"
   add_foreign_key "rooms", "properties"
   add_foreign_key "rooms", "units"
+  add_foreign_key "service_categories", "service_categories", column: "parent_id", on_delete: :restrict
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
@@ -1331,7 +1351,4 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_18_100000) do
   add_foreign_key "units", "organizations"
   add_foreign_key "units", "properties"
   add_foreign_key "users", "organizations"
-  add_foreign_key "countries", "currencies", column: "default_currency_id"
-  add_foreign_key "country_currencies", "countries"
-  add_foreign_key "country_currencies", "currencies"
 end

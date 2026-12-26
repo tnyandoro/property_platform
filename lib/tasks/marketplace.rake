@@ -6,4 +6,12 @@ namespace :marketplace do
     Marketplace::ReferenceDataSeeder.call
     puts "Marketplace reference data is ready."
   end
+
+  desc "Seed marketplace service categories"
+  task seed_service_categories: :environment do
+    require Rails.root.join("db/seeds/marketplace_service_categories").to_s
+
+    Marketplace::ServiceCategorySeeder.call
+    puts "Marketplace service categories are ready."
+  end
 end

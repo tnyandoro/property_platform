@@ -9,6 +9,9 @@ Rails.application.routes.draw do
     namespace :v1 do
       post "login", to: "sessions#create"
       post "registrations", to: "registrations#create"
+      namespace :marketplace do
+        resources :service_categories, only: :index
+      end
       post "email/verification/confirm", to: "email_verifications#confirm"
       post "email/verification/resend", to: "email_verifications#resend"
       delete "logout", to: "sessions#destroy"
