@@ -1,6 +1,7 @@
 require "test_helper"
 
 class VendorServiceAreaTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   setup do
     currency = Currency.create!(code: "TST", name: "Test Currency", symbol: "T")
     @country = Country.create!(
@@ -225,6 +226,35 @@ class VendorServiceAreaTest < ActiveSupport::TestCase
         created_at: Time.current,
         updated_at: Time.current
       } ])
+    end
+  end
+  test "enqueues geocoding when a local service area is created without coordinates" do
+    assert_enqueued_with(job: VendorServiceAreaGeocodingJob) do
+      @vendor.vendor_service_areas.create!(country: @country, city: "Johannesburg")
+    end
+  end
+
+  test "does not enqueue geocoding when coordinates are supplied manually" do
+    assert_no_enqueued_jobs(only: VendorServiceAreaGeocodingJob) do
+      @vendor.vendor_service_areas.create!(
+        country: @country,
+        city: "Johannesburg",
+        latitude: -26.2041,
+        longitude: 28.0473
+      )
+    end
+  end
+
+  test "re-enqueues geocoding when a service-area address changes" do
+    area = @vendor.vendor_service_areas.create!(
+      country: @country,
+      city: "Johannesburg",
+      latitude: -26.2041,
+      longitude: 28.0473
+    )
+
+    assert_enqueued_with(job: VendorServiceAreaGeocodingJob) do
+      area.update!(city: "Pretoria")
     end
   end
 end

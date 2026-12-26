@@ -87,8 +87,10 @@ The backend uses these settings where applicable:
 | `JOB_THREADS` | Solid Queue worker threads (default: `3`). |
 | `JOB_PROCESSES` | Solid Queue worker processes (default: `1`). |
 | `SOLID_QUEUE_IN_PUMA` | Enables the Solid Queue supervisor in the Puma process when set to `true`. |
+| `GEOCODING_PROVIDER` | Geocoding adapter to use (currently `google`). |
+| `GOOGLE_MAPS_API_KEY` | Google Maps Geocoding API key; when absent, service-area geocoding remains disabled. |
 
-For local development, email delivery uses Action Mailer's file delivery and does not send messages through Resend. Use a local `FRONTEND_URL` such as `http://localhost:5173`.
+For local development, email delivery uses Action Mailer's file delivery and does not send messages through Resend. Use a local `FRONTEND_URL` such as `http://localhost:5173`. Vendor service-area geocoding runs asynchronously through Solid Queue; configure `GEOCODING_PROVIDER=google` and `GOOGLE_MAPS_API_KEY` to enable it. The geocoding service is provider-independent, so additional adapters can be added without changing marketplace models or jobs.
 
 ## Tests and quality checks
 
