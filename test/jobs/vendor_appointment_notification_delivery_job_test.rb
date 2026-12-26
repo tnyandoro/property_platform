@@ -19,6 +19,12 @@ class VendorAppointmentNotificationDeliveryJobTest < ActiveJob::TestCase
       contact_phone: "+27123456789", status: "verified", verified_at: Time.current
     )
     @vendor.vendor_memberships.create!(user: @recipient, role: "owner")
+    backup_owner = organization.users.create!(
+      email: "backup-owner-#{SecureRandom.hex(4)}@example.com",
+      first_name: "Backup", last_name: "Owner", password: "password123",
+      email_verified_at: Time.current, organization_role: "member"
+    )
+    @vendor.vendor_memberships.create!(user: backup_owner, role: "owner")
     date = 3.days.from_now.to_date
     @vendor.vendor_availability_rules.create!(weekday: date.wday, starts_at: "09:00", ends_at: "17:00")
     appointment = @vendor.vendor_appointments.create!(
@@ -27,7 +33,9 @@ class VendorAppointmentNotificationDeliveryJobTest < ActiveJob::TestCase
       message: "Please inspect the installation.",
       starts_at: Time.zone.parse("#{date} 10:00").iso8601, duration_minutes: 60
     )
-    @notification = appointment.vendor_appointment_notifications.find_by!(event_type: "requested")
+    @notification = appointment.vendor_appointment_notifications.find_by!(
+      event_type: "requested", recipient_email: @recipient.email
+    )
   end
 
   test "delivers a vendor notification and records delivery exactly once" do
