@@ -28,6 +28,17 @@ class VendorQuote < ApplicationRecord
     vendor_enquiry.update!(status: "quoted") unless vendor_enquiry.status == "quoted"
   end
 
+  def withdraw!
+    raise ActiveRecord::RecordInvalid, self unless status == "sent"
+
+    transaction do
+      update!(status: "withdrawn")
+      if vendor_enquiry.vendor_quotes.where(status: "sent").where.not(id: id).none?
+        vendor_enquiry.update!(status: "in_progress")
+      end
+    end
+  end
+
   def decide!(decision:, note: nil)
     raise ArgumentError, "Invalid quote decision" unless DECISIONS.include?(decision)
     raise ActiveRecord::RecordInvalid, self unless status == "sent"
