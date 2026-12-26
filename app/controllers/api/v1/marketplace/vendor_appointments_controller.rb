@@ -6,7 +6,7 @@ module Api
         skip_before_action :authenticate_user!, only: %i[availability create]
         before_action :authenticate_optional_user!, only: :create
         before_action :set_public_vendor, only: %i[availability create]
-        before_action :set_vendor_membership, except: %i[availability create]
+        before_action :set_vendor_membership, except: %i[availability create customer_index customer_cancel]
         before_action :set_appointment, only: %i[respond customer_cancel]
 
         def availability
@@ -154,7 +154,7 @@ module Api
 
         def set_appointment
           @appointment = if action_name == "customer_cancel"
-            current_user&.vendor_appointments&.find_by(id: params[:id])
+            VendorAppointment.find_by(id: params[:id], user_id: current_user&.id)
           else
             @vendor_business&.vendor_appointments&.find_by(id: params[:id])
           end
