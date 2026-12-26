@@ -9,6 +9,8 @@ class ServiceCategory < ApplicationRecord
            foreign_key: :parent_id,
            inverse_of: :parent,
            dependent: :restrict_with_error
+  has_many :vendor_service_categories, dependent: :restrict_with_error
+  has_many :vendor_businesses, through: :vendor_service_categories
 
   validates :name, presence: true
   validates :slug,
