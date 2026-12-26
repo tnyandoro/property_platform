@@ -6,7 +6,7 @@ class VendorQuote < ApplicationRecord
   STATUSES = %w[draft sent accepted rejected expired withdrawn].freeze
   DECISIONS = %w[accepted rejected].freeze
 
-  validates :amount_cents, numericality: { only_integer: true, greater_than: 0 }
+  validates :amount_minor_units, numericality: { only_integer: true, greater_than: 0 }
   validates :description, presence: true, length: { maximum: 10_000 }
   validates :terms, length: { maximum: 10_000 }, allow_nil: true
   validates :status, inclusion: { in: STATUSES }
