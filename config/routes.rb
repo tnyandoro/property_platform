@@ -12,6 +12,7 @@ Rails.application.routes.draw do
       namespace :marketplace do
         resources :service_categories, only: :index
         resources :vendors, only: :index
+        get "vendor_businesses/mine", to: "vendors#mine"
         post "vendors/:vendor_slug/enquiries", to: "vendor_enquiries#create"
         get "vendor_businesses/:vendor_business_id/enquiries", to: "vendor_enquiries#index"
         patch "vendor_businesses/:vendor_business_id/enquiries/:id", to: "vendor_enquiries#update"
@@ -19,6 +20,7 @@ Rails.application.routes.draw do
         post "vendor_businesses/:vendor_business_id/enquiries/:vendor_enquiry_id/quotes", to: "vendor_quotes#create"
         patch "vendor_businesses/:vendor_business_id/quotes/:id", to: "vendor_quotes#update"
         post "vendor_businesses/:vendor_business_id/quotes/:id/send", to: "vendor_quotes#send_quote"
+        get "quotes/:id/respond", to: "vendor_quotes#show_response"
         post "quotes/:id/decision", to: "vendor_quotes#decide"
       end
       post "email/verification/confirm", to: "email_verifications#confirm"
