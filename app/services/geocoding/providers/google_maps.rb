@@ -8,15 +8,16 @@ module Geocoding
       OPEN_TIMEOUT = 2
       READ_TIMEOUT = 4
 
-      def initialize(api_key:)
+      def initialize(api_key:, http: Net::HTTP)
         @api_key = api_key
+        @http = http
       end
 
       def geocode(address)
         uri = URI(ENDPOINT)
         uri.query = URI.encode_www_form(address: address, key: @api_key)
 
-        response = Net::HTTP.start(
+        response = @http.start(
           uri.host,
           uri.port,
           use_ssl: true,
