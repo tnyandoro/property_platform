@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -85,6 +85,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.index ["organization_id", "property_id"], name: "index_buildings_on_organization_id_and_property_id"
     t.index ["organization_id"], name: "index_buildings_on_organization_id"
     t.index ["property_id"], name: "index_buildings_on_property_id"
+  end
+
+  create_table "countries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "iso_code", limit: 2, null: false
+    t.string "name", null: false
+    t.string "phone_calling_code", limit: 5, null: false
+    t.uuid "default_currency_id", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["default_currency_id"], name: "index_countries_on_default_currency_id"
+    t.index ["iso_code"], name: "index_countries_on_iso_code", unique: true
+    t.check_constraint "iso_code::text ~ '^[A-Z]{2}$'::text", name: "countries_iso_code_format"
+  end
+
+  create_table "country_currencies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "country_id", null: false
+    t.uuid "currency_id", null: false
+    t.boolean "is_default", default: false, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country_id", "currency_id"], name: "index_country_currencies_on_country_id_and_currency_id", unique: true
+    t.index ["country_id", "is_default"], name: "index_country_currencies_one_default_per_country", unique: true, where: "(is_default = true)"
+    t.index ["country_id"], name: "index_country_currencies_on_country_id"
+    t.index ["currency_id"], name: "index_country_currencies_on_currency_id"
+  end
+
+  create_table "currencies", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "code", limit: 3, null: false
+    t.string "name", null: false
+    t.string "symbol", null: false
+    t.integer "decimal_places", default: 2, null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["code"], name: "index_currencies_on_code", unique: true
+    t.check_constraint "code::text ~ '^[A-Z]{3}$'::text", name: "currencies_iso_code_format"
+    t.check_constraint "decimal_places >= 0 AND decimal_places <= 4", name: "currencies_decimal_places_range"
   end
 
   create_table "damage_assessments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -377,12 +416,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.datetime "updated_at", null: false
     t.index ["external_payment_link_id"], name: "index_linkwa_checkouts_on_external_payment_link_id", unique: true, where: "(external_payment_link_id IS NOT NULL)"
     t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_on_organization_subscription_id"
-    t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY ((ARRAY['creating'::character varying, 'pending'::character varying])::text[]))"
+    t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY (ARRAY[('creating'::character varying)::text, ('pending'::character varying)::text]))"
     t.check_constraint "amount_cents > 0", name: "linkwa_checkouts_amount_positive"
-    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying, 'annual'::character varying]::text[])", name: "linkwa_checkouts_billing_interval_check"
-    t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying, 'ZAR'::character varying]::text[])", name: "linkwa_checkouts_currency_check"
-    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying, 'growth'::character varying, 'professional'::character varying]::text[])", name: "linkwa_checkouts_plan_code_check"
-    t.check_constraint "status::text = ANY (ARRAY['creating'::character varying, 'pending'::character varying, 'paid'::character varying, 'review'::character varying, 'failed'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "linkwa_checkouts_status_check"
+    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying::text, 'annual'::character varying::text])", name: "linkwa_checkouts_billing_interval_check"
+    t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying::text, 'ZAR'::character varying::text])", name: "linkwa_checkouts_currency_check"
+    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying::text, 'growth'::character varying::text, 'professional'::character varying::text])", name: "linkwa_checkouts_plan_code_check"
+    t.check_constraint "status::text = ANY (ARRAY['creating'::character varying::text, 'pending'::character varying::text, 'paid'::character varying::text, 'review'::character varying::text, 'failed'::character varying::text, 'expired'::character varying::text, 'cancelled'::character varying::text])", name: "linkwa_checkouts_status_check"
   end
 
   create_table "linkwa_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -890,6 +929,22 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'inactive'::character varying::text, 'under_maintenance'::character varying::text])", name: "rooms_status_check"
   end
 
+  create_table "service_categories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name", null: false
+    t.string "slug", limit: 100, null: false
+    t.text "description"
+    t.uuid "parent_id"
+    t.boolean "active", default: true, null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["active", "position"], name: "index_service_categories_on_active_and_position"
+    t.index ["parent_id"], name: "index_service_categories_on_parent_id"
+    t.index ["slug"], name: "index_service_categories_on_slug", unique: true
+    t.check_constraint "\"position\" >= 0", name: "service_categories_position_non_negative"
+    t.check_constraint "slug::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text", name: "service_categories_slug_format"
+  end
+
   create_table "solid_queue_blocked_executions", force: :cascade do |t|
     t.bigint "job_id", null: false
     t.string "queue_name", null: false
@@ -1129,12 +1184,57 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
     t.datetime "email_verification_sent_at"
     t.string "email_verification_token_digest"
     t.string "password_reset_token_digest"
+    t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
     t.index ["organization_id", "email"], name: "index_users_on_organization_id_and_email", unique: true
     t.index ["organization_id"], name: "index_users_on_organization_id"
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
-    t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
     t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "users_organization_role_check"
   end
+
+  create_table "vendor_businesses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "business_name", null: false
+    t.string "legal_name"
+    t.string "slug", limit: 150, null: false
+    t.text "description"
+    t.string "business_type", null: false
+    t.string "registration_number"
+    t.uuid "country_id", null: false
+    t.uuid "registration_country_id"
+    t.string "contact_email", null: false
+    t.string "contact_phone", null: false
+    t.string "website_url"
+    t.string "status", default: "pending", null: false
+    t.datetime "verified_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["country_id"], name: "index_vendor_businesses_on_country_id"
+    t.index ["registration_country_id", "registration_number"], name: "idx_vendor_businesses_registration_identity", unique: true, where: "(registration_number IS NOT NULL)"
+    t.index ["registration_country_id"], name: "index_vendor_businesses_on_registration_country_id"
+    t.index ["slug"], name: "index_vendor_businesses_on_slug", unique: true
+    t.check_constraint "business_type::text = ANY (ARRAY['company'::character varying, 'sole_trader'::character varying, 'partnership'::character varying, 'informal'::character varying]::text[])", name: "vendor_businesses_business_type_check"
+    t.check_constraint "registration_number IS NULL AND registration_country_id IS NULL OR registration_number IS NOT NULL AND registration_country_id IS NOT NULL", name: "vendor_businesses_registration_details_check"
+    t.check_constraint "slug::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text", name: "vendor_businesses_slug_format"
+    t.check_constraint "status::text = 'verified'::text AND verified_at IS NOT NULL OR status::text <> 'verified'::text AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'verified'::character varying, 'rejected'::character varying, 'suspended'::character varying]::text[])", name: "vendor_businesses_status_check"
+  end
+  create_table "vendor_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "user_id", null: false
+    t.uuid "added_by_id"
+    t.string "role", null: false
+    t.string "status", default: "active", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["added_by_id"], name: "index_vendor_memberships_on_added_by_id"
+    t.index ["user_id", "status"], name: "idx_vendor_memberships_user_status"
+    t.index ["user_id"], name: "index_vendor_memberships_on_user_id"
+    t.index ["vendor_business_id", "status", "role"], name: "idx_vendor_memberships_business_status_role"
+    t.index ["vendor_business_id", "user_id"], name: "idx_vendor_memberships_business_user", unique: true
+    t.index ["vendor_business_id"], name: "index_vendor_memberships_on_vendor_business_id"
+    t.check_constraint "role::text = ANY (ARRAY['owner'::character varying, 'manager'::character varying, 'staff'::character varying]::text[])", name: "vendor_memberships_role_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying, 'revoked'::character varying]::text[])", name: "vendor_memberships_status_check"
+  end
+
 
   add_foreign_key "access_token_revocations", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -1143,6 +1243,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
   add_foreign_key "audit_logs", "users", column: "actor_id"
   add_foreign_key "buildings", "organizations"
   add_foreign_key "buildings", "properties"
+  add_foreign_key "countries", "currencies", column: "default_currency_id"
+  add_foreign_key "country_currencies", "countries"
+  add_foreign_key "country_currencies", "currencies"
   add_foreign_key "damage_assessments", "inspection_items"
   add_foreign_key "damage_assessments", "inspections"
   add_foreign_key "damage_assessments", "organizations"
@@ -1267,6 +1370,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
   add_foreign_key "rooms", "organizations"
   add_foreign_key "rooms", "properties"
   add_foreign_key "rooms", "units"
+  add_foreign_key "service_categories", "service_categories", column: "parent_id", on_delete: :restrict
   add_foreign_key "solid_queue_blocked_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_claimed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
   add_foreign_key "solid_queue_failed_executions", "solid_queue_jobs", column: "job_id", on_delete: :cascade
@@ -1292,4 +1396,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
   add_foreign_key "units", "organizations"
   add_foreign_key "units", "properties"
   add_foreign_key "users", "organizations"
+  add_foreign_key "vendor_businesses", "countries", column: "registration_country_id", on_delete: :restrict
+  add_foreign_key "vendor_businesses", "countries", on_delete: :restrict
+  add_foreign_key "vendor_memberships", "users", column: "added_by_id", on_delete: :restrict
+  add_foreign_key "vendor_memberships", "users", on_delete: :restrict
+  add_foreign_key "vendor_memberships", "vendor_businesses", on_delete: :restrict
 end

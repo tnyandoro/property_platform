@@ -9,6 +9,31 @@ Rails.application.routes.draw do
     namespace :v1 do
       post "login", to: "sessions#create"
       post "registrations", to: "registrations#create"
+      namespace :marketplace do
+        resources :service_categories, only: :index
+        resources :vendors, only: :index
+        get "vendor_businesses/mine", to: "vendors#mine"
+        get "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#show"
+        patch "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#update"
+        post "vendors/:vendor_slug/enquiries", to: "vendor_enquiries#create"
+        get "vendor_businesses/:vendor_business_id/enquiries", to: "vendor_enquiries#index"
+        patch "vendor_businesses/:vendor_business_id/enquiries/:id", to: "vendor_enquiries#update"
+        get "vendor_businesses/:vendor_business_id/enquiries/:vendor_enquiry_id/quotes", to: "vendor_quotes#index"
+        post "vendor_businesses/:vendor_business_id/enquiries/:vendor_enquiry_id/quotes", to: "vendor_quotes#create"
+        patch "vendor_businesses/:vendor_business_id/quotes/:id", to: "vendor_quotes#update"
+        post "vendor_businesses/:vendor_business_id/quotes/:id/send", to: "vendor_quotes#send_quote"
+        post "vendor_businesses/:vendor_business_id/quotes/:id/withdraw", to: "vendor_quotes#withdraw_quote"
+        get "customer/work_orders", to: "customer_work_orders#index"
+        post "customer/work_orders/:id/responses", to: "customer_work_orders#create_response"
+        post "customer/work_orders/:work_order_id/review", to: "customer_vendor_reviews#create"
+        get "vendor_businesses/:vendor_business_id/work_orders", to: "vendor_work_orders#index"
+        patch "vendor_businesses/:vendor_business_id/work_orders/:id", to: "vendor_work_orders#update"
+        post "vendor_businesses/:vendor_business_id/work_orders/:id/start", to: "vendor_work_orders#start"
+        post "vendor_businesses/:vendor_business_id/work_orders/:id/complete", to: "vendor_work_orders#complete"
+        post "vendor_businesses/:vendor_business_id/work_orders/:id/cancel", to: "vendor_work_orders#cancel"
+        get "quotes/:id/respond", to: "vendor_quotes#show_response"
+        post "quotes/:id/decision", to: "vendor_quotes#decide"
+      end
       post "email/verification/confirm", to: "email_verifications#confirm"
       post "email/verification/resend", to: "email_verifications#resend"
       delete "logout", to: "sessions#destroy"
