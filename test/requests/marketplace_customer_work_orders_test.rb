@@ -127,6 +127,12 @@ class MarketplaceCustomerWorkOrdersTest < ActionDispatch::IntegrationTest
 
     assert_response :created
     assert_equal "issue_reported", response.parsed_body.dig("data", "response_type")
+    assert_equal "in_progress", work_order.reload.status
+    assert_nil work_order.completed_at
+
+    work_order.complete!(note: "The reported issue has been fixed")
+    assert_equal "completed", work_order.reload.status
+    assert_equal 1, work_order.customer_responses.count
   end
 
   test "customer cannot respond to another customer's work order" do
