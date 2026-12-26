@@ -27,13 +27,13 @@ class VendorAppointmentNotificationDeliveryJobTest < ActiveJob::TestCase
     @vendor.vendor_memberships.create!(user: backup_owner, role: "owner")
     date = 3.days.from_now.to_date
     @vendor.vendor_availability_rules.create!(weekday: date.wday, starts_at: "09:00", ends_at: "17:00")
-    appointment = @vendor.vendor_appointments.create!(
+    @appointment = @vendor.vendor_appointments.create!(
       customer_name: "Alex Customer", customer_email: "alex@example.com",
       customer_phone: "+27111222333", subject: "Electrical inspection",
       message: "Please inspect the installation.",
       starts_at: Time.zone.parse("#{date} 10:00").iso8601, duration_minutes: 60
     )
-    @notification = appointment.vendor_appointment_notifications.find_by!(
+    @notification = @appointment.vendor_appointment_notifications.find_by!(
       event_type: "requested", recipient_email: @recipient.email
     )
   end
@@ -58,6 +58,52 @@ class VendorAppointmentNotificationDeliveryJobTest < ActiveJob::TestCase
 
     assert_equal "skipped", @notification.reload.email_delivery_status
     assert_empty ActionMailer::Base.deliveries
+  end
+
+
+  test "delivers a vendor notification when a customer requests a reschedule" do
+    @appointment.respond!(decision: "confirmed")
+    @appointment.request_reschedule!(starts_at: @appointment.starts_at + 3.hours, duration_minutes: 90)
+    notification = @appointment.vendor_appointment_notifications.find_by!(
+      event_type: "reschedule_requested", recipient_email: @recipient.email
+    )
+
+    VendorAppointmentNotificationDeliveryJob.perform_now(notification.id)
+
+    assert_equal "delivered", notification.reload.email_delivery_status
+    email = ActionMailer::Base.deliveries.sole
+    assert_includes email.body.decoded, "requested a change"
+    assert_includes email.body.decoded, "Proposed duration: 90 minutes"
+  end
+
+  test "notifies the customer when a reschedule is accepted" do
+    @appointment.respond!(decision: "confirmed")
+    @appointment.request_reschedule!(starts_at: @appointment.starts_at + 3.hours, duration_minutes: 90)
+    @appointment.respond_to_reschedule!(decision: "accepted")
+    notification = @appointment.vendor_appointment_notifications.find_by!(
+      event_type: "reschedule_accepted", recipient_email: "alex@example.com"
+    )
+
+    VendorAppointmentNotificationDeliveryJob.perform_now(notification.id)
+
+    assert_equal "delivered", notification.reload.email_delivery_status
+    assert_includes ActionMailer::Base.deliveries.sole.body.decoded, "accepted your appointment rescheduling request"
+  end
+
+  test "notifies the customer when a reschedule is declined and preserves the original booking" do
+    original_start = @appointment.starts_at
+    @appointment.respond!(decision: "confirmed")
+    @appointment.request_reschedule!(starts_at: original_start + 3.hours, duration_minutes: 90)
+    @appointment.respond_to_reschedule!(decision: "declined")
+    notification = @appointment.vendor_appointment_notifications.find_by!(
+      event_type: "reschedule_declined", recipient_email: "alex@example.com"
+    )
+
+    VendorAppointmentNotificationDeliveryJob.perform_now(notification.id)
+
+    assert_equal original_start, @appointment.reload.starts_at
+    assert_equal "delivered", notification.reload.email_delivery_status
+    assert_includes ActionMailer::Base.deliveries.sole.body.decoded, "original booking remains in place"
   end
 
   private
