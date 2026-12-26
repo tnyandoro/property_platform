@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from 'react'
-import { ArrowLeft, ArrowRight, CheckCircle2, Clock3, FileText, Plus, Send, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import { ArrowRight, CheckCircle2, Clock3, FileText, Plus, Send, X } from 'lucide-react'
 import { api } from './api'
 
 type Vendor = {
@@ -24,7 +24,7 @@ type Quote = {
   id: string
   vendor_enquiry_id: string
   amount_minor_units: number
-  currency: { id: string; code: string; symbol: string }
+  currency: { id: string; code: string; symbol: string; decimal_places: number }
   description: string
   terms?: string | null
   status: 'draft' | 'sent' | 'accepted' | 'rejected' | 'expired' | 'withdrawn'
@@ -86,15 +86,8 @@ export function VendorQuotesWorkspace({ vendors, onClose }: Props) {
   }, [vendorId, selectedEnquiryId])
 
   const currency = selectedQuoteCurrency
-  const formatter = useMemo(() => new Intl.NumberFormat(undefined, {
-    style: 'currency',
-    currency: currency?.code || 'ZAR',
-    minimumFractionDigits: currency?.decimal_places ?? 2,
-    maximumFractionDigits: currency?.decimal_places ?? 2,
-  }), [currency?.code, currency?.decimal_places])
-
   function formatQuote(quote: Quote) {
-    const decimals = quote.currency.id === currency?.id ? currency.decimal_places : 2
+    const decimals = quote.currency.decimal_places
     return new Intl.NumberFormat(undefined, {
       style: 'currency',
       currency: quote.currency.code,
@@ -285,7 +278,7 @@ export function QuoteResponsePage() {
     }
   }
 
-  const decimals = quote?.currency?.code ? 2 : 2
+  const decimals = quote?.currency.decimal_places ?? 2
   const amountLabel = quote ? new Intl.NumberFormat(undefined, {
     style: 'currency',
     currency: quote.currency.code,
