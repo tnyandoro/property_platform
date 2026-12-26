@@ -129,6 +129,22 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
 
   private
 
+  def create_enquiry
+    @vendor.vendor_enquiries.create!(
+      contact_name: "Customer", contact_email: "customer@example.com",
+      contact_phone: "+27111222333", subject: "Electrical work",
+      message: "Please quote for electrical work at my property."
+    )
+  end
+
+  def create_quote(enquiry)
+    enquiry.vendor_quotes.create!(
+      vendor_membership: @vendor_membership, currency: @currency,
+      amount_minor_units: 125_500, description: "Supply and installation",
+      expires_at: 3.days.from_now
+    )
+  end
+
   def access_token
     Rails.application.message_verifier(:authentication).generate(
       {
