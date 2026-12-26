@@ -112,7 +112,7 @@ module Api
             radius: radius
           ])
 
-          matching_areas = VendorServiceArea.where.not(latitude: nil, longitude: nil).where(condition)
+          matching_areas = VendorServiceArea.where.not(latitude: nil).where.not(longitude: nil).where(condition)
           scope.joins(:vendor_service_areas)
                .where(vendor_service_areas: { id: matching_areas.select(:id) })
         end
