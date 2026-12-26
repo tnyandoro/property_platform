@@ -48,7 +48,7 @@ class VendorReviewTest < ActiveSupport::TestCase
     review.vendor_business_id = SecureRandom.uuid
     assert_not review.valid?
 
-    @work_order.customer_responses.delete_all
+    @work_order.customer_responses.first.destroy!
     review.vendor_business = @vendor
     assert_not review.valid?
   end
