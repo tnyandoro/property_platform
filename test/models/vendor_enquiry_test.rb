@@ -36,6 +36,22 @@ class VendorEnquiryTest < ActiveSupport::TestCase
     assert_equal @category, enquiry.service_category
   end
 
+  test "notifies active vendor owners and managers but not staff" do
+    owner = create_user("owner")
+    manager = create_user("manager")
+    staff = create_user("staff")
+    @vendor.vendor_memberships.create!(user: owner, role: "owner")
+    @vendor.vendor_memberships.create!(user: manager, role: "manager")
+    @vendor.vendor_memberships.create!(user: staff, role: "staff")
+
+    enquiry = @vendor.vendor_enquiries.create!(valid_attributes)
+
+    recipients = enquiry.vendor_enquiry_notifications.includes(:vendor_membership)
+      .map { |notification| notification.vendor_membership.user }
+    assert_equal [ owner, manager ].sort_by(&:id), recipients.sort_by(&:id)
+    assert_equal 2, enquiry.vendor_enquiry_notifications.count
+  end
+
   test "rejects enquiries to vendors that are not verified" do
     @vendor.update!(status: "pending", verified_at: nil)
     enquiry = @vendor.vendor_enquiries.new(valid_attributes)
@@ -82,6 +98,15 @@ class VendorEnquiryTest < ActiveSupport::TestCase
       subject: "Electrical inspection request",
       message: "Please contact me to arrange an electrical inspection."
     }
+  end
+
+  def create_user(prefix)
+    User.create!(
+      email: "#{prefix}-#{SecureRandom.hex(4)}@example.com",
+      first_name: prefix.capitalize,
+      last_name: "Tester",
+      password: "password123"
+    )
   end
 
   def unique_code(length)
