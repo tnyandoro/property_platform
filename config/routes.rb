@@ -5,12 +5,14 @@ Rails.application.routes.draw do
   # Can be used by load balancers and uptime monitors to verify that the app is live.
   get "up" => "rails/health#show", as: :rails_health_check
 
+  get "/api/v1/marketplace/vendors/:vendor_slug/availability/slots",
+    to: "api/v1/marketplace/vendor_appointments#available_slots"
+
   namespace :api do
     namespace :v1 do
       post "login", to: "sessions#create"
       post "registrations", to: "registrations#create"
       namespace :marketplace do
-        get "vendors/:vendor_slug/availability/slots", to: "vendor_appointments#available_slots"
         resources :service_categories, only: :index
         resources :vendors, only: :index
         get "vendor_businesses/mine", to: "vendors#mine"
