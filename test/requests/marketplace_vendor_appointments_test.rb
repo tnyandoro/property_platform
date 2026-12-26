@@ -132,6 +132,128 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "customer@example.com", notification.recipient_email
   end
 
+  test "a customer can request a new time for their confirmed appointment" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/reschedule",
+      params: { reschedule: { starts_at: appointment_time("13:00").iso8601, duration_minutes: 90 } },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :success
+    data = response.parsed_body.fetch("data")
+    assert_equal appointment_time("10:00"), Time.iso8601(data.fetch("starts_at"))
+    assert_equal appointment_time("13:00"), Time.iso8601(data.dig("reschedule_request", "starts_at"))
+    assert_equal 90, data.dig("reschedule_request", "duration_minutes")
+    assert_equal appointment_time("10:00"), appointment.reload.starts_at
+  end
+
+  test "a customer cannot reschedule another customer's appointment" do
+    appointment = create_appointment(user: @outsider)
+    appointment.respond!(decision: "confirmed")
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/reschedule",
+      params: { reschedule: { starts_at: appointment_time("13:00").iso8601, duration_minutes: 60 } },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :not_found
+    assert_nil appointment.reload.reschedule_requested_at
+  end
+
+  test "a customer cannot submit a second pending reschedule request" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    appointment.request_reschedule!(starts_at: appointment_time("13:00"), duration_minutes: 60)
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/reschedule",
+      params: { reschedule: { starts_at: appointment_time("14:00").iso8601, duration_minutes: 60 } },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :conflict
+    assert_equal appointment_time("13:00"), appointment.reload.reschedule_requested_starts_at
+  end
+
+  test "a vendor owner can accept a valid reschedule request" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    appointment.request_reschedule!(starts_at: appointment_time("13:00"), duration_minutes: 90)
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/reschedule_response",
+      params: { decision: "accepted" },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :success
+    assert_equal "confirmed", appointment.reload.status
+    assert_equal appointment_time("13:00"), appointment.starts_at
+    assert_equal 90, appointment.duration_minutes
+    assert_nil appointment.reschedule_requested_at
+  end
+
+  test "a vendor owner can decline a reschedule without changing the confirmed booking" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    appointment.request_reschedule!(starts_at: appointment_time("13:00"), duration_minutes: 90)
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/reschedule_response",
+      params: { decision: "declined" },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :success
+    assert_equal "confirmed", appointment.reload.status
+    assert_equal appointment_time("10:00"), appointment.starts_at
+    assert_equal 60, appointment.duration_minutes
+    assert_nil appointment.reschedule_requested_at
+  end
+
+  test "a reschedule request cannot overlap another appointment" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    create_appointment(user: @outsider, time: "14:00")
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      appointment.request_reschedule!(starts_at: appointment_time("14:00"), duration_minutes: 60)
+    end
+    assert_nil appointment.reload.reschedule_requested_at
+  end
+
+  test "cancelling an appointment clears its pending reschedule request" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    appointment.request_reschedule!(starts_at: appointment_time("13:00"), duration_minutes: 60)
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/cancel",
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :success
+    assert_equal "cancelled", appointment.reload.status
+    assert_nil appointment.reschedule_requested_at
+  end
+
+  test "a reschedule request must fit vendor availability" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      appointment.request_reschedule!(starts_at: appointment_time("18:00"), duration_minutes: 60)
+    end
+    assert_nil appointment.reload.reschedule_requested_at
+  end
+
+  test "staff cannot approve a reschedule request" do
+    staff = create_user("staff")
+    @vendor.vendor_memberships.create!(user: staff, role: "staff")
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    appointment.request_reschedule!(starts_at: appointment_time("13:00"), duration_minutes: 60)
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/reschedule_response",
+      params: { decision: "accepted" },
+      headers: bearer_headers(access_token(staff)), as: :json
+
+    assert_response :forbidden
+    assert appointment.reload.reschedule_requested_at.present?
+  end
+
   test "an owner can manage weekly hours and calendar exceptions" do
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/rules",
       params: { rule: { weekday: 2, starts_at: "08:00", ends_at: "12:00", active: true } },
