@@ -217,6 +217,7 @@ class AuthenticationTest < ActionDispatch::IntegrationTest
       first_name: "Test",
       last_name: "User",
       password: "password123",
+      email_verified_at: Time.current,
       organization_role: organization_role,
       skip_initial_organization_membership: skip_initial_organization_membership
     )
