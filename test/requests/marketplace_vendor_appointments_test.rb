@@ -205,6 +205,30 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_nil appointment.reschedule_requested_at
   end
 
+  test "a reschedule request cannot overlap another appointment" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    create_appointment(user: @outsider, time: "14:00")
+
+    assert_raises(ActiveRecord::RecordInvalid) do
+      appointment.request_reschedule!(starts_at: appointment_time("14:00"), duration_minutes: 60)
+    end
+    assert_nil appointment.reload.reschedule_requested_at
+  end
+
+  test "cancelling an appointment clears its pending reschedule request" do
+    appointment = create_appointment(user: @customer)
+    appointment.respond!(decision: "confirmed")
+    appointment.request_reschedule!(starts_at: appointment_time("13:00"), duration_minutes: 60)
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/cancel",
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :success
+    assert_equal "cancelled", appointment.reload.status
+    assert_nil appointment.reschedule_requested_at
+  end
+
   test "a reschedule request must fit vendor availability" do
     appointment = create_appointment(user: @customer)
     appointment.respond!(decision: "confirmed")
