@@ -71,6 +71,28 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     assert_equal "won", enquiry.reload.status
   end
 
+  test "allows a vendor manager to withdraw a sent quote and blocks its customer token" do
+    enquiry = create_enquiry
+    quote = create_quote(enquiry)
+    quote.send_to_customer!
+    token = quote.response_token
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/quotes/#{quote.id}/withdraw",
+      headers: bearer_headers(access_token), as: :json
+
+    assert_response :success
+    assert_equal "withdrawn", response.parsed_body.dig("data", "status")
+    assert_equal "in_progress", enquiry.reload.status
+
+    get "/api/v1/marketplace/quotes/#{quote.id}/respond", params: { token: token }
+    assert_response :forbidden
+
+    post "/api/v1/marketplace/quotes/#{quote.id}/decision",
+      params: { token: token, decision: "accepted" }, as: :json
+    assert_response :forbidden
+    assert_equal "withdrawn", quote.reload.status
+  end
+
   test "rejects quote response access without a valid token" do
     enquiry = @vendor.vendor_enquiries.create!(
       contact_name: "Customer", contact_email: "customer@example.com",
