@@ -1,7 +1,7 @@
 class VendorAppointmentNotification < ApplicationRecord
   belongs_to :vendor_appointment
 
-  EVENT_TYPES = %w[requested confirmed declined cancelled reschedule_requested reschedule_accepted reschedule_declined].freeze
+  EVENT_TYPES = %w[requested confirmed declined cancelled reschedule_requested reschedule_accepted reschedule_declined reminder_24_hours reminder_1_hour].freeze
   RECIPIENT_TYPES = %w[vendor customer].freeze
   DELIVERY_STATUSES = %w[pending delivered failed skipped].freeze
 
