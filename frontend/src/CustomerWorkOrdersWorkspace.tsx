@@ -3,6 +3,13 @@ import { CalendarClock, CheckCircle2, Clock3, RefreshCw, X, XCircle } from 'luci
 import { api } from './api'
 import './customer-work-orders.css'
 
+type CustomerResponse = {
+  id: string
+  response_type: 'confirmed' | 'issue_reported'
+  note: string | null
+  responded_at: string
+}
+
 type CustomerWorkOrder = {
   id: string
   subject: string
@@ -15,6 +22,7 @@ type CustomerWorkOrder = {
   completed_at: string | null
   cancelled_at: string | null
   completion_note: string | null
+  customer_responses: CustomerResponse[]
   created_at: string
 }
 
@@ -34,6 +42,8 @@ export function CustomerWorkOrdersWorkspace({ onClose }: Props) {
   const [orders, setOrders] = useState<CustomerWorkOrder[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [responseNotes, setResponseNotes] = useState<Record<string, string>>({})
+  const [submittingId, setSubmittingId] = useState('')
 
   async function refresh() {
     setLoading(true)
@@ -45,6 +55,29 @@ export function CustomerWorkOrdersWorkspace({ onClose }: Props) {
       setError(err instanceof Error ? err.message : 'Your work orders could not be loaded.')
     } finally {
       setLoading(false)
+    }
+  }
+
+  async function respond(order: CustomerWorkOrder, responseType: CustomerResponse['response_type']) {
+    const note = responseNotes[order.id]?.trim() || ''
+    if (responseType === 'issue_reported' && !note) {
+      setError('Please describe the issue before submitting your report.')
+      return
+    }
+
+    setSubmittingId(order.id)
+    setError('')
+    try {
+      await api(`/marketplace/customer/work_orders/${order.id}/responses`, {
+        method: 'POST',
+        body: JSON.stringify({ response_type: responseType, note }),
+      })
+      setResponseNotes((current) => ({ ...current, [order.id]: '' }))
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Your response could not be submitted.')
+    } finally {
+      setSubmittingId('')
     }
   }
 
@@ -70,17 +103,35 @@ export function CustomerWorkOrdersWorkspace({ onClose }: Props) {
       {error && <div className="error-banner" role="alert">{error}</div>}
       <div className="customer-work-order-toolbar"><span>Jobs linked to your account and organisation</span><button className="secondary-button" type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} /> Refresh</button></div>
       {loading ? <div className="customer-work-orders-empty"><span className="spinner" /> Loading your work orders…</div> : orders.length ? <div className="customer-work-order-list">
-        {orders.map((order) => <article className="customer-work-order-card" key={order.id}>
-          <div className="customer-work-order-heading"><div><p className="eyebrow">{order.property?.name || 'Marketplace job'}</p><h2>{order.subject}</h2><p className="customer-work-order-vendor">Provided by <strong>{order.vendor.name}</strong></p></div><span className={`customer-work-order-status status-${order.status}`}>{order.status.replace('_', ' ')}</span></div>
-          <div className="customer-work-order-meta"><span>Accepted quote: <strong>{formatAmount(order)}</strong></span><span><CalendarClock size={14} /> Scheduled: {formatDate(order.scheduled_for)}</span></div>
-          <div className="customer-work-order-timeline">
-            <span className={order.status !== 'cancelled' ? 'complete' : ''}><CheckCircle2 size={15} /> Quote accepted</span>
-            <span className={order.started_at ? 'complete' : ''}><Clock3 size={15} /> {order.started_at ? `Started ${formatDate(order.started_at)}` : 'Work not started'}</span>
-            {order.completed_at && <span className="complete"><CheckCircle2 size={15} /> Completed {formatDate(order.completed_at)}</span>}
-            {order.cancelled_at && <span className="cancelled"><XCircle size={15} /> Cancelled {formatDate(order.cancelled_at)}</span>}
-          </div>
-          {order.completion_note && <section className="customer-work-order-note"><strong>Vendor completion note</strong><p>{order.completion_note}</p></section>}
-        </article>)}
+        {orders.map((order) => {
+          const latestResponse = order.customer_responses[order.customer_responses.length - 1]
+          const alreadyConfirmed = latestResponse?.response_type === 'confirmed'
+          return <article className="customer-work-order-card" key={order.id}>
+            <div className="customer-work-order-heading"><div><p className="eyebrow">{order.property?.name || 'Marketplace job'}</p><h2>{order.subject}</h2><p className="customer-work-order-vendor">Provided by <strong>{order.vendor.name}</strong></p></div><span className={`customer-work-order-status status-${order.status}`}>{order.status.replace('_', ' ')}</span></div>
+            <div className="customer-work-order-meta"><span>Accepted quote: <strong>{formatAmount(order)}</strong></span><span><CalendarClock size={14} /> Scheduled: {formatDate(order.scheduled_for)}</span></div>
+            <div className="customer-work-order-timeline">
+              <span className={order.status !== 'cancelled' ? 'complete' : ''}><CheckCircle2 size={15} /> Quote accepted</span>
+              <span className={order.started_at ? 'complete' : ''}><Clock3 size={15} /> {order.started_at ? `Started ${formatDate(order.started_at)}` : 'Work not started'}</span>
+              {order.completed_at && <span className="complete"><CheckCircle2 size={15} /> Completed {formatDate(order.completed_at)}</span>}
+              {order.cancelled_at && <span className="cancelled"><XCircle size={15} /> Cancelled {formatDate(order.cancelled_at)}</span>}
+            </div>
+            {order.completion_note && <section className="customer-work-order-note"><strong>Vendor completion note</strong><p>{order.completion_note}</p></section>}
+            {order.customer_responses.length > 0 && <section className="customer-work-order-note customer-work-order-response-history">
+              <strong>Customer response history</strong>
+              {order.customer_responses.map((response) => <p key={response.id}><b>{response.response_type === 'confirmed' ? 'Completion confirmed' : 'Issue reported'}</b> · {formatDate(response.responded_at)}{response.note ? ` — ${response.note}` : ''}</p>)}
+            </section>}
+            {order.status === 'completed' && !alreadyConfirmed && <section className="customer-work-order-feedback">
+              <h3>Has the vendor finished the work satisfactorily?</h3>
+              <label htmlFor={`response-note-${order.id}`}>Optional note, or describe what still needs attention</label>
+              <textarea id={`response-note-${order.id}`} rows={2} maxLength={2000} value={responseNotes[order.id] || ''} onChange={(event) => setResponseNotes((current) => ({ ...current, [order.id]: event.target.value }))} />
+              <div className="customer-work-order-feedback-actions">
+                <button type="button" className="primary-button" disabled={submittingId === order.id} onClick={() => void respond(order, 'confirmed')}>Confirm completion</button>
+                <button type="button" className="secondary-button" disabled={submittingId === order.id || !(responseNotes[order.id] || '').trim()} onClick={() => void respond(order, 'issue_reported')}>Report an issue</button>
+              </div>
+            </section>}
+            {alreadyConfirmed && <p className="customer-work-order-confirmed"><CheckCircle2 size={15} /> You confirmed this work order.</p>}
+          </article>
+        })}
       </div> : <div className="customer-work-orders-empty"><Clock3 size={28} /><h2>No work orders yet</h2><p>When a vendor quotation you accepted becomes a job, it will appear here with its schedule and progress.</p></div>}
     </div>
   </div>
