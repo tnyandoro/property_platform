@@ -401,7 +401,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.uuid "organization_subscription_id", null: false
     t.string "plan_code", null: false
     t.string "billing_interval", null: false
-    t.integer "amount_cents", null: false
+    t.integer "amount_minor_units", null: false
     t.string "currency", null: false
     t.string "status", default: "creating", null: false
     t.string "external_payment_link_id"
@@ -417,7 +417,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.index ["external_payment_link_id"], name: "index_linkwa_checkouts_on_external_payment_link_id", unique: true, where: "(external_payment_link_id IS NOT NULL)"
     t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_on_organization_subscription_id"
     t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY (ARRAY[('creating'::character varying)::text, ('pending'::character varying)::text]))"
-    t.check_constraint "amount_cents > 0", name: "linkwa_checkouts_amount_positive"
+    t.check_constraint "amount_minor_units > 0", name: "linkwa_checkouts_amount_positive"
     t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying::text, 'annual'::character varying::text])", name: "linkwa_checkouts_billing_interval_check"
     t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying::text, 'ZAR'::character varying::text])", name: "linkwa_checkouts_currency_check"
     t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying::text, 'growth'::character varying::text, 'professional'::character varying::text])", name: "linkwa_checkouts_plan_code_check"
@@ -429,7 +429,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.string "payment_reference", null: false
     t.string "receipt_id"
     t.string "external_payment_link_id", null: false
-    t.integer "amount_cents", null: false
+    t.integer "amount_minor_units", null: false
     t.string "currency", null: false
     t.string "status", default: "pending", null: false
     t.datetime "paid_at"
@@ -441,7 +441,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.index ["linkwa_checkout_id"], name: "index_linkwa_payments_on_linkwa_checkout_id"
     t.index ["organization_subscription_id"], name: "index_linkwa_payments_on_organization_subscription_id"
     t.index ["payment_reference"], name: "index_linkwa_payments_on_payment_reference", unique: true
-    t.check_constraint "amount_cents > 0", name: "linkwa_payments_amount_positive"
+    t.check_constraint "amount_minor_units > 0", name: "linkwa_payments_amount_positive"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'paid'::character varying::text, 'review'::character varying::text])", name: "linkwa_payments_status_check"
   end
 
@@ -1228,7 +1228,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.uuid "vendor_enquiry_id", null: false
     t.uuid "vendor_membership_id", null: false
     t.uuid "currency_id", null: false
-    t.integer "amount_cents", null: false
+    t.integer "amount_minor_units", null: false
     t.text "description", null: false
     t.text "terms"
     t.string "status", default: "draft", null: false
@@ -1240,7 +1240,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_000000) do
     t.datetime "updated_at", null: false
     t.index ["vendor_enquiry_id", "created_at"]
     t.index ["vendor_membership_id", "status"]
-    t.check_constraint "amount_cents > 0", name: "vendor_quotes_amount_positive"
+    t.check_constraint "amount_minor_units > 0", name: "vendor_quotes_amount_positive"
     t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'expired'::character varying, 'withdrawn'::character varying]::text[])", name: "vendor_quotes_status_check"
     t.check_constraint "(status::text = 'draft'::text AND sent_at IS NULL) OR (status::text <> 'draft'::text AND sent_at IS NOT NULL)", name: "vendor_quotes_sent_metadata_check"
     t.check_constraint "(status::text = ANY (ARRAY['accepted'::character varying, 'rejected'::character varying]::text[]) AND responded_at IS NOT NULL) OR (status::text <> ALL (ARRAY['accepted'::character varying, 'rejected'::character varying]::text[]) AND responded_at IS NULL)", name: "vendor_quotes_response_metadata_check"
