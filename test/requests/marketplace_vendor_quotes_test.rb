@@ -168,16 +168,15 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
   end
 
   test "prevents staff from managing vendor work orders" do
-    backup_owner = @organization.users.create!(
-      email: "backup-owner-#{SecureRandom.hex(4)}@example.com",
-      first_name: "Backup", last_name: "Owner", password: "password123",
-      email_verified_at: Time.current, organization_role: "administrator"
+    staff_user = @organization.users.create!(
+      email: "vendor-staff-#{SecureRandom.hex(4)}@example.com",
+      first_name: "Vendor", last_name: "Staff", password: "password123",
+      email_verified_at: Time.current, organization_role: "member"
     )
-    @vendor.vendor_memberships.create!(user: backup_owner, role: "owner")
-    @vendor_membership.update!(role: "staff")
+    @vendor.vendor_memberships.create!(user: staff_user, role: "staff")
 
     get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders",
-      headers: bearer_headers(access_token)
+      headers: bearer_headers(access_token(user: staff_user))
     assert_response :forbidden
   end
 
@@ -199,13 +198,13 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     )
   end
 
-  def access_token
+  def access_token(user: @user)
     Rails.application.message_verifier(:authentication).generate(
       {
         token_id: SecureRandom.uuid,
         issued_at: Time.current.to_f,
         expires_at: 24.hours.from_now.to_i,
-        user_id: @user.id,
+        user_id: user.id,
         organization_id: @organization.id,
         membership_id: @organization_membership.id,
         workspace: "management"
