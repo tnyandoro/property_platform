@@ -73,7 +73,8 @@ module Api
           end
 
           location_filters.each do |key|
-            areas = areas.where("LOWER(vendor_service_areas.#{key}) = ?", params[key].to_s.strip.downcase)
+            column = VendorServiceArea.arel_table[key]
+            areas = areas.where(Arel::Nodes::NamedFunction.new("LOWER", [ column ]).eq(params[key].to_s.strip.downcase))
           end
 
           scope.joins(:vendor_service_areas)
