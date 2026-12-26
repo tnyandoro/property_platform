@@ -56,7 +56,7 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     token = quote.response_token
 
     get "/api/v1/marketplace/quotes/#{quote.id}/respond",
-      params: { token: token }, as: :json
+      params: { token: token }
 
     assert_response :success, "Unexpected quote response: #{response.status} #{response.body}"
     assert_equal quote.id, response.parsed_body.dig("data", "id")
@@ -85,7 +85,7 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     quote.send_to_customer!
 
     get "/api/v1/marketplace/quotes/#{quote.id}/respond",
-      params: { token: "invalid-token" }, as: :json
+      params: { token: "invalid-token" }
 
     assert_response :forbidden, "Unexpected invalid-token response: #{response.status} #{response.body}"
   end
