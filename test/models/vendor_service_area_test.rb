@@ -1,6 +1,7 @@
 require "test_helper"
 
 class VendorServiceAreaTest < ActiveSupport::TestCase
+  include ActiveJob::TestHelper
   setup do
     currency = Currency.create!(code: "TST", name: "Test Currency", symbol: "T")
     @country = Country.create!(
@@ -256,5 +257,4 @@ class VendorServiceAreaTest < ActiveSupport::TestCase
       area.update!(city: "Pretoria")
     end
   end
-
 end
