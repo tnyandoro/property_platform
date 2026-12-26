@@ -15,6 +15,8 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
     when "reschedule_requested" then "A customer has requested a change to their appointment with #{@vendor.business_name}."
     when "reschedule_accepted" then "#{@vendor.business_name} accepted your appointment rescheduling request."
     when "reschedule_declined" then "#{@vendor.business_name} declined your appointment rescheduling request. Your original booking remains in place."
+    when "reminder_24_hours" then "Reminder: your appointment with #{@vendor.business_name} is scheduled for tomorrow."
+    when "reminder_1_hour" then "Reminder: your appointment with #{@vendor.business_name} starts in about one hour."
     end
 
     details = [
