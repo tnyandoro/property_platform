@@ -11,12 +11,14 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
       iso_code: unique_code(2),
       name: "Test Country",
       phone_calling_code: "+999",
-      default_currency: currency
+      default_currency: currency,
+      active: true
     )
     @category = ServiceCategory.create!(
       name: "Test Electrical",
       slug: "test-electrical-#{SecureRandom.hex(4)}",
-      position: 1
+      position: 1,
+      active: true
     )
     @vendor = create_vendor(
       name: "Fourways Electrical",
@@ -75,6 +77,7 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
       name: "Test Domestic wiring",
       slug: "test-domestic-wiring-#{SecureRandom.hex(4)}",
       position: 1,
+      active: true,
       parent: @category
     )
     child_vendor = create_vendor(
