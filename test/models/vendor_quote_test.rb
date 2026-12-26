@@ -54,6 +54,37 @@ class VendorQuoteTest < ActiveSupport::TestCase
     assert_equal "draft", quote.reload.status
   end
 
+  test "withdraws a sent quote and returns an enquiry to in progress" do
+    quote = build_quote(expires_at: 3.days.from_now)
+    quote.send_to_customer!
+
+    assert quote.withdraw!
+    assert_equal "withdrawn", quote.reload.status
+    assert_equal "in_progress", @enquiry.reload.status
+  end
+
+  test "does not withdraw a draft or an already decided quote" do
+    draft = build_quote(expires_at: 3.days.from_now)
+    assert_raises(ActiveRecord::RecordInvalid) { draft.withdraw! }
+
+    decided = build_quote(expires_at: 3.days.from_now)
+    decided.send_to_customer!
+    decided.decide!(decision: "accepted")
+    assert_raises(ActiveRecord::RecordInvalid) { decided.withdraw! }
+  end
+
+  test "keeps enquiry quoted when another sent quote remains" do
+    first = build_quote(expires_at: 3.days.from_now)
+    second = build_quote(expires_at: 4.days.from_now)
+    first.send_to_customer!
+    second.send_to_customer!
+
+    first.withdraw!
+
+    assert_equal "quoted", @enquiry.reload.status
+    assert_equal "sent", second.reload.status
+  end
+
   test "accepts or rejects a sent quote and records the response" do
     quote = build_quote(expires_at: 3.days.from_now)
     quote.send_to_customer!
