@@ -56,6 +56,24 @@ class MarketplaceCustomerWorkOrdersTest < ActionDispatch::IntegrationTest
     assert_empty response.parsed_body.fetch("data")
   end
 
+  test "requires property-level access for work orders linked to a property" do
+    property = @organization.properties.create!(name: "Restricted property", property_type: "residential")
+    work_order = create_work_order(user: @customer, organization: @organization, property: property)
+
+    get "/api/v1/marketplace/customer/work_orders",
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :success
+    assert_empty response.parsed_body.fetch("data")
+
+    administrator = create_user(@organization, "administrator", role: "administrator")
+    get "/api/v1/marketplace/customer/work_orders",
+      headers: bearer_headers(access_token(administrator)), as: :json
+
+    assert_response :success
+    assert_equal [ work_order.id ], response.parsed_body.fetch("data").map { |item| item.fetch("id") }
+  end
+
   test "requires authentication" do
     get "/api/v1/marketplace/customer/work_orders", as: :json
 
@@ -75,20 +93,20 @@ class MarketplaceCustomerWorkOrdersTest < ActionDispatch::IntegrationTest
 
   private
 
-  def create_user(organization, prefix)
+  def create_user(organization, prefix, role: "member")
     user = User.create!(
       email: "#{prefix}-#{SecureRandom.hex(4)}@example.com",
       first_name: prefix.capitalize, last_name: "Customer",
       password: "password123", email_verified_at: Time.current,
       skip_initial_organization_membership: true
     )
-    organization&.organization_memberships&.create!(user: user, role: "member", status: "active")
+    organization&.organization_memberships&.create!(user: user, role: role, status: "active")
     user
   end
 
-  def create_work_order(user:, organization: nil)
+  def create_work_order(user:, organization: nil, property: nil)
     enquiry = @vendor.vendor_enquiries.create!(
-      user: user, organization: organization,
+      user: user, organization: organization, property: property,
       contact_name: "Customer", contact_email: "customer@example.com",
       contact_phone: "+27111222333", subject: "Electrical work",
       message: "Please quote for electrical work at my property."
