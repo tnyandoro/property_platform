@@ -30,11 +30,11 @@ class VendorQuoteTest < ActiveSupport::TestCase
   test "creates a valid draft quote" do
     quote = @enquiry.vendor_quotes.create!(
       vendor_membership: @membership, currency: @currency,
-      amount_cents: 125_500, description: "Supply and installation"
+      amount_minor_units: 125_500, description: "Supply and installation"
     )
 
     assert_equal "draft", quote.status
-    assert_equal 125_500, quote.amount_cents
+    assert_equal 125_500, quote.amount_minor_units
   end
 
   test "sends a draft quote and updates the enquiry status" do
@@ -90,7 +90,7 @@ class VendorQuoteTest < ActiveSupport::TestCase
     membership = other.vendor_memberships.create!(user: other_user, role: "owner")
     quote = @enquiry.vendor_quotes.new(
       vendor_membership: membership, currency: @currency,
-      amount_cents: 1000, description: "Work"
+      amount_minor_units: 1000, description: "Work"
     )
 
     assert_not quote.valid?
@@ -102,7 +102,7 @@ class VendorQuoteTest < ActiveSupport::TestCase
   def build_quote(expires_at:)
     @enquiry.vendor_quotes.create!(
       vendor_membership: @membership, currency: @currency,
-      amount_cents: 125_500, description: "Supply and installation",
+      amount_minor_units: 125_500, description: "Supply and installation",
       expires_at: expires_at
     )
   end
