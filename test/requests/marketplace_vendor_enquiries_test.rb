@@ -2,6 +2,9 @@ require "test_helper"
 
 class MarketplaceVendorEnquiriesTest < ActionDispatch::IntegrationTest
   setup do
+    @original_cache = Rails.cache
+    Rails.cache = ActiveSupport::Cache::MemoryStore.new
+
     currency = Currency.create!(code: unique_code(3), name: "Test Currency", symbol: "T")
     country = Country.create!(
       iso_code: unique_code(2),
@@ -65,6 +68,10 @@ class MarketplaceVendorEnquiriesTest < ActionDispatch::IntegrationTest
 
     assert_response :too_many_requests
     assert_equal 5, @vendor.vendor_enquiries.count
+  end
+
+  teardown do
+    Rails.cache = @original_cache if @original_cache
   end
 
   private
