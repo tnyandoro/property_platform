@@ -1,5 +1,4 @@
 require "test_helper"
-require "minitest/mock"
 
 class VendorServiceAreaGeocodingJobTest < ActiveJob::TestCase
   setup do
@@ -27,9 +26,8 @@ class VendorServiceAreaGeocodingJobTest < ActiveJob::TestCase
       { latitude: -26.2041, longitude: 28.0473 }
     end
 
-    Geocoding::Service.stub(:new, service) do
-      VendorServiceAreaGeocodingJob.perform_now(@area)
-    end
+    job = job_with_service(service)
+    job.perform(@area)
 
     assert_equal BigDecimal("-26.2041"), @area.reload.latitude
     assert_equal BigDecimal("28.0473"), @area.longitude
@@ -39,11 +37,17 @@ class VendorServiceAreaGeocodingJobTest < ActiveJob::TestCase
     service = Object.new
     service.define_singleton_method(:geocode) { |_area| nil }
 
-    Geocoding::Service.stub(:new, service) do
-      VendorServiceAreaGeocodingJob.perform_now(@area)
-    end
+    job_with_service(service).perform(@area)
 
     assert_nil @area.reload.latitude
     assert_nil @area.longitude
+  end
+
+  private
+
+  def job_with_service(service)
+    Class.new(VendorServiceAreaGeocodingJob) do
+      define_method(:geocoding_service) { service }
+    end.new
   end
 end
