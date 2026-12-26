@@ -38,8 +38,7 @@ class VendorMembership < ApplicationRecord
   private
 
   def vendor_business_must_retain_an_active_owner
-    return if vendor_business.blank?
-    return unless losing_active_owner?
+    return if vendor_business.blank? || owner?
 
     remaining_active_owners = vendor_business.vendor_memberships
       .active
@@ -49,19 +48,6 @@ class VendorMembership < ApplicationRecord
     return if remaining_active_owners.exists?
 
     errors.add(:base, "The vendor business must retain at least one active owner")
-  end
-
-  def losing_active_owner?
-    if new_record?
-      return vendor_business.vendor_memberships.active.owners.none? &&
-        !(role == "owner" && status == "active")
-    end
-
-    was_active_owner = role_in_database == "owner" && status_in_database == "active"
-    return false unless was_active_owner
-    return false if role == "owner" && status == "active"
-
-    true
   end
 
   def prevent_membership_deletion
