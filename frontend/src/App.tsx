@@ -1,7 +1,7 @@
 import React, { Fragment } from 'react';
 import propakeepLogo from './assets/PropaKeep logo.png';
 import { useEffect, useState } from 'react'
-import { Building2, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, CreditCard, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
+import { Building2, CalendarClock, CalendarPlus, ChevronDown, ChevronRight, CircleUserRound, CreditCard, FileText, LogOut, Plus, Search, ShieldCheck, SlidersHorizontal, Wrench, X } from 'lucide-react'
 import { api } from './api'
 import { MaintenanceWorkspace } from './MaintenanceWorkspace'
 import { TenantDashboard } from './TenantDashboard'
