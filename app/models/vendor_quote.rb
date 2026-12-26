@@ -36,6 +36,7 @@ class VendorQuote < ApplicationRecord
       if vendor_enquiry.vendor_quotes.where(status: "sent").where.not(id: id).none?
         vendor_enquiry.update!(status: "in_progress")
       end
+      true
     end
   end
 
