@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarClock, Plus, X } from 'lucide-react'
-import { api } from './api'
+import { CalendarClock, Download, Plus, X } from 'lucide-react'
+import { api, downloadCalendar } from './api'
 import './vendor-availability.css'
 
 type Vendor = { id: string; name: string; role: string }
@@ -25,6 +25,7 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
   const [exceptionEnd, setExceptionEnd] = useState('13:00')
   const [response, setResponse] = useState('')
   const [loading, setLoading] = useState(false)
+  const [exportingCalendar, setExportingCalendar] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
@@ -42,6 +43,21 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
     } catch (err) { setError((err as Error).message) } finally { setLoading(false) }
   }
   useEffect(() => { void load() }, [vendorId])
+
+  async function exportCalendar() {
+    if (!vendorId) return
+    setExportingCalendar(true)
+    setError('')
+    setNotice('')
+    try {
+      await downloadCalendar('/marketplace/vendor_businesses/' + vendorId + '/appointments/calendar', 'propakeep-vendor-' + vendorId + '-appointments.ics')
+      setNotice('Your vendor appointment calendar has been downloaded.')
+    } catch (err) {
+      setError((err as Error).message || 'The calendar could not be downloaded.')
+    } finally {
+      setExportingCalendar(false)
+    }
+  }
 
   async function addRule(event: FormEvent) {
     event.preventDefault()
@@ -107,7 +123,7 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
         </form>
         {exceptions.length === 0 ? <p className="vendor-availability-empty">No exceptions added.</p> : <ul className="vendor-availability-list">{exceptions.map((item) => <li key={item.id}><span><strong>{item.exception_on}</strong><small>{item.available ? `Special hours ${item.starts_at}–${item.ends_at}` : 'Unavailable'}{item.note ? ` · ${item.note}` : ''}</small></span><button className="secondary-button" type="button" onClick={() => void removeException(item.id)}>Remove</button></li>)}</ul>}</section>
       </div>
-      <section className="vendor-availability-appointments"><div className="vendor-availability-section-heading"><h2><CalendarClock size={18} /> Appointment requests</h2><span>{appointments.length} shown</span></div>
+      <section className="vendor-availability-appointments"><div className="vendor-availability-section-heading"><h2><CalendarClock size={18} /> Appointment requests</h2><div className="vendor-availability-section-actions"><span>{appointments.length} shown</span>{["owner", "manager"].includes(vendors.find((vendor) => vendor.id === vendorId)?.role || "") && <button className="secondary-button" type="button" onClick={() => void exportCalendar()} disabled={exportingCalendar || loading || !vendorId}><Download size={14} /> {exportingCalendar ? "Preparing…" : "Export calendar"}</button>}</div></div>
         {loading ? <p className="vendor-availability-empty">Loading schedule…</p> : appointments.length === 0 ? <p className="vendor-availability-empty">No appointment requests yet.</p> : <div className="vendor-availability-bookings">{appointments.map((appointment) => <article key={appointment.id} className="vendor-availability-booking"><div><strong>{appointment.subject}</strong><span>{new Date(appointment.starts_at).toLocaleString()} · {appointment.duration_minutes} min</span><span>{appointment.customer?.name} · {appointment.customer?.email} · {appointment.customer?.phone}</span>{appointment.message && <p>{appointment.message}</p>}<small className={`appointment-status ${appointment.status}`}>{appointment.status}</small>{appointment.vendor_response && <p>{appointment.vendor_response}</p>}{appointment.reschedule_request && <div className="vendor-reschedule-request"><strong>Customer requested a new time</strong><span>{new Date(appointment.reschedule_request.starts_at).toLocaleString()} · {appointment.reschedule_request.duration_minutes} min</span><div className="vendor-availability-booking-actions"><button className="primary-button" type="button" onClick={() => void decideReschedule(appointment, 'accepted')}>Accept new time</button><button className="secondary-button" type="button" onClick={() => void decideReschedule(appointment, 'declined')}>Decline new time</button></div></div>}</div>{appointment.status === 'requested' && <div className="vendor-availability-booking-actions"><input aria-label="Response to customer" placeholder="Optional message" value={response} onChange={(event) => setResponse(event.target.value)} /><button className="primary-button" type="button" onClick={() => void decide(appointment, 'confirmed')}>Confirm</button><button className="secondary-button" type="button" onClick={() => void decide(appointment, 'declined')}>Decline</button></div>}</article>)}</div>}
       </section>
     </div>
