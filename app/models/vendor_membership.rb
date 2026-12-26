@@ -3,6 +3,8 @@ class VendorMembership < ApplicationRecord
   belongs_to :user
   belongs_to :added_by, class_name: "User", optional: true
 
+  has_many :vendor_enquiry_notifications, dependent: :restrict_with_error
+
   ROLES = %w[owner manager staff].freeze
   STATUSES = %w[active suspended revoked].freeze
 
