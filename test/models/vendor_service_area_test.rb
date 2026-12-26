@@ -38,6 +38,34 @@ class VendorServiceAreaTest < ActiveSupport::TestCase
     assert_equal [ area ], @vendor.vendor_service_areas.in_city("johannesburg")
   end
 
+  test "normalizes whitespace and postal-code casing while preserving display names" do
+    area = @vendor.vendor_service_areas.create!(
+      country: @country,
+      region: "  Gauteng   Province ",
+      city: " Johannesburg   ",
+      suburb: "  Fourways   Estate ",
+      postal_code: "  jh  B  2191 "
+    )
+
+    assert_equal "Gauteng Province", area.region
+    assert_equal "Johannesburg", area.city
+    assert_equal "Fourways Estate", area.suburb
+    assert_equal "JH B 2191", area.postal_code
+  end
+
+  test "converts whitespace-only location values to nil" do
+    area = @vendor.vendor_service_areas.create!(
+      country: @country,
+      region: "   ",
+      city: "\t ",
+      suburb: "  "
+    )
+
+    assert_nil area.region
+    assert_nil area.city
+    assert_nil area.suburb
+  end
+
   test "supports postal-code coverage and a radius" do
     area = @vendor.vendor_service_areas.create!(
       country: @country,
