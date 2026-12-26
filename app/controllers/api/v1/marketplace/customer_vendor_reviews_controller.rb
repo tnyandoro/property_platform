@@ -27,7 +27,11 @@ module Api
         rescue ActiveRecord::RecordNotUnique
           render json: { error: "This work order has already been reviewed." }, status: :conflict
         rescue ActiveRecord::RecordInvalid => error
-          render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
+          if error.record.errors.details[:vendor_work_order_id].any? { |detail| detail[:error] == :taken }
+            render json: { error: "This work order has already been reviewed." }, status: :conflict
+          else
+            render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
+          end
         end
 
         private
