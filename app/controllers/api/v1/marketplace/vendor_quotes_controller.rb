@@ -5,8 +5,8 @@ module Api
         skip_before_action :require_management_workspace!
         skip_before_action :authenticate_user!, only: %i[show_response decide]
 
-        before_action :set_vendor_membership, only: %i[index create update send_quote]
-        before_action :set_quote, only: %i[update send_quote]
+        before_action :set_vendor_membership, only: %i[index create update send_quote withdraw_quote]
+        before_action :set_quote, only: %i[update send_quote withdraw_quote]
         before_action :set_customer_quote, only: %i[show_response decide]
 
         def index
@@ -43,6 +43,17 @@ module Api
           return render_conflict unless @quote.draft?
 
           @quote.send_to_customer!
+          render json: { data: serialize_quote(@quote) }
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages.presence || [ error.message ] },
+                 status: :unprocessable_entity
+        end
+
+        def withdraw_quote
+          return render_forbidden unless manager?
+          return render_conflict unless @quote.status == "sent"
+
+          @quote.withdraw!
           render json: { data: serialize_quote(@quote) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages.presence || [ error.message ] },
@@ -95,7 +106,7 @@ module Api
           payload = Rails.application.message_verifier(:vendor_quote_response).verified(
             params[:response_token] || params[:token], purpose: :vendor_quote_response
           )
-          payload && (payload["quote_id"] || payload[:quote_id]).to_s == @quote.id.to_s
+          payload && @quote.status == "sent" && (payload["quote_id"] || payload[:quote_id]).to_s == @quote.id.to_s
         rescue ActiveSupport::MessageVerifier::InvalidSignature
           false
         end
@@ -113,7 +124,7 @@ module Api
         end
 
         def render_conflict
-          render json: { error: "Only draft quotes can be changed or sent." }, status: :conflict
+          render json: { error: "Only draft quotes can be changed or sent; only sent quotes can be withdrawn." }, status: :conflict
         end
 
         def serialize_quote(quote)
