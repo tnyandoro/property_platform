@@ -2,6 +2,14 @@ require "test_helper"
 
 class OrganizationVendorRelationshipTest < ActiveSupport::TestCase
   setup do
+    currency = Currency.create!(code: "TST", name: "Test Currency", symbol: "T")
+    country = Country.create!(
+      iso_code: "XT",
+      name: "Test Country",
+      phone_calling_code: "+999",
+      default_currency: currency
+    )
+    @country = country
     @organization = Organization.create!(name: "Relationship Org #{SecureRandom.hex(4)}")
     @creator = create_user("creator")
     @vendor_business = create_vendor_business("primary")
@@ -131,13 +139,11 @@ class OrganizationVendorRelationshipTest < ActiveSupport::TestCase
   end
 
   def create_vendor_business(prefix)
-    currency = Currency.find_by!(code: "ZAR")
-    country = Country.find_by!(iso_code: "ZA")
     VendorBusiness.create!(
       business_name: "#{prefix.capitalize} Relationship Services #{SecureRandom.hex(3)}",
       slug: "#{prefix}-relationship-#{SecureRandom.hex(4)}",
       business_type: "sole_trader",
-      country: country,
+      country: @country,
       contact_email: "#{prefix}-#{SecureRandom.hex(4)}@example.com",
       contact_phone: "+27123456789"
     )
