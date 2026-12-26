@@ -1,8 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { downloadCalendar } from './api'
 
 describe('apiUrl', () => {
   afterEach(() => {
     vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
     vi.resetModules()
   })
 
@@ -26,5 +28,46 @@ describe('apiUrl', () => {
     expect(apiUrl('/properties/property-id/photos')).toBe(
       'https://custom-api.example.com/api/v1/properties/property-id/photos'
     )
+  })
+})
+
+describe('downloadCalendar', () => {
+  it('downloads the authenticated calendar response with the requested filename', async () => {
+    const click = vi.fn()
+    const remove = vi.fn()
+    const link = { href: '', download: '', click, remove }
+    const appendChild = vi.fn()
+    const createObjectURL = vi.fn(() => 'blob:calendar')
+    const revokeObjectURL = vi.fn()
+    const setTimeout = vi.fn()
+    vi.stubGlobal('localStorage', { getItem: vi.fn(() => 'customer-token') })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('BEGIN:VCALENDAR', { status: 200 })))
+    vi.stubGlobal('URL', { createObjectURL, revokeObjectURL })
+    vi.stubGlobal('document', { createElement: vi.fn(() => link), body: { appendChild } })
+    vi.stubGlobal('window', { setTimeout })
+
+    await downloadCalendar('/marketplace/customer/appointments/calendar', 'propakeep-appointments.ics')
+
+    expect(fetch).toHaveBeenCalledWith(
+      'https://property-platform-0iwe.onrender.com/api/v1/marketplace/customer/appointments/calendar',
+      { headers: { Authorization: 'Bearer customer-token' } }
+    )
+    expect(link.download).toBe('propakeep-appointments.ics')
+    expect(appendChild).toHaveBeenCalledWith(link)
+    expect(click).toHaveBeenCalledOnce()
+    expect(remove).toHaveBeenCalledOnce()
+    expect(setTimeout).toHaveBeenCalledOnce()
+    expect(revokeObjectURL).toHaveBeenCalledWith('blob:calendar')
+  })
+
+  it('surfaces API errors instead of downloading an error response', async () => {
+    vi.stubGlobal('localStorage', { getItem: vi.fn(() => null) })
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response(JSON.stringify({ error: 'Forbidden' }), {
+      status: 403,
+      headers: { 'Content-Type': 'application/json' },
+    })))
+
+    await expect(downloadCalendar('/marketplace/vendor_businesses/vendor-id/appointments/calendar', 'calendar.ics'))
+      .rejects.toThrow('Forbidden')
   })
 })
