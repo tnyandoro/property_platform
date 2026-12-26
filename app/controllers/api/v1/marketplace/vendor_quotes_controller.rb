@@ -3,6 +3,7 @@ module Api
     module Marketplace
       class VendorQuotesController < Api::V1::ApplicationController
         skip_before_action :require_management_workspace!
+        skip_before_action :authenticate_user!, only: :decide
 
         before_action :set_vendor_membership, only: %i[index create update send_quote]
         before_action :set_quote, only: %i[update send_quote]
@@ -49,7 +50,7 @@ module Api
         end
 
         def decide
-          return render_forbidden unless current_user && @quote.vendor_enquiry.user_id == current_user.id
+          return render_forbidden unless customer_can_decide?
 
           decision = params.require(:decision).to_s
           @quote.decide!(decision: decision, note: params[:response_note])
@@ -79,6 +80,17 @@ module Api
 
         def set_customer_quote
           @quote = VendorQuote.includes(:vendor_enquiry, :currency).find(params[:id])
+        end
+
+        def customer_can_decide?
+          return true if current_user && @quote.vendor_enquiry.user_id == current_user.id
+
+          payload = Rails.application.message_verifier(:vendor_quote_response).verified(
+            params[:response_token], purpose: :vendor_quote_response
+          )
+          payload && (payload["quote_id"] || payload[:quote_id]).to_s == @quote.id.to_s
+        rescue ActiveSupport::MessageVerifier::InvalidSignature
+          false
         end
 
         def quote_params
