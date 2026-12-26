@@ -91,6 +91,83 @@ class MarketplaceCustomerWorkOrdersTest < ActionDispatch::IntegrationTest
     assert_equal "scheduled", work_order.reload.status
   end
 
+  test "customer can confirm completed work and response history is returned" do
+    work_order = create_work_order(user: @customer)
+    work_order.start!
+    work_order.complete!(note: "All tests passed")
+
+    post "/api/v1/marketplace/customer/work_orders/#{work_order.id}/responses",
+      params: { response_type: "confirmed" },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :created
+    assert_equal "confirmed", response.parsed_body.dig("data", "response_type")
+
+    get "/api/v1/marketplace/customer/work_orders",
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :success
+    history = response.parsed_body.fetch("data").first.fetch("customer_responses")
+    assert_equal [ "confirmed" ], history.map { |entry| entry.fetch("response_type") }
+  end
+
+  test "customer can report an issue with a required explanation" do
+    work_order = create_work_order(user: @customer)
+    work_order.start!
+    work_order.complete!
+
+    post "/api/v1/marketplace/customer/work_orders/#{work_order.id}/responses",
+      params: { response_type: "issue_reported" },
+      headers: bearer_headers(access_token(@customer)), as: :json
+    assert_response :unprocessable_entity
+
+    post "/api/v1/marketplace/customer/work_orders/#{work_order.id}/responses",
+      params: { response_type: "issue_reported", note: "The installation is incomplete." },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :created
+    assert_equal "issue_reported", response.parsed_body.dig("data", "response_type")
+  end
+
+  test "customer cannot respond to another customer's work order" do
+    other_organization = Organization.create!(name: "Private work order #{SecureRandom.hex(3)}")
+    work_order = create_work_order(user: create_user(other_organization, "other"))
+    work_order.start!
+    work_order.complete!
+
+    post "/api/v1/marketplace/customer/work_orders/#{work_order.id}/responses",
+      params: { response_type: "confirmed" },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :not_found
+    assert_empty work_order.customer_responses
+  end
+
+  test "customer cannot respond before vendor marks work completed" do
+    work_order = create_work_order(user: @customer)
+
+    post "/api/v1/marketplace/customer/work_orders/#{work_order.id}/responses",
+      params: { response_type: "confirmed" },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :conflict
+    assert_empty work_order.customer_responses
+  end
+
+  test "customer cannot add further responses after confirming completion" do
+    work_order = create_work_order(user: @customer)
+    work_order.start!
+    work_order.complete!
+    work_order.customer_responses.create!(user: @customer, response_type: "confirmed")
+
+    post "/api/v1/marketplace/customer/work_orders/#{work_order.id}/responses",
+      params: { response_type: "issue_reported", note: "A later issue" },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :conflict
+    assert_equal 1, work_order.customer_responses.count
+  end
+
   private
 
   def create_user(organization, prefix, role: "member")
