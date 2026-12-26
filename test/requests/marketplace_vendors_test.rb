@@ -105,7 +105,7 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
       city: "Midrand",
       latitude: -25.9895,
       longitude: 28.1284,
-      coverage_radius_km: 15
+      coverage_radius_km: 20
     )
 
     query = URI.encode_www_form(latitude: -26.2041, longitude: 28.0473, radius_km: 10)
