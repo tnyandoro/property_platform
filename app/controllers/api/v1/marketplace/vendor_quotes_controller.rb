@@ -100,6 +100,7 @@ module Api
         end
 
         def customer_can_decide?
+          return false unless @quote.status == "sent"
           return true if current_user && @quote.vendor_enquiry.user_id == current_user.id
           return false if (params[:response_token] || params[:token]).blank?
 
