@@ -71,6 +71,21 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     assert_equal "won", enquiry.reload.status
   end
 
+  test "allows a vendor manager to revise a draft quotation" do
+    enquiry = create_enquiry
+    quote = create_quote(enquiry)
+
+    patch "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/quotes/#{quote.id}",
+      params: { quote: { amount_minor_units: 150_000, description: "Revised scope", terms: "Updated terms" } },
+      headers: bearer_headers(access_token), as: :json
+
+    assert_response :success
+    assert_equal 150_000, quote.reload.amount_minor_units
+    assert_equal "Revised scope", quote.description
+    assert_equal "Updated terms", quote.terms
+    assert_equal "draft", quote.status
+  end
+
   test "allows a vendor manager to withdraw a sent quote and blocks its customer token" do
     enquiry = create_enquiry
     quote = create_quote(enquiry)
