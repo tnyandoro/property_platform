@@ -35,6 +35,14 @@ class VendorQuote < ApplicationRecord
     vendor_enquiry.update!(status: decision == "accepted" ? "won" : "in_progress")
   end
 
+  def response_token
+    Rails.application.message_verifier(:vendor_quote_response).generate(
+      { quote_id: id },
+      purpose: :vendor_quote_response,
+      expires_at: expires_at
+    )
+  end
+
   def expire!
     return false unless status == "sent" && expires_at.present? && expires_at <= Time.current
 
