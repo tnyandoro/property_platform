@@ -51,7 +51,7 @@ class VendorAppointment < ApplicationRecord
         event_type: "requested",
         recipient_type: "vendor",
         recipient_email: recipient.email,
-        recipient_name: [recipient.first_name, recipient.last_name].compact.join(" ").presence || recipient.email
+        recipient_name: [ recipient.first_name, recipient.last_name ].compact.join(" ").presence || recipient.email
       )
     end
   rescue StandardError => error
