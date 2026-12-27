@@ -20,6 +20,8 @@ class VendorAppointment < ApplicationRecord
   validates :customer_rating, inclusion: { in: 1..5 }, allow_nil: true
   validates :customer_feedback, length: { maximum: 2000 }, allow_blank: true
   validates :vendor_feedback_response, length: { maximum: 2000 }, allow_blank: true
+  validates :vendor_feedback_response, presence: true, if: -> { vendor_feedback_responded_at.present? }
+  validate :vendor_feedback_response_metadata_must_be_consistent
   validate :customer_feedback_fields_must_be_consistent
   validate :response_metadata_must_be_consistent
   validate :reschedule_request_metadata_must_be_consistent
@@ -52,6 +54,7 @@ class VendorAppointment < ApplicationRecord
     with_lock do
       raise ActiveRecord::RecordInvalid, self unless status == "completed" && customer_rating.present?
       raise ActiveRecord::RecordInvalid, self if vendor_feedback_response.present?
+      raise ActiveRecord::RecordInvalid, self if response.to_s.strip.blank?
 
       update!(vendor_feedback_response: response.to_s.strip, vendor_feedback_responded_at: Time.current)
     end
@@ -255,6 +258,12 @@ class VendorAppointment < ApplicationRecord
   def customer_feedback_fields_must_be_consistent
     if customer_rating.present? != customer_feedback.present?
       errors.add(:base, "A rating and written feedback must be provided together")
+    end
+  end
+
+  def vendor_feedback_response_metadata_must_be_consistent
+    if vendor_feedback_response.present? != vendor_feedback_responded_at.present?
+      errors.add(:base, "Vendor feedback response and response timestamp must be provided together")
     end
   end
 
