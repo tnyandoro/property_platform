@@ -170,7 +170,7 @@ function App() {
   if (/^\/marketplace\/quotes\/[^/]+\/respond$/.test(currentPath)) return <QuoteResponsePage />
   if (currentPath.startsWith('/marketplace/vendors/') && currentPath.endsWith('/book')) return <PublicVendorBookingPage />
   if (currentPath === '/marketplace/vendors') return <PublicVendorDirectoryPage />
-  if (/^\\/marketplace\\/vendors\\/[^/]+$/.test(currentPath)) return <PublicVendorProfilePage />
+  if (currentPath.startsWith('/marketplace/vendors/') && currentPath.split('/').filter(Boolean).length === 3) return <PublicVendorProfilePage />
   if (currentPath === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
 
   if (!user) {
