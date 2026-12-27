@@ -7,7 +7,7 @@ module Api
         before_action :authenticate_optional_user!, only: :create
         before_action :set_public_vendor, only: %i[availability available_slots create]
         before_action :set_vendor_membership, except: %i[availability available_slots create customer_index export_customer_calendar customer_cancel customer_reschedule]
-        before_action :set_appointment, only: %i[respond complete customer_cancel customer_reschedule respond_reschedule]
+        before_action :set_appointment, only: %i[respond complete customer_cancel customer_reschedule customer_feedback respond_reschedule]
 
         def availability
           render json: {
@@ -92,6 +92,19 @@ module Api
           render json: { data: serialize_appointment(@appointment, include_contact: false) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :conflict
+        end
+
+        def customer_feedback
+          return render_unauthorized unless current_user
+          return render_forbidden unless @appointment.user_id == current_user.id
+
+          attributes = params.require(:feedback).permit(:rating, :feedback)
+          @appointment.submit_customer_feedback!(rating: attributes[:rating], feedback: attributes[:feedback].to_s.strip)
+          render json: { data: serialize_appointment(@appointment, include_contact: false) }
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages }, status: :conflict
+        rescue ActionController::ParameterMissing
+          render json: { error: "feedback details are required." }, status: :bad_request
         end
 
         def customer_reschedule
@@ -261,7 +274,7 @@ module Api
         end
 
         def set_appointment
-          @appointment = if %w[customer_cancel customer_reschedule].include?(action_name)
+          @appointment = if %w[customer_cancel customer_reschedule customer_feedback].include?(action_name)
             VendorAppointment.find_by(id: params[:id], user_id: current_user&.id)
           else
             @vendor_business&.vendor_appointments&.find_by(id: params[:id])
@@ -322,6 +335,8 @@ module Api
             duration_minutes: appointment.duration_minutes,
             status: appointment.status,
             vendor_response: appointment.vendor_response,
+            customer_rating: appointment.customer_rating,
+            customer_feedback: appointment.customer_feedback,
             created_at: appointment.created_at
           }
           if appointment.reschedule_requested_at.present?
