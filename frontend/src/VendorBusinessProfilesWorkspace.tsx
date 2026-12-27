@@ -78,7 +78,7 @@ export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
     try {
       const result = await api<{ data: Profile }>(
         `/marketplace/vendor_businesses/${vendorId}/profile`,
-        { method: 'PATCH', body: JSON.stringify({ vendor_business: draft, service_category_ids: selectedCategoryIds, service_areas: serviceAreas.map(({ id: _id, ...area }) => ({ ...area, coverage_radius_km: area.coverage_radius_km || null })) }) },
+        { method: 'PATCH', body: JSON.stringify({ vendor_business: draft, service_category_ids: selectedCategoryIds, service_areas: serviceAreas.map(({ region, city, suburb, postal_code, coverage_radius_km }) => ({ region, city, suburb, postal_code, coverage_radius_km: coverage_radius_km || null })) }) },
       )
       setProfile(result.data)
       setNotice('Business profile updated.')
