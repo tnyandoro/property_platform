@@ -208,7 +208,7 @@ class VendorAppointment < ApplicationRecord
   end
 
   def notify_vendor_of_customer_cancellation
-    return unless saved_change_to_status&.last == "cancelled"
+    return unless saved_change_to_status&.last == "cancelled" && cancellation_initiator == "customer"
 
     vendor_business.vendor_memberships.active.where(role: %w[owner manager]).includes(:user).find_each do |membership|
       recipient = membership.user
