@@ -17,7 +17,8 @@ export async function responseError(response: Response): Promise<string> {
 }
 
 function authorizationHeaders(): HeadersInit {
-  const token = window.location.pathname.startsWith('/vendor')
+  const isVendorWorkspace = typeof window !== 'undefined' && window.location?.pathname?.startsWith('/vendor')
+  const token = isVendorWorkspace
     ? localStorage.getItem('vendor_access_token')
     : localStorage.getItem('property_platform_token')
   return token ? { Authorization: `Bearer ${token}` } : {}
