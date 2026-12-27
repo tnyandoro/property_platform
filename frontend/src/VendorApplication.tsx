@@ -5,6 +5,8 @@ import './vendor-application.css'
 import { VendorRegistrationForm } from './VendorRegistrationForm'
 
 type VendorBusiness = { id: string; name: string; slug: string; status: string; role: string; country?: { name: string } }
+type OnboardingBusiness = { id: string; name: string; status: string; registered_at: string; reviewed_at?: string | null; profile: { description_complete: boolean; website_complete: boolean; service_categories_count: number; service_areas_count: number; registration_details_complete: boolean }; next_steps: string[] }
+type OnboardingResult = { account: { email: string; email_verified: boolean; email_verified_at?: string | null }; businesses: OnboardingBusiness[] }
 type LoginResult = {
   token: string
   user: { id: string; email: string; first_name: string; last_name: string; workspace: 'vendor' }
@@ -14,6 +16,8 @@ type LoginResult = {
 export function VendorApplication() {
   const [token, setToken] = useState(() => localStorage.getItem('vendor_access_token') || '')
   const [businesses, setBusinesses] = useState<VendorBusiness[]>([])
+  const [onboarding, setOnboarding] = useState<OnboardingResult | null>(null)
+  const [onboardingError, setOnboardingError] = useState('')
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -32,6 +36,9 @@ export function VendorApplication() {
     api<{ data: VendorBusiness[] }>('/marketplace/vendor_businesses/mine')
       .then((result) => { if (!cancelled) { setBusinesses(result.data); setSelectedBusiness((current) => current || result.data[0]?.id || '') } })
       .catch((err) => { if (!cancelled) { setError((err as Error).message); localStorage.removeItem('vendor_access_token'); setToken('') } })
+    api<OnboardingResult>('/marketplace/vendor/onboarding')
+      .then((result) => { if (!cancelled) setOnboarding(result) })
+      .catch((err) => { if (!cancelled) setOnboardingError((err as Error).message) })
     return () => { cancelled = true }
   }, [token])
 
@@ -62,6 +69,8 @@ export function VendorApplication() {
     setToken('')
     setBusinesses([])
     setSelectedBusiness('')
+    setOnboarding(null)
+    setOnboardingError('')
     setPassword('')
     setError('')
   }
@@ -74,6 +83,22 @@ export function VendorApplication() {
         <p className="eyebrow">VENDOR WORKSPACE</p>
         <h1>Your business.<br /><em>Your work, in view.</em></h1>
         <p className="vendor-app-lead">Manage your vendor network access and the businesses connected to your account.</p>
+        {onboardingError && <div className="vendor-app-error" role="alert">{onboardingError}</div>}
+        {onboarding && <section className="vendor-onboarding-panel" aria-labelledby="vendor-onboarding-heading">
+          <div className="vendor-onboarding-heading"><div><p className="eyebrow">GETTING STARTED</p><h2 id="vendor-onboarding-heading">Your onboarding progress</h2></div><span className="vendor-onboarding-account">{onboarding.account.email_verified ? 'Email verified' : 'Email not verified'}</span></div>
+          {onboarding.businesses.map((item) => <article className="vendor-onboarding-business" key={item.id}>
+            <div className="vendor-onboarding-business-heading"><strong>{item.name}</strong><span className={'vendor-app-status ' + item.status}>{item.status === 'pending' ? 'Awaiting review' : item.status}</span></div>
+            <p>{item.status === 'pending' ? 'Your registration has been received. Our team will review your business before it appears in public vendor search.' : item.status === 'verified' ? 'Your business is approved and can participate in the vendor network.' : item.status === 'rejected' ? 'Your business was not approved. Please contact support for the next steps.' : 'Vendor access is currently suspended. Please contact support.'}</p>
+            <ul className="vendor-onboarding-checklist">
+              <li><span className={onboarding.account.email_verified ? 'complete' : ''}>{onboarding.account.email_verified ? '✓' : '○'}</span> Account email verified</li>
+              <li><span className={item.profile.description_complete ? 'complete' : ''}>{item.profile.description_complete ? '✓' : '○'}</span> Business description added</li>
+              <li><span className={item.profile.service_categories_count > 0 ? 'complete' : ''}>{item.profile.service_categories_count > 0 ? '✓' : '○'}</span> Services selected ({item.profile.service_categories_count})</li>
+              <li><span className={item.profile.service_areas_count > 0 ? 'complete' : ''}>{item.profile.service_areas_count > 0 ? '✓' : '○'}</span> Operating areas added ({item.profile.service_areas_count})</li>
+            </ul>
+            {item.status === 'verified' && item.reviewed_at && <small>Approved {new Date(item.reviewed_at).toLocaleDateString()}</small>}
+            {item.next_steps.length > 0 && <div className="vendor-onboarding-next"><strong>Next steps</strong><ul>{item.next_steps.map((step) => <li key={step}>{step}</li>)}</ul></div>}
+          </article>)}
+        </section>
         {error && <div className="vendor-app-error" role="alert">{error}</div>}
         <div className="vendor-app-businesses">
           <div className="vendor-app-section-title"><h2>Your businesses</h2><span>{businesses.length} connected</span></div>
