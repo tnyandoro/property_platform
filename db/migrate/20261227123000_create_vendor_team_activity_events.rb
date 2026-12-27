@@ -9,8 +9,8 @@ class CreateVendorTeamActivityEvents < ActiveRecord::Migration[8.1]
       t.jsonb :metadata, null: false, default: {}
       t.datetime :occurred_at, null: false
     end
-    add_index :vendor_team_activity_events, [:vendor_business_id, :occurred_at, :id], name: "idx_vendor_team_activity_business_time"
-    add_index :vendor_team_activity_events, [:subject_type, :subject_id], name: "idx_vendor_team_activity_subject"
+    add_index :vendor_team_activity_events, [ :vendor_business_id, :occurred_at, :id ], name: "idx_vendor_team_activity_business_time"
+    add_index :vendor_team_activity_events, [ :subject_type, :subject_id ], name: "idx_vendor_team_activity_subject"
     add_check_constraint :vendor_team_activity_events,
       "event_type IN ('member_added', 'member_reactivated', 'member_role_changed', 'member_access_revoked', 'invitation_sent', 'invitation_resent', 'invitation_revoked', 'invitation_accepted')",
       name: "vendor_team_activity_event_type_check"
