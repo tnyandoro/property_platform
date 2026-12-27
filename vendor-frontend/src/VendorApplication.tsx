@@ -155,7 +155,7 @@ function VendorApplicationWorkspace() {
   }
 
   return <main className="vendor-app vendor-app-login">
-    <header className="vendor-app-header"><a href="/vendor/login" className="vendor-app-brand"><BriefcaseBusiness size={21} /> PropaKeep <span>VENDOR NETWORK</span></a><a href="/">Property management</a></header>
+    <header className="vendor-app-header"><a href="/vendor/login" className="vendor-app-brand"><BriefcaseBusiness size={21} /> PropaKeep <span>VENDOR NETWORK</span></a><a href="https://property-platform.vercel.app">Property management</a></header>
     <section className="vendor-app-login-layout">
       <div className="vendor-app-intro"><p className="eyebrow">THE PROPAKEEP VENDOR NETWORK</p><h1>Good work<br /><em>starts here.</em></h1><p>One workspace for your business, customer enquiries, quotations, work orders and appointments.</p><div className="vendor-app-trust"><ShieldCheck size={17} /> Access is limited to your active vendor membership.</div></div>
       {showRegistration ? <VendorRegistrationForm onBackToLogin={showVendorLogin} /> : <form className="vendor-app-login-card" onSubmit={signIn}>
