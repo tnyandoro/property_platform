@@ -35,6 +35,23 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
     assert_equal @country.iso_code, data.dig("country", "iso_code")
   end
 
+  test "vendor workspace credentials can manage the profile without a management workspace" do
+    post "/api/v1/marketplace/vendor/login",
+      params: { email: @owner.email, password: "password123" }, as: :json
+    assert_response :created
+    token = response.parsed_body.fetch("token")
+
+    get profile_path, headers: bearer_headers(token), as: :json
+    assert_response :success
+    assert_equal @vendor.business_name, response.parsed_body.dig("data", "business_name")
+
+    patch profile_path,
+      params: { vendor_business: { description: "Vendor workspace profile update." } },
+      headers: bearer_headers(token), as: :json
+    assert_response :success
+    assert_equal "Vendor workspace profile update.", @vendor.reload.description
+  end
+
   test "allows an owner or manager to update editable profile fields" do
     patch profile_path,
       params: { vendor_business: {
