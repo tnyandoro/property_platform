@@ -64,7 +64,7 @@ class MarketplaceCustomerSavedVendorsTest < ActionDispatch::IntegrationTest
     delete "/api/v1/marketplace/customer/saved_vendors/#{@vendor.id}",
       headers: bearer_headers(access_token(@customer)), as: :json
     assert_response :no_content
-    assert_empty @customer.customer_saved_vendors
+    assert_empty @customer.customer_saved_vendors.reload
   end
 
   private
