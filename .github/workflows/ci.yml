@@ -126,3 +126,23 @@ jobs:
       - name: Build frontend for production
         working-directory: frontend
         run: npm run build
+
+  vendor_frontend:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22.14.0"
+
+      - name: Install Vendor Network frontend dependencies
+        working-directory: vendor-frontend
+        run: npm install
+
+      - name: Build Vendor Network frontend for production
+        working-directory: vendor-frontend
+        run: npm run build
