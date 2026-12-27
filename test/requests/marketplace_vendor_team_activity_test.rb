@@ -115,6 +115,29 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     assert_equal 100, response.parsed_body.dig("pagination", "per_page")
   end
 
+  test "owner can export filtered team activity as CSV" do
+    create_activity("member_added", "export-me@example.com")
+    create_activity("invitation_sent", "other@example.com")
+
+    get "#{activity_path}/export?event_type=member_added&query=export-me",
+      headers: bearer_headers(@owner_membership)
+
+    assert_response :success
+    assert_equal "text/csv", response.media_type
+    assert_includes response.body, "export-me@example.com"
+    refute_includes response.body, "other@example.com"
+    assert_match(/attachment; filename=.*team-activity\.csv/, response.headers.fetch("Content-Disposition"))
+  end
+
+  test "staff cannot export team activity" do
+    staff = create_user("staff-export")
+    membership = @business.vendor_memberships.create!(user: staff, role: "staff")
+
+    get "#{activity_path}/export", headers: bearer_headers(membership)
+
+    assert_response :forbidden
+  end
+
   test "staff cannot view team activity" do
     staff = create_user("staff-reader")
     membership = @business.vendor_memberships.create!(user: staff, role: "staff")

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { UserPlus, Users, X } from 'lucide-react'
-import { api } from './api'
+import { api, downloadCalendar } from './api'
 import './vendor-business-profiles.css'
 
 type Business = { id: string; name: string; role: string }
@@ -71,6 +71,20 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
   }
 
   useEffect(() => { void loadMembers() }, [business.id])
+
+  async function exportActivity() {
+    const query = new URLSearchParams()
+    if (activityFilter !== 'all') query.set('event_type', activityFilter)
+    if (activitySearch.trim()) query.set('query', activitySearch.trim())
+    if (activityStartDate) query.set('start_date', activityStartDate)
+    if (activityEndDate) query.set('end_date', activityEndDate)
+    const suffix = query.toString()
+    const filename = business.name.toLowerCase().replace(/[^a-z0-9]+/g, '-') + '-team-activity.csv'
+    await downloadCalendar(
+      '/marketplace/vendor_businesses/' + business.id + '/team_activity/export' + (suffix ? '?' + suffix : ''),
+      filename,
+    )
+  }
 
   async function applyActivityFilters(event: FormEvent) {
     event.preventDefault()
@@ -206,7 +220,10 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
             <label>From date<input type="date" value={activityStartDate} max={activityEndDate || undefined} onChange={(event) => setActivityStartDate(event.target.value)} /></label>
             <label>To date<input type="date" value={activityEndDate} min={activityStartDate || undefined} onChange={(event) => setActivityEndDate(event.target.value)} /></label>
           </div>
-          <button className="primary-button" type="submit">Apply filters</button>
+          <div className="vendor-team-activity-actions">
+            <button className="primary-button" type="submit">Apply filters</button>
+            <button className="secondary-button" type="button" onClick={() => void exportActivity()}>Export CSV</button>
+          </div>
         </form>
         {activity.length === 0 ? <div className="vendor-profile-empty">No matching team activity.</div> : <div className="vendor-team-list">
           {activity.map((event) => <article className="vendor-team-member" key={event.id}>
