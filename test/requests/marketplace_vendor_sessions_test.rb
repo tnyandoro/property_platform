@@ -27,6 +27,15 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
       verified_at: Time.current
     )
     @membership = @vendor.vendor_memberships.create!(user: @user, role: "owner")
+    backup_owner = User.create!(
+      organization: organization,
+      first_name: "Backup",
+      last_name: "Owner",
+      email: "backup-owner-#{SecureRandom.hex(4)}@example.com",
+      password: "SecurePass123!",
+      password_confirmation: "SecurePass123!"
+    )
+    @vendor.vendor_memberships.create!(user: backup_owner, role: "owner")
   end
 
   test "vendor sign-in issues a vendor-scoped token and opens vendor endpoints" do
