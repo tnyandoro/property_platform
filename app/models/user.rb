@@ -5,6 +5,8 @@ class User < ApplicationRecord
 
   has_many :organization_memberships, dependent: :restrict_with_error
   has_many :vendor_memberships, dependent: :restrict_with_error
+  has_many :customer_saved_vendors, dependent: :restrict_with_error
+  has_many :saved_vendor_businesses, through: :customer_saved_vendors, source: :vendor_business
   has_many :vendor_businesses, through: :vendor_memberships
   has_many :access_token_revocations, dependent: :delete_all
   has_many :member_organizations, through: :organization_memberships, source: :organization
