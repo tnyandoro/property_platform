@@ -42,12 +42,12 @@ module Api
               "first_name ILIKE :term OR last_name ILIKE :term",
               term: term
             ).select(:id)
-            events = events.where(
-              "vendor_team_activity_events.event_type ILIKE :term OR " \\
-              "vendor_team_activity_events.metadata::text ILIKE :term OR " \\
-              "vendor_team_activity_events.actor_id IN (:actor_ids)",
-              term: term, actor_ids: matching_actors
-            )
+            conditions = [
+              "vendor_team_activity_events.event_type ILIKE :term",
+              "vendor_team_activity_events.metadata::text ILIKE :term",
+              "vendor_team_activity_events.actor_id IN (:actor_ids)"
+            ].join(" OR ")
+            events = events.where(conditions, term: term, actor_ids: matching_actors)
           end
 
           events
