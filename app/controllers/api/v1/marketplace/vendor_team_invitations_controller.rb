@@ -45,6 +45,8 @@ module Api
           DeliverVendorTeamInvitationJob.perform_later(
             invitation.id, VendorTeamInvitationTokenEncryptor.encrypt(raw_token)
           )
+          VendorTeamAuditRecorder.record!(business: @vendor_business, actor: current_user,
+            event_type: "invitation_sent", subject_email: email, subject_role: role)
           render json: { data: serialize(invitation) }, status: :created
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
@@ -69,6 +71,8 @@ module Api
               invitation.id, VendorTeamInvitationTokenEncryptor.encrypt(raw_token)
             )
           end
+          VendorTeamAuditRecorder.record!(business: @vendor_business, actor: current_user,
+            event_type: "invitation_resent", subject_email: invitation.email, subject_role: invitation.role)
           render json: { data: serialize(invitation) }
         rescue StandardError => error
           Rails.logger.error("Vendor team invitation resend failed: #{error.class}: #{error.message}")
@@ -84,6 +88,8 @@ module Api
             return invitation_not_pending unless invitation.status == "pending"
             invitation.update!(status: "revoked", revoked_by: current_user, revoked_at: Time.current)
           end
+          VendorTeamAuditRecorder.record!(business: @vendor_business, actor: current_user,
+            event_type: "invitation_revoked", subject_email: invitation.email, subject_role: invitation.role)
           render json: { data: serialize(invitation) }
         end
 
@@ -119,6 +125,8 @@ module Api
               )
               invitation.update!(status: "accepted", accepted_user: user, accepted_at: Time.current)
             end
+            VendorTeamAuditRecorder.record!(business: invitation.vendor_business, actor: user,
+              event_type: "invitation_accepted", subject_email: user.email, subject_role: invitation.role)
             render json: { message: "Your vendor team account is ready. You can now sign in.", email: user.email }, status: :created
           end
         rescue ActiveRecord::RecordInvalid => error
