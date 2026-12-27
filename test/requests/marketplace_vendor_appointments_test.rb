@@ -188,6 +188,47 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "customer@example.com", notification.recipient_email
   end
 
+  test "a vendor owner can complete a confirmed appointment after its scheduled end" do
+    appointment = create_appointment
+    appointment.respond!(decision: "confirmed")
+
+    travel_to appointment.starts_at + appointment.duration_minutes.minutes + 1.minute do
+      post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/complete",
+        headers: bearer_headers(access_token(@owner)), as: :json
+
+      assert_response :success, response.body
+      assert_equal "completed", response.parsed_body.dig("data", "status")
+      assert_equal "completed", appointment.reload.status
+      assert_not_nil appointment.responded_at
+    end
+  end
+
+  test "a vendor cannot complete an appointment before its scheduled end" do
+    appointment = create_appointment
+    appointment.respond!(decision: "confirmed")
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/complete",
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :conflict
+    assert_equal "confirmed", appointment.reload.status
+  end
+
+  test "vendor staff cannot complete appointments" do
+    staff = create_user("staff")
+    @vendor.vendor_memberships.create!(user: staff, role: "staff")
+    appointment = create_appointment
+    appointment.respond!(decision: "confirmed")
+
+    travel_to appointment.starts_at + appointment.duration_minutes.minutes + 1.minute do
+      post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/complete",
+        headers: bearer_headers(access_token(staff)), as: :json
+
+      assert_response :forbidden
+      assert_equal "confirmed", appointment.reload.status
+    end
+  end
+
   test "staff cannot confirm or decline appointments" do
     staff = create_user("staff")
     @vendor.vendor_memberships.create!(user: staff, role: "staff")
