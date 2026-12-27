@@ -12,6 +12,7 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
     when "confirmed" then "#{@vendor.business_name} confirmed your appointment."
     when "declined" then "#{@vendor.business_name} declined your appointment request."
     when "cancelled" then "Your appointment with #{@vendor.business_name} was cancelled."
+    when "customer_cancelled" then "A customer cancelled their appointment with #{@vendor.business_name}."
     when "reschedule_requested" then "A customer has requested a change to their appointment with #{@vendor.business_name}."
     when "reschedule_accepted" then "#{@vendor.business_name} accepted your appointment rescheduling request."
     when "reschedule_declined" then "#{@vendor.business_name} declined your appointment rescheduling request. Your original booking remains in place."
@@ -35,6 +36,7 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
     if @notification.recipient_type == "vendor"
       details += ["Customer: #{@appointment.customer_name}", "Email: #{@appointment.customer_email}", "Phone: #{@appointment.customer_phone}"]
     end
+    details << "Cancellation notice: The customer cancelled this appointment." if @notification.event_type == "customer_cancelled"
     details << "Vendor response: #{@appointment.vendor_response}" if @appointment.vendor_response.present?
     details << "Customer rating: #{@appointment.customer_rating}/5" if @appointment.customer_rating.present?
     details << "Customer feedback: #{@appointment.customer_feedback}" if @notification.event_type == "customer_feedback_received"
