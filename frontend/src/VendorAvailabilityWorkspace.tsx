@@ -16,6 +16,9 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
   const [exceptions, setExceptions] = useState<Exception[]>([])
   const [appointments, setAppointments] = useState<Appointment[]>([])
   const [appointmentStatusFilter, setAppointmentStatusFilter] = useState('all')
+  const [appointmentDateFrom, setAppointmentDateFrom] = useState('')
+  const [appointmentDateTo, setAppointmentDateTo] = useState('')
+  const [appointmentSort, setAppointmentSort] = useState('newest')
   const [weekday, setWeekday] = useState('1')
   const [startsAt, setStartsAt] = useState('09:00')
   const [endsAt, setEndsAt] = useState('17:00')
@@ -151,9 +154,18 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
     completed: appointments.filter((appointment) => appointment.status === 'completed').length,
     cancelled: appointments.filter((appointment) => appointment.status === 'cancelled').length,
   }
-  const filteredAppointments = appointmentStatusFilter === 'all'
-    ? appointments
-    : appointments.filter((appointment) => appointment.status === appointmentStatusFilter)
+  const filteredAppointments = appointments
+    .filter((appointment) => appointmentStatusFilter === 'all' || appointment.status === appointmentStatusFilter)
+    .filter((appointment) => {
+      const startsAt = new Date(appointment.starts_at)
+      if (appointmentDateFrom && startsAt < new Date(appointmentDateFrom + 'T00:00:00')) return false
+      if (appointmentDateTo && startsAt > new Date(appointmentDateTo + 'T23:59:59.999')) return false
+      return true
+    })
+    .sort((left, right) => {
+      const difference = new Date(left.starts_at).getTime() - new Date(right.starts_at).getTime()
+      return appointmentSort === 'oldest' ? difference : -difference
+    })
 
   return <div className="vendor-availability-overlay" role="dialog" aria-modal="true" aria-labelledby="vendor-availability-title">
     <div className="vendor-availability-shell">
@@ -179,6 +191,12 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
       </div>
       <section className="vendor-availability-appointments"><div className="vendor-availability-section-heading"><h2><CalendarClock size={18} /> Appointment requests</h2><div className="vendor-availability-section-actions"><span>{filteredAppointments.length} of {appointments.length} shown</span>{["owner", "manager"].includes(vendors.find((vendor) => vendor.id === vendorId)?.role || "") && <button className="secondary-button" type="button" onClick={() => void exportCalendar()} disabled={exportingCalendar || loading || !vendorId}><Download size={14} /> {exportingCalendar ? "Preparing…" : "Export calendar"}</button>}</div></div>
         {!loading && appointments.length > 0 && <div className="vendor-appointment-filters" role="group" aria-label="Filter appointments by status">{(['all', 'requested', 'confirmed', 'completed', 'cancelled'] as const).map((status) => <button key={status} type="button" className={appointmentStatusFilter === status ? 'active' : ''} aria-pressed={appointmentStatusFilter === status} onClick={() => setAppointmentStatusFilter(status)}>{status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1)} <span>{appointmentCounts[status]}</span></button>)}</div>}
+        {!loading && appointments.length > 0 && <div className="vendor-appointment-date-filters">
+          <label>From<input aria-label="Appointments from date" type="date" value={appointmentDateFrom} max={appointmentDateTo || undefined} onChange={(event) => setAppointmentDateFrom(event.target.value)} /></label>
+          <label>To<input aria-label="Appointments to date" type="date" value={appointmentDateTo} min={appointmentDateFrom || undefined} onChange={(event) => setAppointmentDateTo(event.target.value)} /></label>
+          <label>Sort by<select aria-label="Sort appointments" value={appointmentSort} onChange={(event) => setAppointmentSort(event.target.value)}><option value="newest">Latest first</option><option value="oldest">Earliest first</option></select></label>
+          {(appointmentDateFrom || appointmentDateTo) && <button className="secondary-button" type="button" onClick={() => { setAppointmentDateFrom(''); setAppointmentDateTo('') }}>Clear dates</button>}
+        </div>}
         {loading ? <p className="vendor-availability-empty">Loading schedule…</p> : appointments.length === 0 ? <p className="vendor-availability-empty">No appointment requests yet.</p> : filteredAppointments.length === 0 ? <p className="vendor-availability-empty">No {appointmentStatusFilter} appointments.</p> : <div className="vendor-availability-bookings">{filteredAppointments.map((appointment) => <article key={appointment.id} className="vendor-availability-booking"><div><strong>{appointment.subject}</strong><span>{new Date(appointment.starts_at).toLocaleString()} · {appointment.duration_minutes} min</span><span>{appointment.customer?.name} · {appointment.customer?.email} · {appointment.customer?.phone}</span>{appointment.message && <p>{appointment.message}</p>}<small className={`appointment-status ${appointment.status}`}>{appointment.status}</small>{appointment.vendor_response && <p>{appointment.vendor_response}</p>}{appointment.status === 'cancelled' && <p className="vendor-cancellation-detail"><strong>Cancelled by {appointment.cancellation_initiator || 'unknown'}</strong>{appointment.cancellation_reason ? ` · ${appointment.cancellation_reason}` : ''}</p>}{appointment.customer_rating && <section className="vendor-customer-feedback"><strong>Customer feedback · {appointment.customer_rating}/5</strong><p>{appointment.customer_feedback}</p>{appointment.vendor_feedback_response ? <div className="vendor-feedback-response"><strong>Your response</strong><p>{appointment.vendor_feedback_response}</p></div> : ["owner", "manager"].includes(vendors.find((vendor) => vendor.id === vendorId)?.role || "") && <form onSubmit={(event) => void respondToFeedback(appointment, event)}><label>Respond to customer<textarea value={feedbackResponse} onChange={(event) => setFeedbackResponse(event.target.value)} maxLength={2000} required placeholder="Thank the customer or address their feedback" /></label><button className="secondary-button" type="submit" disabled={respondingToFeedbackId === appointment.id || !feedbackResponse.trim()}>{respondingToFeedbackId === appointment.id ? "Publishing…" : "Publish response"}</button></form>}</section>}{appointment.reschedule_request && <div className="vendor-reschedule-request"><strong>Customer requested a new time</strong><span>{new Date(appointment.reschedule_request.starts_at).toLocaleString()} · {appointment.reschedule_request.duration_minutes} min</span><div className="vendor-availability-booking-actions"><button className="primary-button" type="button" onClick={() => void decideReschedule(appointment, 'accepted')}>Accept new time</button><button className="secondary-button" type="button" onClick={() => void decideReschedule(appointment, 'declined')}>Decline new time</button></div></div>}</div>{appointment.status === 'confirmed' && new Date(appointment.starts_at).getTime() + appointment.duration_minutes * 60000 <= Date.now() && <div className="vendor-availability-booking-actions"><button className="primary-button" type="button" onClick={() => void completeAppointment(appointment)}>Mark completed</button></div>}{['owner', 'manager'].includes(vendors.find((vendor) => vendor.id === vendorId)?.role || '') && ['requested', 'confirmed'].includes(appointment.status) && <div className="vendor-availability-cancel-area">{cancellingAppointmentId === appointment.id ? <form onSubmit={(event) => void cancelAppointment(appointment, event)}><label>Reason for cancellation<input value={cancellationReason} onChange={(event) => setCancellationReason(event.target.value)} maxLength={500} placeholder="Explain why this appointment is being cancelled" /></label><div className="vendor-availability-booking-actions"><button className="secondary-button" type="button" onClick={() => { setCancellingAppointmentId(''); setCancellationReason('') }}>Keep appointment</button><button className="danger-button" type="submit">Confirm cancellation</button></div></form> : <button className="secondary-button" type="button" onClick={() => { setCancellingAppointmentId(appointment.id); setCancellationReason('') }}>Cancel appointment</button>}</div>}{appointment.status === 'requested' && <div className="vendor-availability-booking-actions"><input aria-label="Response to customer" placeholder="Optional message" value={response} onChange={(event) => setResponse(event.target.value)} /><button className="primary-button" type="button" onClick={() => void decide(appointment, 'confirmed')}>Confirm</button><button className="secondary-button" type="button" onClick={() => void decide(appointment, 'declined')}>Decline</button></div>}</article>)}</div>}
       </section>
     </div>
