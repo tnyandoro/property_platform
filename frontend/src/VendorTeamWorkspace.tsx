@@ -5,10 +5,14 @@ import './vendor-business-profiles.css'
 
 type Business = { id: string; name: string; role: string }
 type Member = { id: string; user_id: string; name: string; email: string; role: string; status: string; added_at: string }
-type Invitation = { id: string; email: string; role: string; status: string; created_at: string; expires_at: string }\ntype Props = { business: Business; onClose: () => void }
+type Invitation = { id: string; email: string; role: string; status: string; created_at: string; expires_at: string }
+type Props = { business: Business; onClose: () => void }
 
 export function VendorTeamWorkspace({ business, onClose }: Props) {
-  const [members, setMembers] = useState<Member[]>([])\n  const [invitations, setInvitations] = useState<Invitation[]>([])\n  const [inviteEmail, setInviteEmail] = useState('')\n  const [inviteRole, setInviteRole] = useState<'staff' | 'manager'>('staff')
+  const [members, setMembers] = useState<Member[]>([])
+  const [invitations, setInvitations] = useState<Invitation[]>([])
+  const [inviteEmail, setInviteEmail] = useState('')
+  const [inviteRole, setInviteRole] = useState<'staff' | 'manager'>('staff')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<'staff' | 'manager'>('staff')
   const [loading, setLoading] = useState(true)
@@ -21,7 +25,9 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
     setError('')
     try {
       const result = await api<{ data: Member[] }>(`/marketplace/vendor_businesses/${business.id}/team`)
-      setMembers(result.data)\n      const invitationResult = await api<{ data: Invitation[] }>(`/marketplace/vendor_businesses/${business.id}/team_invitations`)\n      setInvitations(invitationResult.data)
+      setMembers(result.data)
+      const invitationResult = await api<{ data: Invitation[] }>(`/marketplace/vendor_businesses/${business.id}/team_invitations`)
+      setInvitations(invitationResult.data)
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -126,6 +132,26 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
           <button className="primary-button" type="submit" disabled={saving || !email.trim()}><UserPlus size={15} /> {saving ? 'Adding…' : 'Add team member'}</button>
         </section>
       </form>}
+      <section className="vendor-coverage-section">
+        <div className="vendor-coverage-heading"><h2><UserPlus size={17} /> Invite someone new</h2><p>Send a secure seven-day invitation. The recipient creates an account when accepting.</p></div>
+        <form className="vendor-profile-form" onSubmit={(event) => void inviteMember(event)}>
+          <div className="vendor-profile-fields">
+            <label>Email address<input type="email" required maxLength={254} value={inviteEmail} onChange={(event) => setInviteEmail(event.target.value)} placeholder="new-teammate@example.com" /></label>
+            <label>Access role<select value={inviteRole} onChange={(event) => setInviteRole(event.target.value as 'staff' | 'manager')}><option value="staff">Staff</option>{isOwner && <option value="manager">Manager</option>}</select></label>
+          </div>
+          <button className="primary-button" type="submit" disabled={saving || !inviteEmail.trim()}><UserPlus size={15} /> {saving ? 'Sending…' : 'Send invitation'}</button>
+        </form>
+      </section>
+      <section className="vendor-coverage-section">
+        <div className="vendor-coverage-heading"><h2>Invitations</h2><p>Pending invitations can be resent or revoked. Expired and accepted invitations remain visible.</p></div>
+        {invitations.length === 0 ? <div className="vendor-profile-empty">No invitations yet.</div> : <div className="vendor-team-list">
+          {invitations.map((invitation) => <article className="vendor-team-member" key={invitation.id}>
+            <div><strong>{invitation.email}</strong><span>{invitation.role} · expires {new Date(invitation.expires_at).toLocaleString()}</span></div>
+            <span className={'vendor-app-status ' + invitation.status}>{invitation.status}</span>
+            {invitation.status === 'pending' && <><button type="button" onClick={() => void manageInvitation(invitation, 'resend')}>Resend</button><button className="vendor-area-remove" type="button" onClick={() => void manageInvitation(invitation, 'revoke')}>Revoke</button></>}
+          </article>)}
+        </div>}
+      </section>
       <section className="vendor-coverage-section">
         <div className="vendor-coverage-heading"><h2><Users size={17} /> Business access</h2><p>Revoked memberships remain in the access history.</p></div>
         {loading ? <div className="vendor-profile-empty">Loading team…</div> : members.length === 0 ? <div className="vendor-profile-empty">No team members found.</div> : <div className="vendor-team-list">
