@@ -5,10 +5,10 @@ import './vendor-business-profiles.css'
 
 type Business = { id: string; name: string; role: string }
 type Member = { id: string; user_id: string; name: string; email: string; role: string; status: string; added_at: string }
-type Props = { business: Business; onClose: () => void }
+type Invitation = { id: string; email: string; role: string; status: string; created_at: string; expires_at: string }\ntype Props = { business: Business; onClose: () => void }
 
 export function VendorTeamWorkspace({ business, onClose }: Props) {
-  const [members, setMembers] = useState<Member[]>([])
+  const [members, setMembers] = useState<Member[]>([])\n  const [invitations, setInvitations] = useState<Invitation[]>([])\n  const [inviteEmail, setInviteEmail] = useState('')\n  const [inviteRole, setInviteRole] = useState<'staff' | 'manager'>('staff')
   const [email, setEmail] = useState('')
   const [role, setRole] = useState<'staff' | 'manager'>('staff')
   const [loading, setLoading] = useState(true)
@@ -21,7 +21,7 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
     setError('')
     try {
       const result = await api<{ data: Member[] }>(`/marketplace/vendor_businesses/${business.id}/team`)
-      setMembers(result.data)
+      setMembers(result.data)\n      const invitationResult = await api<{ data: Invitation[] }>(`/marketplace/vendor_businesses/${business.id}/team_invitations`)\n      setInvitations(invitationResult.data)
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -47,6 +47,38 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
       setError((err as Error).message)
     } finally {
       setSaving(false)
+    }
+  }
+
+  async function inviteMember(event: FormEvent) {
+    event.preventDefault()
+    setSaving(true)
+    setError('')
+    setNotice('')
+    try {
+      await api(`/marketplace/vendor_businesses/${business.id}/team_invitations`, {
+        method: 'POST', body: JSON.stringify({ email: inviteEmail.trim(), role: inviteRole }),
+      })
+      setInviteEmail('')
+      setNotice(`Invitation sent to ${inviteEmail.trim()}. It expires in seven days.`)
+      await loadMembers()
+    } catch (err) {
+      setError((err as Error).message)
+    } finally {
+      setSaving(false)
+    }
+  }
+
+  async function manageInvitation(invitation: Invitation, action: 'resend' | 'revoke') {
+    setError('')
+    try {
+      await api(`/marketplace/vendor_businesses/${business.id}/team_invitations/${invitation.id}${action === 'resend' ? '/resend' : ''}`, {
+        method: action === 'resend' ? 'POST' : 'DELETE',
+      })
+      setNotice(action === 'resend' ? `Invitation resent to ${invitation.email}.` : `Invitation to ${invitation.email} revoked.`)
+      await loadMembers()
+    } catch (err) {
+      setError((err as Error).message)
     }
   }
 
@@ -86,7 +118,7 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
       {notice && <div className="success-banner" role="status">{notice}</div>}
       {canManage && <form className="vendor-profile-form" onSubmit={(event) => void addMember(event)}>
         <section className="vendor-coverage-section">
-          <div className="vendor-coverage-heading"><h2><UserPlus size={17} /> Add a team member</h2><p>They must already have a verified PropaKeep account. Invitations for people without an account will be supported separately.</p></div>
+          <div className="vendor-coverage-heading"><h2><UserPlus size={17} /> Add a team member</h2><p>Add an existing verified PropaKeep account directly. Use the invitation section below for someone who is new to PropaKeep.</p></div>
           <div className="vendor-profile-fields">
             <label>Account email<input type="email" required maxLength={254} value={email} onChange={(event) => setEmail(event.target.value)} placeholder="teammate@example.com" /></label>
             <label>Access role<select value={role} onChange={(event) => setRole(event.target.value as 'staff' | 'manager')}><option value="staff">Staff</option>{isOwner && <option value="manager">Manager</option>}</select></label>
