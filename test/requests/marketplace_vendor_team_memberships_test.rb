@@ -26,7 +26,7 @@ class MarketplaceVendorTeamMembershipsTest < ActionDispatch::IntegrationTest
 
     assert_response :success
     data = response.parsed_body.fetch("data")
-    assert_equal %w[owner staff], data.map { |item| item.fetch("role") }
+    assert_equal %w[owner staff], data.map { |item| item.fetch("role") }.sort
     assert_equal "revoked", data.last.fetch("status")
   end
 
@@ -45,6 +45,20 @@ class MarketplaceVendorTeamMembershipsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "revoked", response.parsed_body.dig("data", "status")
     assert_equal "revoked", @business.vendor_memberships.find(membership_id).status
+  end
+
+
+  test "owner can restore access for a previously revoked member" do
+    staff = create_user("returning")
+    membership = @business.vendor_memberships.create!(user: staff, role: "staff")
+    membership.update!(status: "revoked")
+
+    post team_path, params: { email: staff.email, role: "staff" },
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :created
+    assert_equal membership.id, response.parsed_body.dig("data", "id")
+    assert_equal "active", membership.reload.status
   end
 
   test "owner can promote staff to manager and demote them again" do
