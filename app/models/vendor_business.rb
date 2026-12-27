@@ -1,5 +1,6 @@
 class VendorBusiness < ApplicationRecord
   has_many :vendor_memberships, dependent: :restrict_with_error
+  has_many :vendor_team_invitations, dependent: :restrict_with_error
   has_many :vendor_enquiries, dependent: :restrict_with_error
   has_many :vendor_quotes, through: :vendor_enquiries
   has_many :vendor_work_orders, dependent: :restrict_with_error
