@@ -36,6 +36,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
   const [cancellationPromptId, setCancellationPromptId] = useState('')
   const [cancellationReason, setCancellationReason] = useState('')
   const [exportingCalendar, setExportingCalendar] = useState(false)
+  const [exportingCsv, setExportingCsv] = useState(false)
   const [reschedulingId, setReschedulingId] = useState('')
   const [rescheduleStart, setRescheduleStart] = useState('')
   const [rescheduleDuration, setRescheduleDuration] = useState(60)
@@ -69,6 +70,54 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
       setError(err instanceof Error ? err.message : 'Your calendar could not be downloaded.')
     } finally {
       setExportingCalendar(false)
+    }
+  }
+
+  function exportAppointmentsCsv() {
+    setExportingCsv(true)
+    setError('')
+    setNotice('')
+    try {
+      const columns = [
+        'Appointment ID', 'Vendor', 'Subject', 'Start date', 'Duration (minutes)',
+        'Status', 'Customer message', 'Vendor response', 'Cancellation initiator',
+        'Cancellation reason', 'Customer rating', 'Customer feedback', 'Booked at',
+      ]
+      const escapeCell = (value: unknown) => {
+        let text = value == null ? '' : String(value)
+        if (/^[=+@\\-\\t\\r]/.test(text)) text = `'${text}`
+        return `"${text.replace(/"/g, '""')}"`
+      }
+      const rows = appointments.map((appointment) => [
+        appointment.id,
+        appointment.vendor_business.name,
+        appointment.subject,
+        new Date(appointment.starts_at).toISOString(),
+        appointment.duration_minutes,
+        appointment.status,
+        appointment.message,
+        appointment.vendor_response,
+        appointment.cancellation_initiator,
+        appointment.cancellation_reason,
+        appointment.customer_rating,
+        appointment.customer_feedback,
+        appointment.created_at,
+      ])
+      const csv = [columns, ...rows].map((row) => row.map(escapeCell).join(',')).join('\\r\\n')
+      const blob = new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' })
+      const url = URL.createObjectURL(blob)
+      const link = document.createElement('a')
+      link.href = url
+      link.download = `propakeep-my-appointments-${new Date().toISOString().slice(0, 10)}.csv`
+      document.body.appendChild(link)
+      link.click()
+      link.remove()
+      URL.revokeObjectURL(url)
+      setNotice('Your appointment records have been exported.')
+    } catch {
+      setError('Your appointment records could not be exported.')
+    } finally {
+      setExportingCsv(false)
     }
   }
 
@@ -155,7 +204,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
       </section>
       {error && <div className="error-banner" role="alert">{error}</div>}
       {notice && <div className="success-banner" role="status">{notice}</div>}
-      <div className="customer-appointment-toolbar"><span>Bookings linked to your account</span><div className="customer-appointment-toolbar-actions"><button className="secondary-button" type="button" onClick={() => void exportCalendar()} disabled={exportingCalendar || loading}><Download size={14} /> {exportingCalendar ? "Preparing…" : "Export calendar"}</button><button className="secondary-button" type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} /> Refresh</button></div></div>
+      <div className="customer-appointment-toolbar"><span>Bookings linked to your account</span><div className="customer-appointment-toolbar-actions"><button className="secondary-button" type="button" onClick={() => void exportCalendar()} disabled={exportingCalendar || loading}><Download size={14} /> {exportingCalendar ? "Preparing…" : "Export calendar"}</button><button className="secondary-button" type="button" onClick={exportAppointmentsCsv} disabled={exportingCsv || loading || appointments.length === 0}><Download size={14} /> {exportingCsv ? "Preparing…" : "Export CSV"}</button><button className="secondary-button" type="button" onClick={() => void refresh()} disabled={loading}><RefreshCw size={14} /> Refresh</button></div></div>
       {loading ? <div className="customer-appointments-empty"><span className="spinner" /> Loading your appointments…</div> : appointments.length ? <div className="customer-appointment-list">
         {appointments.map((appointment) => <article className="customer-appointment-card" key={appointment.id}>
           <div className="customer-appointment-heading"><div><p className="eyebrow">Vendor appointment</p><h2>{appointment.subject}</h2><p>With <strong>{appointment.vendor_business.name}</strong></p></div><span className={`customer-appointment-status status-${appointment.status}`}>{appointment.status}</span></div>
