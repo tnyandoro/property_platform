@@ -17,6 +17,7 @@ Rails.application.routes.draw do
         resources :vendors, only: :index
         get "vendor_businesses/mine", to: "vendors#mine"
         get "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#index"
+        get "vendor_businesses/:vendor_business_id/team_activity", to: "vendor_team_activity#index"
         post "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#create"
         patch "vendor_businesses/:vendor_business_id/team/:id", to: "vendor_team_memberships#update"
         delete "vendor_businesses/:vendor_business_id/team/:id", to: "vendor_team_memberships#destroy"
