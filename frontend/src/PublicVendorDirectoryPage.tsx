@@ -28,6 +28,7 @@ export function PublicVendorDirectoryPage() {
   const [filters, setFilters] = useState<Filters>(emptyFilters)
   const [appliedFilters, setAppliedFilters] = useState<Filters>(emptyFilters)
   const [page, setPage] = useState(1)
+  const [sortBy, setSortBy] = useState('name')
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [meta, setMeta] = useState<VendorPage['meta']>({ page: 1, per_page: 20, total_count: 0, total_pages: 0 })
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
@@ -57,7 +58,7 @@ export function PublicVendorDirectoryPage() {
   }, [])
 
   useEffect(() => {
-    const params = new URLSearchParams({ page: String(page), per_page: '20' })
+    const params = new URLSearchParams({ page: String(page), per_page: '20', sort: sortBy })
     Object.entries(appliedFilters).forEach(([key, value]) => {
       if (value.trim()) params.set(key, value.trim())
     })
@@ -72,7 +73,7 @@ export function PublicVendorDirectoryPage() {
       .then((result) => { setVendors(result.data); setMeta(result.meta) })
       .catch((err) => { setVendors([]); setMeta({ page, per_page: 20, total_count: 0, total_pages: 0 }); setError(err instanceof Error ? err.message : 'Vendors could not be loaded.') })
       .finally(() => setLoading(false))
-  }, [appliedFilters, page, coordinates, radiusKm])
+  }, [appliedFilters, page, coordinates, radiusKm, sortBy])
 
   function findNearby() {
     if (!navigator.geolocation) {
@@ -152,7 +153,7 @@ export function PublicVendorDirectoryPage() {
     {error && <div className="error-banner" role="alert">{error}</div>}
     {notice && <div className="success-banner" role="status">{notice}</div>}
     <section className="customer-vendor-directory-results">
-      <div className="customer-vendor-directory-results-heading"><div><p className="eyebrow">VERIFIED SERVICE PROVIDERS</p><h2>{loading ? 'Finding vendors…' : `${meta.total_count.toLocaleString()} vendors found`}</h2></div><span>Sorted by business name</span></div>
+      <div className="customer-vendor-directory-results-heading"><div><p className="eyebrow">VERIFIED SERVICE PROVIDERS</p><h2>{loading ? 'Finding vendors…' : `${meta.total_count.toLocaleString()} vendors found`}</h2></div><label className="customer-vendor-sort">Sort by<select value={sortBy} onChange={(event) => { setSortBy(event.target.value); setPage(1) }}><option value="name">Business name</option><option value="rating">Highest rated</option><option value="reviews">Most reviewed</option></select></label></div>
       {loading ? <div className="customer-vendor-directory-empty">Loading verified vendors…</div> : vendors.length ? <div className="customer-vendor-directory-grid">
         {vendors.map((vendor) => {
           const areas = vendor.service_areas.map((area) => [area.city, area.region, area.country.name].filter(Boolean).join(', '))
