@@ -86,3 +86,26 @@
 .vendor-appointment-overview article>small{color:#78857c;font-size:10px;line-height:1.4}
 @media(max-width:760px){.vendor-appointment-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:380px){.vendor-appointment-overview{grid-template-columns:1fr}}
+
+
+.vendor-appointment-calendar{margin:16px 0 18px;padding:14px;border:1px solid #e4ded3;background:#fffefa}
+.vendor-appointment-calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.vendor-appointment-calendar-heading>div:first-child{display:grid;gap:3px}
+.vendor-appointment-calendar-heading h3{margin:0;color:#26322d;font-size:14px}
+.vendor-appointment-calendar-heading span{color:#78857c;font-size:11px}
+.vendor-appointment-calendar-heading>div:last-child{display:flex;flex-wrap:wrap;gap:6px}
+.vendor-appointment-calendar-heading button{min-height:32px;padding:6px 9px;border:1px solid #d8d2c7;border-radius:4px;background:#faf8f3;color:#52635a;font-size:10px;font-weight:700;cursor:pointer}
+.vendor-appointment-calendar-heading button:focus-visible{outline:2px solid #526b57;outline-offset:2px}
+.vendor-appointment-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid #e8e2d8;border-left:1px solid #e8e2d8}
+.vendor-appointment-calendar-weekday{padding:8px 5px;text-align:center;background:#f7f4ed;color:#68766d;font-size:10px;font-weight:700;border-right:1px solid #e8e2d8;border-bottom:1px solid #e8e2d8}
+.vendor-appointment-calendar-day{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:92px;padding:6px;border-right:1px solid #e8e2d8;border-bottom:1px solid #e8e2d8;background:#fffefa}
+.vendor-appointment-calendar-day.outside-month{background:#f8f6f1;color:#a4aaa3}
+.vendor-appointment-calendar-day.today{box-shadow:inset 0 0 0 2px #758c70}
+.vendor-appointment-calendar-date{align-self:flex-start;display:grid;place-items:center;min-width:22px;height:22px;font-size:10px;font-weight:700}
+.vendor-appointment-calendar-event{overflow:hidden;padding:4px 5px;border-radius:3px;background:#e8eee5;color:#39523d;font-size:9px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.vendor-appointment-calendar-event time{font-weight:800}
+.vendor-appointment-calendar-event.requested{background:#f4ead8;color:#795b2b}
+.vendor-appointment-calendar-event.cancelled,.vendor-appointment-calendar-event.declined{background:#f5e5e1;color:#a34f3f}
+.vendor-appointment-calendar-more{color:#68766d;font-size:9px;font-weight:700}
+@media(max-width:640px){.vendor-appointment-calendar{padding:8px}.vendor-appointment-calendar-day{min-height:70px;padding:4px 3px}.vendor-appointment-calendar-weekday{font-size:9px}.vendor-appointment-calendar-event{padding:3px;font-size:8px}.vendor-appointment-calendar-event time{display:none}.vendor-appointment-calendar-heading{align-items:flex-start;flex-direction:column}}
+@media(max-width:390px){.vendor-appointment-calendar-day{min-height:56px}.vendor-appointment-calendar-event{max-height:30px;white-space:normal}}

@@ -21,6 +21,7 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
   const [appointmentSort, setAppointmentSort] = useState('newest')
   const [appointmentSearch, setAppointmentSearch] = useState('')
   const [appointmentPage, setAppointmentPage] = useState(1)
+  const [calendarMonth, setCalendarMonth] = useState(() => new Date(new Date().getFullYear(), new Date().getMonth(), 1))
   const appointmentsPerPage = 10
   const [weekday, setWeekday] = useState('1')
   const [startsAt, setStartsAt] = useState('09:00')
@@ -216,6 +217,17 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
   const appointmentPageCount = Math.max(1, Math.ceil(filteredAppointments.length / appointmentsPerPage))
   const currentAppointmentPage = Math.min(appointmentPage, appointmentPageCount)
   const paginatedAppointments = filteredAppointments.slice((currentAppointmentPage - 1) * appointmentsPerPage, currentAppointmentPage * appointmentsPerPage)
+  const calendarMonthLabel = calendarMonth.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })
+  const calendarStart = new Date(calendarMonth.getFullYear(), calendarMonth.getMonth(), 1)
+  calendarStart.setDate(calendarStart.getDate() - calendarStart.getDay())
+  const calendarDays = Array.from({ length: 42 }, (_, index) => {
+    const date = new Date(calendarStart.getFullYear(), calendarStart.getMonth(), calendarStart.getDate() + index)
+    const key = date.getFullYear() + '-' + String(date.getMonth() + 1).padStart(2, '0') + '-' + String(date.getDate()).padStart(2, '0')
+    return { date, key, inMonth: date.getMonth() === calendarMonth.getMonth(), appointments: filteredAppointments.filter((appointment) => {
+      const startsAt = new Date(appointment.starts_at)
+      return startsAt.getFullYear() === date.getFullYear() && startsAt.getMonth() === date.getMonth() && startsAt.getDate() === date.getDate()
+    }) }
+  })
 
   return <div className="vendor-availability-overlay" role="dialog" aria-modal="true" aria-labelledby="vendor-availability-title">
     <div className="vendor-availability-shell">
@@ -246,6 +258,17 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
           <article><span>Completed</span><strong>{loading ? '—' : appointmentOverview.completed}</strong><small>Appointments marked complete</small></article>
           <article><span>Customer rating</span><strong>{loading ? '—' : appointmentOverview.averageRating}{!loading && appointmentOverview.ratingsCount > 0 ? ' / 5' : ''}</strong><small>{loading ? 'Loading feedback' : appointmentOverview.ratingsCount + ' customer ratings'}</small></article>
         </div>
+        {!loading && appointments.length > 0 && <section className="vendor-appointment-calendar" aria-label="Monthly appointment calendar">
+          <div className="vendor-appointment-calendar-heading"><div><h3>Calendar</h3><span>{calendarMonthLabel}</span></div><div><button className="secondary-button" type="button" aria-label="Previous month" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() - 1, 1))}>Previous</button><button className="secondary-button" type="button" aria-label="Next month" onClick={() => setCalendarMonth((month) => new Date(month.getFullYear(), month.getMonth() + 1, 1))}>Next</button><button className="secondary-button" type="button" onClick={() => setCalendarMonth(new Date(new Date().getFullYear(), new Date().getMonth(), 1))}>Today</button></div></div>
+          <div className="vendor-appointment-calendar-grid" role="grid" aria-label={calendarMonthLabel}>
+            {weekdays.map((day) => <div className="vendor-appointment-calendar-weekday" role="columnheader" key={day}>{day.slice(0, 3)}</div>)}
+            {calendarDays.map(({ date, key, inMonth, appointments: dayAppointments }) => <div className={'vendor-appointment-calendar-day' + (inMonth ? '' : ' outside-month') + (key === new Date().getFullYear() + '-' + String(new Date().getMonth() + 1).padStart(2, '0') + '-' + String(new Date().getDate()).padStart(2, '0') ? ' today' : '')} role="gridcell" key={key} aria-label={date.toLocaleDateString(undefined, { dateStyle: 'full' }) + ', ' + dayAppointments.length + ' appointments'}>
+              <span className="vendor-appointment-calendar-date">{date.getDate()}</span>
+              {dayAppointments.slice(0, 2).map((appointment) => <div className={'vendor-appointment-calendar-event ' + appointment.status} key={appointment.id} title={appointment.subject + ' · ' + new Date(appointment.starts_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}><time>{new Date(appointment.starts_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</time> {appointment.subject}</div>)}
+              {dayAppointments.length > 2 && <span className="vendor-appointment-calendar-more">+{dayAppointments.length - 2} more</span>}
+            </div>)}
+          </div>
+        </section>}
         {!loading && appointments.length > 0 && <div className="vendor-appointment-filters" role="group" aria-label="Filter appointments by status">{(['all', 'requested', 'confirmed', 'completed', 'cancelled'] as const).map((status) => <button key={status} type="button" className={appointmentStatusFilter === status ? 'active' : ''} aria-pressed={appointmentStatusFilter === status} onClick={() => setAppointmentStatusFilter(status)}>{status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1)} <span>{appointmentCounts[status]}</span></button>)}</div>}
         {!loading && appointments.length > 0 && <div className="vendor-appointment-search">
           <label htmlFor="vendor-appointment-search">Search appointments</label>
