@@ -29,6 +29,11 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
     invitation = VendorTeamInvitation.order(:created_at).last
     assert_equal "new.teammate@example.com", invitation.email
     assert_equal "pending", invitation.status
+    sent_event = @business.vendor_team_activity_events.find_by!(event_type: "invitation_sent")
+    assert_equal @owner.id, sent_event.actor_id
+    assert_equal "VendorTeamInvitation", sent_event.subject_type
+    assert_equal invitation.id, sent_event.subject_id
+    assert_equal({ "email" => invitation.email, "role" => "staff" }, sent_event.metadata)
     assert_equal 1, ActionMailer::Base.deliveries.length
     mail = ActionMailer::Base.deliveries.last
     assert_equal [ "new.teammate@example.com" ], mail.to
@@ -55,6 +60,9 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
     invitation = VendorTeamInvitation.find_by!(email: user.email)
     assert_equal "accepted", invitation.status
     assert_equal user, invitation.accepted_user
+    accepted_event = @business.vendor_team_activity_events.find_by!(event_type: "invitation_accepted")
+    assert_equal user.id, accepted_event.actor_id
+    assert_equal invitation.id, accepted_event.subject_id
 
     post accept_path, params: payload, as: :json
     assert_response :not_found
@@ -121,6 +129,10 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
       headers: bearer_headers(@owner_membership), as: :json
     assert_response :success
     assert_equal "revoked", invitation.reload.status
+    revoked_event = @business.vendor_team_activity_events.find_by!(event_type: "invitation_revoked")
+    assert_equal @owner.id, revoked_event.actor_id
+    assert_equal invitation.id, revoked_event.subject_id
+    assert_equal({ "email" => invitation.email, "role" => invitation.role }, revoked_event.metadata)
 
     post accept_path, params: { token: token, user: valid_user_attributes }, as: :json
     assert_response :not_found
