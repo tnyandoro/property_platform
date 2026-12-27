@@ -98,7 +98,7 @@ export function VendorApplication() {
             {item.status === 'verified' && item.reviewed_at && <small>Approved {new Date(item.reviewed_at).toLocaleDateString()}</small>}
             {item.next_steps.length > 0 && <div className="vendor-onboarding-next"><strong>Next steps</strong><ul>{item.next_steps.map((step) => <li key={step}>{step}</li>)}</ul></div>}
           </article>)}
-        </section>
+        </section>}
         {error && <div className="vendor-app-error" role="alert">{error}</div>}
         <div className="vendor-app-businesses">
           <div className="vendor-app-section-title"><h2>Your businesses</h2><span>{businesses.length} connected</span></div>
