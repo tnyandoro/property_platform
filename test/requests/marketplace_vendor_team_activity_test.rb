@@ -24,11 +24,44 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
 
     get activity_path, headers: bearer_headers(@owner_membership), as: :json
 
-    assert_response :success
+    assert_response :success, response.body
     item = response.parsed_body.fetch("data").first
     assert_equal event.id, item.fetch("id")
     assert_equal "member_added", item.fetch("event_type")
     assert_equal "Owner Account", item.fetch("actor_name")
+  end
+
+  test "owner can filter activity by event type" do
+    create_activity("member_added", "added@example.com")
+    create_activity("invitation_sent", "invited@example.com")
+
+    get "#{activity_path}?event_type=invitation_sent",
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :success, response.body
+    events = response.parsed_body.fetch("data")
+    assert_equal 1, events.length
+    assert_equal "invitation_sent", events.first.fetch("event_type")
+  end
+
+  test "owner can search activity by email or actor name" do
+    create_activity("member_added", "find-me@example.com")
+
+    get "#{activity_path}?query=find-me",
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :success, response.body
+    assert_equal "find-me@example.com", response.parsed_body.fetch("data").first.dig("metadata", "email")
+  end
+
+  test "unknown event type returns no activity" do
+    create_activity("member_added", "added@example.com")
+
+    get "#{activity_path}?event_type=unknown",
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :success, response.body
+    assert_empty response.parsed_body.fetch("data")
   end
 
   test "staff cannot view team activity" do
@@ -41,6 +74,15 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def create_activity(event_type, email)
+    staff = create_user("activity")
+    membership = @business.vendor_memberships.create!(user: staff, role: "staff")
+    VendorTeamActivityEvent.record!(
+      vendor_business: @business, actor: @owner, event_type: event_type,
+      subject: membership, metadata: { "email" => email, "role" => "staff" }
+    )
+  end
 
   def activity_path
     "/api/v1/marketplace/vendor_businesses/#{@business.id}/team_activity"
