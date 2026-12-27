@@ -2,7 +2,7 @@ require "test_helper"
 
 class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
   setup do
-    currency = Currency.create!(
+    @currency = Currency.create!(
       code: unique_code(3),
       name: "Test Currency",
       symbol: "T"
@@ -11,9 +11,10 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
       iso_code: unique_code(2),
       name: "Test Country",
       phone_calling_code: "+999",
-      default_currency: currency,
+      default_currency: @currency,
       active: true
     )
+    @country.country_currencies.create!(currency: @currency, active: true, is_default: true)
     @category = ServiceCategory.create!(
       name: "Test Electrical",
       slug: "test-electrical-#{SecureRandom.hex(4)}",
@@ -78,6 +79,36 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
     get "/api/v1/marketplace/vendors/#{pending.slug}", as: :json
 
     assert_response :not_found
+  end
+
+  test "sorts verified vendors by average customer rating" do
+    organization = Organization.create!(name: "Vendor sorting #{SecureRandom.hex(3)}")
+    customer = User.create!(
+      email: "sorting-#{SecureRandom.hex(4)}@example.com",
+      first_name: "Sorting", last_name: "Customer",
+      password: "password123", email_verified_at: Time.current,
+      skip_initial_organization_membership: true
+    )
+    organization.organization_memberships.create!(user: customer, role: "member", status: "active")
+    higher_rated = create_vendor(
+      name: "Higher Rated Electrical",
+      slug: "higher-rated-#{SecureRandom.hex(4)}"
+    )
+
+    create_customer_review(@vendor, customer, organization, rating: 3)
+    create_customer_review(higher_rated, customer, organization, rating: 5)
+
+    get "/api/v1/marketplace/vendors?sort=rating", as: :json
+
+    assert_response :success, "Unexpected response: #{response.status} #{response.body}"
+    assert_equal [ higher_rated.id, @vendor.id ],
+      response.parsed_body.fetch("data").first(2).map { |vendor| vendor.fetch("id") }
+  end
+
+  test "rejects unsupported vendor sorting options" do
+    get "/api/v1/marketplace/vendors?sort=unknown", as: :json
+
+    assert_response :bad_request
   end
 
   test "filters vendors by text category and service location" do
@@ -195,6 +226,30 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
   end
 
   private
+
+  def create_customer_review(vendor, customer, organization, rating:)
+    membership = vendor.vendor_memberships.create!(user: customer, role: "owner")
+    enquiry = vendor.vendor_enquiries.create!(
+      user: customer, organization: organization,
+      contact_name: "Sorting Customer", contact_email: customer.email, contact_phone: "+27111222333",
+      subject: "Vendor sorting test", message: "Please quote for the requested work."
+    )
+    quote = enquiry.vendor_quotes.create!(
+      vendor_membership: membership, currency: @currency,
+      amount_minor_units: 100_000, description: "Test service",
+      expires_at: 3.days.from_now
+    )
+    quote.send_to_customer!
+    quote.decide!(decision: "accepted")
+    work_order = VendorWorkOrder.find_by!(vendor_quote: quote)
+    work_order.start!
+    work_order.complete!
+    work_order.customer_responses.create!(user: customer, response_type: "confirmed")
+    VendorReview.create!(
+      vendor_work_order: work_order, vendor_business: vendor,
+      user: customer, rating: rating, comment: "Verified sorting review"
+    )
+  end
 
   def unique_code(length)
     Array.new(length) { ("A".."Z").to_a.sample }.join
