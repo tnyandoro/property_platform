@@ -6,7 +6,7 @@ import { VendorRegistrationForm } from './VendorRegistrationForm'
 import { VendorBusinessProfilesWorkspace } from './VendorBusinessProfilesWorkspace'
 
 type VendorBusiness = { id: string; name: string; slug: string; status: string; role: string; country?: { name: string } }
-type OnboardingBusiness = { id: string; name: string; status: string; registered_at: string; reviewed_at?: string | null; profile: { description_complete: boolean; website_complete: boolean; service_categories_count: number; service_areas_count: number; registration_details_complete: boolean }; next_steps: string[] }
+type OnboardingBusiness = { id: string; name: string; status: string; registered_at: string; reviewed_at?: string | null; profile: { description_complete: boolean; website_complete: boolean; service_categories_complete: boolean; service_areas_complete: boolean; registration_details_complete: boolean }; readiness: { completed_steps: number; total_steps: number; percentage: number; complete: boolean }; next_steps: string[] }
 type OnboardingResult = { account: { email: string; email_verified: boolean; email_verified_at?: string | null }; businesses: OnboardingBusiness[] }
 type LoginResult = {
   token: string
@@ -91,11 +91,17 @@ export function VendorApplication() {
           {onboarding.businesses.map((item) => <article className="vendor-onboarding-business" key={item.id}>
             <div className="vendor-onboarding-business-heading"><strong>{item.name}</strong><span className={'vendor-app-status ' + item.status}>{item.status === 'pending' ? 'Awaiting review' : item.status}</span></div>
             <p>{item.status === 'pending' ? 'Your registration has been received. Our team will review your business before it appears in public vendor search.' : item.status === 'verified' ? 'Your business is approved and can participate in the vendor network.' : item.status === 'rejected' ? 'Your business was not approved. Please contact support for the next steps.' : 'Vendor access is currently suspended. Please contact support.'}</p>
+            <div className="vendor-onboarding-readiness" aria-label={`Profile readiness: ${item.readiness.percentage}%`}>
+              <div><strong>Profile readiness</strong><span>{item.readiness.completed_steps} of {item.readiness.total_steps} steps complete · {item.readiness.percentage}%</span></div>
+              <div className="vendor-onboarding-progress" role="progressbar" aria-valuemin={0} aria-valuemax={100} aria-valuenow={item.readiness.percentage}><span style={{ width: item.readiness.percentage + '%' }} /></div>
+            </div>
             <ul className="vendor-onboarding-checklist">
               <li><span className={onboarding.account.email_verified ? 'complete' : ''}>{onboarding.account.email_verified ? '✓' : '○'}</span> Account email verified</li>
               <li><span className={item.profile.description_complete ? 'complete' : ''}>{item.profile.description_complete ? '✓' : '○'}</span> Business description added</li>
-              <li><span className={item.profile.service_categories_count > 0 ? 'complete' : ''}>{item.profile.service_categories_count > 0 ? '✓' : '○'}</span> Services selected ({item.profile.service_categories_count})</li>
-              <li><span className={item.profile.service_areas_count > 0 ? 'complete' : ''}>{item.profile.service_areas_count > 0 ? '✓' : '○'}</span> Operating areas added ({item.profile.service_areas_count})</li>
+              <li><span className={item.profile.website_complete ? 'complete' : ''}>{item.profile.website_complete ? '✓' : '○'}</span> Business website added</li>
+              <li><span className={item.profile.service_categories_complete ? 'complete' : ''}>{item.profile.service_categories_complete ? '✓' : '○'}</span> Services selected</li>
+              <li><span className={item.profile.service_areas_complete ? 'complete' : ''}>{item.profile.service_areas_complete ? '✓' : '○'}</span> Operating areas added</li>
+              <li><span className={item.profile.registration_details_complete ? 'complete' : ''}>{item.profile.registration_details_complete ? '✓' : '○'}</span> Business registration details added</li>
             </ul>
             {item.status === 'verified' && item.reviewed_at && <small>Approved {new Date(item.reviewed_at).toLocaleDateString()}</small>}
             {item.next_steps.length > 0 && <div className="vendor-onboarding-next"><strong>Next steps</strong><ul>{item.next_steps.map((step) => <li key={step}>{step}</li>)}</ul></div>}
