@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { CalendarClock, Download, RefreshCw, X } from 'lucide-react'
 import { api, downloadCalendar } from './api'
 import './customer-appointments.css'
@@ -113,7 +113,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
     }
   }
 
-  async function cancel(appointment: CustomerAppointment, event: React.FormEvent<HTMLFormElement>) {
+  async function cancel(appointment: CustomerAppointment, event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setCancellingId(appointment.id)
     setError('')
