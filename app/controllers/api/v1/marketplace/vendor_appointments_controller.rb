@@ -7,7 +7,7 @@ module Api
         before_action :authenticate_optional_user!, only: :create
         before_action :set_public_vendor, only: %i[availability available_slots create]
         before_action :set_vendor_membership, except: %i[availability available_slots create customer_index export_customer_calendar customer_cancel customer_reschedule customer_feedback]
-        before_action :set_appointment, only: %i[respond complete customer_cancel customer_reschedule customer_feedback respond_reschedule respond_to_customer_feedback]
+        before_action :set_appointment, only: %i[respond complete customer_cancel vendor_cancel customer_reschedule customer_feedback respond_reschedule respond_to_customer_feedback]
 
         def availability
           render json: {
@@ -93,6 +93,18 @@ module Api
 
           @appointment.cancel!(reason: reason)
           render json: { data: serialize_appointment(@appointment, include_contact: false) }
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages }, status: :conflict
+        end
+
+        def vendor_cancel
+          return render_forbidden unless manager?
+
+          reason = params[:reason].to_s.strip
+          return render json: { error: "Cancellation reason must be 500 characters or fewer." }, status: :unprocessable_entity if reason.length > 500
+
+          @appointment.cancel!(reason: reason)
+          render json: { data: serialize_appointment(@appointment, include_contact: true) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :conflict
         end
