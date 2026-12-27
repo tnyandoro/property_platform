@@ -8,6 +8,8 @@ class VendorMembership < ApplicationRecord
   ROLES = %w[owner manager staff].freeze
   STATUSES = %w[active suspended revoked].freeze
 
+  attribute :email_enquiry_notifications, :boolean, default: true
+
   validates :role, inclusion: { in: ROLES }
   validates :status, inclusion: { in: STATUSES }
   validates :user_id, uniqueness: { scope: :vendor_business_id }
