@@ -361,6 +361,18 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal @owner.email, vendor_notification.recipient_email
   end
 
+  test "a customer cancellation reason cannot exceed 500 characters" do
+    appointment = create_appointment(user: @customer)
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/cancel",
+      params: { reason: "x" * 501 },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "requested", appointment.reload.status
+    assert_nil appointment.cancellation_reason
+  end
+
   test "a customer can request a new time for their confirmed appointment" do
     appointment = create_appointment(user: @customer)
     appointment.respond!(decision: "confirmed")
