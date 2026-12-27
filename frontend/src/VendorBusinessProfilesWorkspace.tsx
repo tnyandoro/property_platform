@@ -36,7 +36,10 @@ export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
-  const [categories, setCategories] = useState<Category[]>([])\n  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])\n  const [serviceAreas, setServiceAreas] = useState<ServiceArea[]>([])\n  const [newArea, setNewArea] = useState<ServiceArea>({ region: '', city: '', suburb: '', postal_code: '', coverage_radius_km: '' })
+  const [categories, setCategories] = useState<Category[]>([])
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<string[]>([])
+  const [serviceAreas, setServiceAreas] = useState<ServiceArea[]>([])
+  const [newArea, setNewArea] = useState<ServiceArea>({ region: '', city: '', suburb: '', postal_code: '', coverage_radius_km: '' })
 
   async function loadProfile(selectedId = vendorId) {
     if (!selectedId) return
