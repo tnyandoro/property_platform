@@ -1,4 +1,3 @@
-
 default: &default
   adapter: postgresql
   encoding: unicode
@@ -7,10 +6,12 @@ default: &default
 development:
   <<: *default
   database: property_platform_development
+  host: /var/run/postgresql
 
 test:
   <<: *default
   database: property_platform_test
+  host: /var/run/postgresql
 
 production:
   <<: *default
