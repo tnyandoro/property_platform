@@ -7,7 +7,7 @@ module Api
         before_action :authenticate_optional_user!, only: :create
         before_action :set_public_vendor, only: %i[availability available_slots create]
         before_action :set_vendor_membership, except: %i[availability available_slots create customer_index export_customer_calendar customer_cancel customer_reschedule customer_feedback]
-        before_action :set_appointment, only: %i[respond complete customer_cancel customer_reschedule customer_feedback respond_reschedule]
+        before_action :set_appointment, only: %i[respond complete customer_cancel customer_reschedule customer_feedback respond_reschedule respond_to_customer_feedback]
 
         def availability
           render json: {
@@ -216,6 +216,18 @@ module Api
           render json: { errors: error.record.errors.full_messages }, status: :conflict
         end
 
+        def respond_to_customer_feedback
+          return render_forbidden unless manager?
+
+          attributes = params.require(:feedback_response).permit(:response)
+          @appointment.respond_to_customer_feedback!(response: attributes[:response])
+          render json: { data: serialize_appointment(@appointment, include_contact: true) }
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages }, status: :conflict
+        rescue ActionController::ParameterMissing
+          render json: { error: "feedback response is required." }, status: :bad_request
+        end
+
         def respond_reschedule
           return render_forbidden unless manager?
 
@@ -337,6 +349,8 @@ module Api
             vendor_response: appointment.vendor_response,
             customer_rating: appointment.customer_rating,
             customer_feedback: appointment.customer_feedback,
+            vendor_feedback_response: appointment.vendor_feedback_response,
+            vendor_feedback_responded_at: appointment.vendor_feedback_responded_at,
             created_at: appointment.created_at
           }
           if appointment.reschedule_requested_at.present?
