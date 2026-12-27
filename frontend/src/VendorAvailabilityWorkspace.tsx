@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { CalendarClock, Download, Plus, X } from 'lucide-react'
+import { CalendarClock, Download, FileSpreadsheet, Plus, X } from 'lucide-react'
 import { api, downloadCalendar } from './api'
 import './vendor-availability.css'
 
@@ -55,6 +55,32 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
   }
   useEffect(() => { setAppointmentPage(1); void load() }, [vendorId])
   useEffect(() => { setAppointmentPage(1) }, [appointmentStatusFilter, appointmentDateFrom, appointmentDateTo, appointmentSort, appointmentSearch])
+
+  function exportAppointmentsCsv() {
+    const columns = ['Appointment ID', 'Subject', 'Start', 'Duration (minutes)', 'Status', 'Customer', 'Customer email', 'Customer phone', 'Message', 'Vendor response', 'Cancellation initiator', 'Cancellation reason', 'Customer rating', 'Customer feedback', 'Vendor feedback response']
+    const safeCell = (value: unknown) => {
+      let text = String(value ?? '')
+      if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text
+      return '"' + text.replace(/"/g, '""') + '"'
+    }
+    const rows = filteredAppointments.map((appointment) => [
+      appointment.id, appointment.subject, appointment.starts_at, appointment.duration_minutes,
+      appointment.status, appointment.customer?.name, appointment.customer?.email, appointment.customer?.phone,
+      appointment.message, appointment.vendor_response, appointment.cancellation_initiator,
+      appointment.cancellation_reason, appointment.customer_rating, appointment.customer_feedback,
+      appointment.vendor_feedback_response,
+    ])
+    const csv = [columns, ...rows].map((row) => row.map(safeCell).join(',')).join('\\r\\n')
+    const url = URL.createObjectURL(new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' }))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = 'propakeep-vendor-appointments-' + new Date().toISOString().slice(0, 10) + '.csv'
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    URL.revokeObjectURL(url)
+    setNotice(rows.length + ' appointment' + (rows.length === 1 ? '' : 's') + ' exported to CSV.')
+  }
 
   async function exportCalendar() {
     if (!vendorId) return
@@ -202,7 +228,7 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
         </form>
         {exceptions.length === 0 ? <p className="vendor-availability-empty">No exceptions added.</p> : <ul className="vendor-availability-list">{exceptions.map((item) => <li key={item.id}><span><strong>{item.exception_on}</strong><small>{item.available ? `Special hours ${item.starts_at}–${item.ends_at}` : 'Unavailable'}{item.note ? ` · ${item.note}` : ''}</small></span><button className="secondary-button" type="button" onClick={() => void removeException(item.id)}>Remove</button></li>)}</ul>}</section>
       </div>
-      <section className="vendor-availability-appointments"><div className="vendor-availability-section-heading"><h2><CalendarClock size={18} /> Appointment requests</h2><div className="vendor-availability-section-actions"><span>{filteredAppointments.length} of {appointments.length} shown</span>{["owner", "manager"].includes(vendors.find((vendor) => vendor.id === vendorId)?.role || "") && <button className="secondary-button" type="button" onClick={() => void exportCalendar()} disabled={exportingCalendar || loading || !vendorId}><Download size={14} /> {exportingCalendar ? "Preparing…" : "Export calendar"}</button>}</div></div>
+      <section className="vendor-availability-appointments"><div className="vendor-availability-section-heading"><h2><CalendarClock size={18} /> Appointment requests</h2><div className="vendor-availability-section-actions"><span>{filteredAppointments.length} of {appointments.length} shown</span>{["owner", "manager"].includes(vendors.find((vendor) => vendor.id === vendorId)?.role || "") && <><button className="secondary-button" type="button" onClick={exportAppointmentsCsv} disabled={loading || filteredAppointments.length === 0}><FileSpreadsheet size={14} /> Export filtered CSV</button><button className="secondary-button" type="button" onClick={() => void exportCalendar()} disabled={exportingCalendar || loading || !vendorId}><Download size={14} /> {exportingCalendar ? "Preparing…" : "Export calendar"}</button></>}</div></div>
         {!loading && appointments.length > 0 && <div className="vendor-appointment-filters" role="group" aria-label="Filter appointments by status">{(['all', 'requested', 'confirmed', 'completed', 'cancelled'] as const).map((status) => <button key={status} type="button" className={appointmentStatusFilter === status ? 'active' : ''} aria-pressed={appointmentStatusFilter === status} onClick={() => setAppointmentStatusFilter(status)}>{status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1)} <span>{appointmentCounts[status]}</span></button>)}</div>}
         {!loading && appointments.length > 0 && <div className="vendor-appointment-search">
           <label htmlFor="vendor-appointment-search">Search appointments</label>
