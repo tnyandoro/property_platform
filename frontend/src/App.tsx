@@ -7,7 +7,7 @@ import { MaintenanceWorkspace } from './MaintenanceWorkspace'
 import { TenantDashboard } from './TenantDashboard'
 import { PricingPage } from './PricingPage'
 import { BillingSettings } from './BillingSettings'
-import { PublicLandingPage, RegistrationPage } from './PublicPages'
+import { EmailVerificationPage, PublicLandingPage, RegistrationPage } from './PublicPages'
 
 type Workspace = 'management' | 'tenant'
 type User = { id: string; email: string; first_name: string; last_name: string; organization_id: string; workspace?: Workspace }
@@ -136,6 +136,7 @@ function App() {
 
   if (currentPath === '/accept-tenant-invitation') return <TenantInvitationActivation />
   if (currentPath === '/reset-password') return <PasswordReset />
+  if (currentPath === '/verify-email') return <EmailVerificationPage />
   if (currentPath === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
 
   if (!user) {

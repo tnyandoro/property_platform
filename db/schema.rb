@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_15_173000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_17_135703) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1126,10 +1126,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_15_173000) do
     t.datetime "updated_at", null: false
     t.datetime "password_changed_at"
     t.datetime "password_reset_sent_at"
+    t.datetime "email_verification_sent_at"
+    t.string "email_verification_token_digest"
     t.string "password_reset_token_digest"
     t.index ["organization_id", "email"], name: "index_users_on_organization_id_and_email", unique: true
     t.index ["organization_id"], name: "index_users_on_organization_id"
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
+    t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
     t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "users_organization_role_check"
   end
 

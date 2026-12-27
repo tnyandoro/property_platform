@@ -16,6 +16,7 @@ class TenantInvitationsTest < ActionDispatch::IntegrationTest
       "admin",
       organization_role: "administrator"
     )
+    @admin.update!(email_verified_at: Time.current)
 
     @property = @organization.properties.create!(
       name: "Invitation House",

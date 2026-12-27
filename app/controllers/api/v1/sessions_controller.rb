@@ -16,6 +16,13 @@ module Api
             next invalid_login
           end
 
+          if @workspace == "management" && user.email_verified_at.nil?
+            next render json: {
+              error: "Please verify your email address before signing in.",
+              code: "email_verification_required"
+            }, status: :forbidden
+          end
+
           render json: {
             token: issue_token(
               user,

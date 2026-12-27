@@ -371,6 +371,7 @@ class OwnershipTest < ActionDispatch::IntegrationTest
   end
 
   def authenticate_as(user)
+    user.update!(email_verified_at: Time.current) if user.email_verified_at.nil?
     post api_v1_login_path, params: { email: user.email, password: "password123" }, as: :json
     assert_response :created
     @auth_headers = { "Authorization" => "Bearer #{JSON.parse(response.body).fetch('token')}" }

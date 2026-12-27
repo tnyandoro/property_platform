@@ -723,3 +723,111 @@ button { cursor: pointer; }
   .public-visual-card { padding: 19px; }
   .public-footer { align-items: flex-start; flex-direction: column; }
 }
+
+/* Organisation registration */
+.registration-content {
+  max-width: 760px;
+}
+
+.registration-form {
+  display: grid;
+  gap: 18px;
+}
+
+.registration-section {
+  padding: 26px;
+  background: #faf8f3;
+  border: 1px solid #e5dfd4;
+  display: grid;
+  gap: 17px;
+}
+
+.registration-section-heading {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+
+.registration-section-heading > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: #778b3c;
+}
+
+.registration-section-heading h2 {
+  margin: 0;
+  color: #26322d;
+  font-size: 17px;
+  letter-spacing: -.04em;
+}
+
+.registration-section-heading p {
+  margin: 5px 0 0;
+  color: #87938a;
+  font-size: 11px;
+  line-height: 1.6;
+}
+
+.registration-form label {
+  display: grid;
+  gap: 7px;
+  color: #52635a;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.registration-form input,
+.registration-form select {
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid #dcd6ca;
+  border-radius: 4px;
+  background: #fffefa;
+  color: #26322d;
+  font: inherit;
+  font-size: 13px;
+}
+
+.registration-form input:focus,
+.registration-form select:focus {
+  outline: 2px solid #879b38;
+  outline-offset: 1px;
+}
+
+.registration-fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.registration-hint,
+.registration-terms {
+  margin: 0;
+  color: #87938a;
+  font-size: 10px;
+  line-height: 1.7;
+}
+
+.registration-submit {
+  width: 100%;
+  border: 0;
+  cursor: pointer;
+  font: inherit;
+  font-weight: 800;
+}
+
+.registration-submit:disabled {
+  opacity: .65;
+  cursor: wait;
+}
+
+@media (max-width: 600px) {
+  .registration-section {
+    padding: 20px;
+  }
+
+  .registration-fields {
+    grid-template-columns: 1fr;
+  }
+}

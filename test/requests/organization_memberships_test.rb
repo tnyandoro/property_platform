@@ -132,7 +132,8 @@ class OrganizationMembershipsTest < ActionDispatch::IntegrationTest
       first_name: "Test",
       last_name: "User",
       password: "password123",
-      organization_role: role
+      organization_role: role,
+      email_verified_at: Time.current
     )
   end
 

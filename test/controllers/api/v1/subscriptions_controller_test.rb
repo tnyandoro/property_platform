@@ -8,7 +8,8 @@ class SubscriptionsControllerTest < ActionDispatch::IntegrationTest
       first_name: "Billing",
       last_name: "Admin",
       password: "password123",
-      organization_role: "administrator"
+      organization_role: "administrator",
+      email_verified_at: Time.current
     )
     @subscription = @organization.create_organization_subscription!(
       plan_code: "growth",
