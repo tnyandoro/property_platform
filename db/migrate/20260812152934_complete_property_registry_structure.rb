@@ -47,7 +47,6 @@ class CompletePropertyRegistryStructure < ActiveRecord::Migration[8.1]
     change_column_null :rooms, :building_id, false
 
     add_index :rooms, [:organization_id, :property_id]
-    add_index :rooms, :property_id
     add_index :rooms, :status
     add_index :rooms, [:unit_id, :room_name], unique: true
     add_index :rooms, [:unit_id, :status]
@@ -61,7 +60,6 @@ class CompletePropertyRegistryStructure < ActiveRecord::Migration[8.1]
     remove_index :rooms, [:unit_id, :status]
     remove_index :rooms, [:unit_id, :room_name]
     remove_index :rooms, :status
-    remove_index :rooms, :property_id
     remove_index :rooms, [:organization_id, :property_id]
     remove_column :rooms, :status
     remove_column :rooms, :floor_area
