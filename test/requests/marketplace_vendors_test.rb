@@ -14,6 +14,7 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
       default_currency: @currency,
       active: true
     )
+    @country.country_currencies.create!(currency: @currency, active: true, is_default: true)
     @category = ServiceCategory.create!(
       name: "Test Electrical",
       slug: "test-electrical-#{SecureRandom.hex(4)}",
