@@ -81,6 +81,7 @@ class VendorAppointment < ApplicationRecord
     update!(
       status: "cancelled",
       cancellation_reason: reason.to_s.strip.presence,
+      cancellation_initiator: cancelled_by,
       responded_at: responded_at || Time.current,
       reschedule_requested_starts_at: nil,
       reschedule_requested_duration_minutes: nil,
