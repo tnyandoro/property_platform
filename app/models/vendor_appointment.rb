@@ -17,6 +17,9 @@ class VendorAppointment < ApplicationRecord
   validate :appointment_must_fit_availability, on: %i[create reschedule]
   validate :appointment_must_be_in_the_future, on: %i[create reschedule]
   validate :appointment_must_not_overlap, on: %i[create reschedule]
+  validates :customer_rating, inclusion: { in: 1..5 }, allow_nil: true
+  validates :customer_feedback, length: { maximum: 2000 }, allow_blank: true
+  validate :customer_feedback_fields_must_be_consistent
   validate :response_metadata_must_be_consistent
   validate :reschedule_request_metadata_must_be_consistent
 
@@ -32,6 +35,15 @@ class VendorAppointment < ApplicationRecord
     with_lock do
       raise ActiveRecord::RecordInvalid, self unless status == "requested"
       update!(status: decision, vendor_response: response, responded_at: Time.current)
+    end
+  end
+
+  def submit_customer_feedback!(rating:, feedback:)
+    with_lock do
+      raise ActiveRecord::RecordInvalid, self unless status == "completed"
+      raise ActiveRecord::RecordInvalid, self if customer_rating.present? || customer_feedback.present?
+
+      update!(customer_rating: rating, customer_feedback: feedback)
     end
   end
 
@@ -227,6 +239,12 @@ class VendorAppointment < ApplicationRecord
         .where("starts_at < ? AND starts_at + (duration_minutes * interval '1 minute') > ?", finish, starts_at)
         .exists?
       errors.add(:starts_at, "conflicts with another appointment") if overlap
+    end
+  end
+
+  def customer_feedback_fields_must_be_consistent
+    if customer_rating.present? != customer_feedback.present?
+      errors.add(:base, "A rating and written feedback must be provided together")
     end
   end
 
