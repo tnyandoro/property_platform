@@ -90,13 +90,9 @@ module Api
           when "", "name"
             scope.order(:business_name, :id)
           when "rating"
-            scope.order(Arel.sql(
-              "(SELECT AVG(vendor_reviews.rating) FROM vendor_reviews "               "WHERE vendor_reviews.vendor_business_id = vendor_businesses.id) DESC NULLS LAST, "               "vendor_businesses.business_name ASC, vendor_businesses.id ASC"
-            ))
+            scope.order(Arel.sql("(SELECT AVG(vendor_reviews.rating) FROM vendor_reviews WHERE vendor_reviews.vendor_business_id = vendor_businesses.id) DESC NULLS LAST, vendor_businesses.business_name ASC, vendor_businesses.id ASC"))
           when "reviews"
-            scope.order(Arel.sql(
-              "(SELECT COUNT(*) FROM vendor_reviews "               "WHERE vendor_reviews.vendor_business_id = vendor_businesses.id) DESC, "               "vendor_businesses.business_name ASC, vendor_businesses.id ASC"
-            ))
+            scope.order(Arel.sql("(SELECT COUNT(*) FROM vendor_reviews WHERE vendor_reviews.vendor_business_id = vendor_businesses.id) DESC, vendor_businesses.business_name ASC, vendor_businesses.id ASC"))
           else
             raise ActionController::BadRequest, "sort must be one of: name, rating, reviews"
           end
