@@ -394,6 +394,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "cancelled", appointment.reload.status
     assert_equal "Found another service provider.", appointment.cancellation_reason
     assert_equal "Found another service provider.", response.parsed_body.dig("data", "cancellation_reason")
+    assert_equal "customer", response.parsed_body.dig("data", "cancellation_initiator")
     notification = appointment.vendor_appointment_notifications.find_by!(event_type: "cancelled")
     assert_equal "customer@example.com", notification.recipient_email
 
