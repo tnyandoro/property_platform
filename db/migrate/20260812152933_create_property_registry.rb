@@ -57,6 +57,7 @@ class CreatePropertyRegistry < ActiveRecord::Migration[8.1]
                    type: :uuid,
                    foreign_key: true
 
+      t.decimal :ownership_percentage, precision: 5, scale: 2, null: false
       t.date :start_date, null: false
       t.date :end_date
 
@@ -73,6 +74,10 @@ class CreatePropertyRegistry < ActiveRecord::Migration[8.1]
 
     add_index :property_ownerships,
               [:organization_id, :party_id]
+
+    add_check_constraint :property_ownerships,
+                         "ownership_percentage > 0 AND ownership_percentage <= 100",
+                         name: "property_ownerships_ownership_percentage_range"
 
     create_table :buildings, id: :uuid do |t|
       t.references :organization,
