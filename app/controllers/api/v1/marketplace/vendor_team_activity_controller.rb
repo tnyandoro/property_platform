@@ -26,7 +26,7 @@ module Api
         end
 
         def serialize(event)
-          actor_name = event.actor && [event.actor.first_name, event.actor.last_name].compact.join(" ")
+          actor_name = event.actor && [ event.actor.first_name, event.actor.last_name ].compact.join(" ")
           {
             id: event.id,
             event_type: event.event_type,
