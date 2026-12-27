@@ -86,7 +86,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install --no-install-recommends -y libvips-dev qpdf
 
       - name: Run organization membership tests
-        run: bundle exec rails db:drop db:create db:migrate db:schema:dump && bundle exec rails test test/models/organization_membership_test.rb
+        run: bundle exec rails db:drop db:create db:migrate:status && bundle exec rails db:migrate && bundle exec rails db:migrate:status && bundle exec rails db:schema:dump && bundle exec rails test test/models/organization_membership_test.rb
 
       - name: Run vendor membership tests
         run: bundle exec rails test test/models/vendor_membership_test.rb
