@@ -72,6 +72,62 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
     assert_equal "https://example.com", @vendor.website_url
   end
 
+  test "allows owners to replace service categories and operating areas" do
+    category = ServiceCategory.create!(
+      name: "Electrical services", slug: "electrical-services-#{SecureRandom.hex(3)}",
+      position: 1, active: true
+    )
+
+    patch profile_path,
+      params: {
+        service_category_ids: [ category.id ],
+        service_areas: [
+          { region: "Gauteng", city: "Johannesburg", suburb: "Fourways", coverage_radius_km: 25 },
+          { region: "Gauteng", city: "Pretoria", postal_code: "0002" }
+        ]
+      },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :success
+    data = response.parsed_body.fetch("data")
+    assert_equal [ category.id ], data.fetch("service_categories").map { |item| item.fetch("id") }
+    assert_equal 2, data.fetch("service_areas").size
+    assert_equal "Johannesburg", data.fetch("service_areas").first.fetch("city")
+    assert_equal @country.id, @vendor.vendor_service_areas.first.country_id
+  end
+
+  test "rejects inactive categories and invalid service areas without partial changes" do
+    category = ServiceCategory.create!(
+      name: "Inactive category", slug: "inactive-#{SecureRandom.hex(3)}",
+      position: 1, active: false
+    )
+
+    patch profile_path,
+      params: {
+        business_name: "Should roll back",
+        service_category_ids: [ category.id ],
+        service_areas: [ { city: "Johannesburg" } ]
+      },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_not_equal "Should roll back", @vendor.reload.business_name
+    assert_empty @vendor.vendor_service_categories
+    assert_empty @vendor.vendor_service_areas
+  end
+
+  test "does not let staff change service categories or operating areas" do
+    patch profile_path,
+      params: {
+        service_category_ids: [],
+        service_areas: [ { city: "Johannesburg" } ]
+      },
+      headers: bearer_headers(access_token(@staff)), as: :json
+
+    assert_response :forbidden
+    assert_empty @vendor.vendor_service_areas
+  end
+
   test "does not allow staff to view or edit private profile details" do
     headers = bearer_headers(access_token(@staff))
 
