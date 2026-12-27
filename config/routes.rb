@@ -14,7 +14,7 @@ Rails.application.routes.draw do
         post "vendor/registrations", to: "vendor_registrations#create"
         get "vendor/onboarding", to: "vendor_onboarding#show"
         resources :service_categories, only: :index
-        resources :vendors, only: :index
+        resources :vendors, only: %i[index show]
         get "vendor_businesses/mine", to: "vendors#mine"
         patch "vendor_businesses/:vendor_business_id/notification_preferences", to: "vendor_notification_preferences#update"
         get "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#index"

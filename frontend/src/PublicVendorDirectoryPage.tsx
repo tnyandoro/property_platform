@@ -127,7 +127,7 @@ export function PublicVendorDirectoryPage() {
             {vendor.description && <p className="customer-vendor-directory-description">{vendor.description}</p>}
             <div className="customer-vendor-directory-categories">{vendor.service_categories.map((category) => <span key={category.id}>{category.name}</span>)}</div>
             {areas.length > 0 && <p className="customer-vendor-directory-areas"><strong>Service areas</strong>{areas.slice(0, 3).join(' · ')}{areas.length > 3 ? ` · +${areas.length - 3} more` : ''}</p>}
-            <a className="customer-vendor-book-link" href={`/marketplace/vendors/${encodeURIComponent(vendor.slug)}/book`}>Request an appointment <ArrowRight size={15} /></a>
+            <div className="customer-vendor-directory-card-actions"><a className="customer-vendor-profile-link" href={`/marketplace/vendors/${encodeURIComponent(vendor.slug)}`}>View profile</a><a className="customer-vendor-book-link" href={`/marketplace/vendors/${encodeURIComponent(vendor.slug)}/book`}>Book <ArrowRight size={15} /></a></div>
           </article>
         })}
       </div> : <div className="customer-vendor-directory-empty"><Search size={26} /><h2>No vendors match those filters</h2><p>Try a broader search, another category or a different service area.</p><button type="button" onClick={() => { setFilters(emptyFilters); setAppliedFilters(emptyFilters); setPage(1) }}>Clear filters</button></div>}
