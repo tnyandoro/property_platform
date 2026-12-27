@@ -9,39 +9,28 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
     )
     organization = Organization.create!(name: "Vendor session tests #{SecureRandom.hex(3)}")
     @user = User.create!(
-      legacy_organization: organization,
-      first_name: "Vendor",
-      last_name: "Operator",
+      legacy_organization: organization, first_name: "Vendor", last_name: "Operator",
       email: "vendor-session-#{SecureRandom.hex(4)}@example.com",
-      password: "SecurePass123!",
-      password_confirmation: "SecurePass123!"
+      password: "SecurePass123!", password_confirmation: "SecurePass123!"
     )
     @vendor = VendorBusiness.create!(
       business_name: "Session Vendor #{SecureRandom.hex(3)}",
-      slug: "session-vendor-#{SecureRandom.hex(4)}",
-      business_type: "sole_trader",
-      country: country,
-      contact_email: @user.email,
-      contact_phone: "+27123456789",
-      status: "verified",
-      verified_at: Time.current
+      slug: "session-vendor-#{SecureRandom.hex(4)}", business_type: "sole_trader",
+      country: country, contact_email: @user.email, contact_phone: "+27123456789",
+      status: "verified", verified_at: Time.current
     )
     @membership = @vendor.vendor_memberships.create!(user: @user, role: "owner")
     backup_owner = User.create!(
-      legacy_organization: organization,
-      first_name: "Backup",
-      last_name: "Owner",
+      legacy_organization: organization, first_name: "Backup", last_name: "Owner",
       email: "backup-owner-#{SecureRandom.hex(4)}@example.com",
-      password: "SecurePass123!",
-      password_confirmation: "SecurePass123!"
+      password: "SecurePass123!", password_confirmation: "SecurePass123!"
     )
     @vendor.vendor_memberships.create!(user: backup_owner, role: "owner")
   end
 
   test "vendor sign-in issues a vendor-scoped token and opens vendor endpoints" do
     post "/api/v1/marketplace/vendor/login",
-      params: { email: @user.email, password: "SecurePass123!" },
-      as: :json
+      params: { email: @user.email, password: "SecurePass123!" }, as: :json
 
     assert_response :created, response.body
     body = response.parsed_body
@@ -49,55 +38,56 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
     assert_equal @vendor.id, body.dig("vendor_business", "id")
 
     get "/api/v1/marketplace/vendor_businesses/mine",
-      headers: { "Authorization" => "Bearer #{body.fetch("token")}" },
-      as: :json
-
+      headers: { "Authorization" => "Bearer #{body.fetch("token")}" }, as: :json
     assert_response :success, response.body
     assert_equal [ @vendor.id ], response.parsed_body.fetch("data").map { |item| item.fetch("id") }
   end
 
   test "rejects invalid credentials and users without vendor access" do
     post "/api/v1/marketplace/vendor/login",
-      params: { email: @user.email, password: "incorrect-password" },
-      as: :json
+      params: { email: @user.email, password: "incorrect-password" }, as: :json
     assert_response :unauthorized
 
     outsider = User.create!(
-      legacy_organization: @user.legacy_organization,
-      first_name: "No",
-      last_name: "Vendor",
+      legacy_organization: @user.legacy_organization, first_name: "No", last_name: "Vendor",
       email: "outsider-#{SecureRandom.hex(4)}@example.com",
-      password: "SecurePass123!",
-      password_confirmation: "SecurePass123!"
+      password: "SecurePass123!", password_confirmation: "SecurePass123!"
     )
     post "/api/v1/marketplace/vendor/login",
-      params: { email: outsider.email, password: "SecurePass123!" },
-      as: :json
+      params: { email: outsider.email, password: "SecurePass123!" }, as: :json
     assert_response :unauthorized
   end
 
   test "rejects suspended vendor memberships" do
     @membership.update!(status: "suspended")
-
     post "/api/v1/marketplace/vendor/login",
-      params: { email: @user.email, password: "SecurePass123!" },
-      as: :json
-
+      params: { email: @user.email, password: "SecurePass123!" }, as: :json
     assert_response :unauthorized
   end
 
   test "vendor token stops working after membership is revoked" do
     post "/api/v1/marketplace/vendor/login",
-      params: { email: @user.email, password: "SecurePass123!" },
-      as: :json
+      params: { email: @user.email, password: "SecurePass123!" }, as: :json
     token = response.parsed_body.fetch("token")
     @membership.update!(status: "revoked")
 
     get "/api/v1/marketplace/vendor_businesses/mine",
-      headers: { "Authorization" => "Bearer #{token}" },
-      as: :json
-
+      headers: { "Authorization" => "Bearer #{token}" }, as: :json
     assert_response :unauthorized
+  end
+
+  test "throttles repeated sign-in attempts for the same email" do
+    5.times do
+      post "/api/v1/marketplace/vendor/login",
+        params: { email: @user.email, password: "incorrect-password" }, as: :json
+      assert_response :unauthorized
+    end
+
+    post "/api/v1/marketplace/vendor/login",
+      params: { email: @user.email, password: "SecurePass123!" }, as: :json
+    assert_response :too_many_requests
+    assert_equal "3600", response.headers["Retry-After"]
+    assert_equal "rate_limited", response.parsed_body.fetch("code")
   end
 
   private
