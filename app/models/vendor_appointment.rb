@@ -35,6 +35,15 @@ class VendorAppointment < ApplicationRecord
     end
   end
 
+  def complete!
+    with_lock do
+      raise ActiveRecord::RecordInvalid, self unless status == "confirmed"
+      raise ActiveRecord::RecordInvalid, self unless starts_at + duration_minutes.minutes <= Time.current
+
+      update!(status: "completed", responded_at: Time.current)
+    end
+  end
+
   def cancel!
     raise ActiveRecord::RecordInvalid, self unless %w[requested confirmed].include?(status)
 
