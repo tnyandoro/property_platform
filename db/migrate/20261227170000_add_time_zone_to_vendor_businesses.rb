@@ -1,5 +1,6 @@
 class AddTimeZoneToVendorBusinesses < ActiveRecord::Migration[8.1]
   def change
-    add_column :vendor_businesses, :time_zone, :string, null: false, default: "UTC"
+    change_column_default :vendor_businesses, :time_zone,
+                          from: "Africa/Johannesburg", to: "UTC"
   end
 end
