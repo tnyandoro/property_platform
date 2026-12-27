@@ -28,7 +28,7 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     item = response.parsed_body.fetch("data").first
     assert_equal event.id, item.fetch("id")
     assert_equal "member_added", item.fetch("event_type")
-    assert_equal "owner", item.fetch("actor_name")
+    assert_equal "Owner Account", item.fetch("actor_name")
   end
 
   test "staff cannot view team activity" do
