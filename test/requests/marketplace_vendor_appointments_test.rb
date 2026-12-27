@@ -409,7 +409,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
   end
 
   def appointment_time(time)
-    Time.zone.parse("#{@date} #{time}")
+    ActiveSupport::TimeZone[@vendor.time_zone].parse("#{@date} #{time}")
   end
 
   def valid_appointment
