@@ -73,11 +73,12 @@ class VendorAppointment < ApplicationRecord
     end
   end
 
-  def cancel!
+  def cancel!(reason: nil)
     raise ActiveRecord::RecordInvalid, self unless %w[requested confirmed].include?(status)
 
     update!(
       status: "cancelled",
+      cancellation_reason: reason.to_s.strip.presence,
       responded_at: responded_at || Time.current,
       reschedule_requested_starts_at: nil,
       reschedule_requested_duration_minutes: nil,
