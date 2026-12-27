@@ -39,6 +39,7 @@ export function VendorApplication() {
       })
       localStorage.setItem('vendor_access_token', result.token)
       setToken(result.token)
+      window.history.replaceState({}, '', '/vendor/dashboard')
       setPassword('')
     } catch (err) {
       setError((err as Error).message)
@@ -48,7 +49,9 @@ export function VendorApplication() {
   }
 
   function signOut() {
+    void api('/logout', { method: 'DELETE' }).catch(() => undefined)
     localStorage.removeItem('vendor_access_token')
+    window.history.replaceState({}, '', '/vendor/login')
     setToken('')
     setBusinesses([])
     setSelectedBusiness('')
