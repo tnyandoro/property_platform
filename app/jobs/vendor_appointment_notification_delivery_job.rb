@@ -26,7 +26,7 @@ class VendorAppointmentNotificationDeliveryJob < ApplicationJob
       if notification.recipient_type == "vendor"
         membership = notification.vendor_appointment.vendor_business.vendor_memberships.active
           .joins(:user).find_by(users: { email: notification.recipient_email })
-        unless membership&.user&.email_verified_at.present? && membership.email_appointment_notifications? && membership.email_appointment_notifications?
+        unless membership&.user&.email_verified_at.present? && membership.email_appointment_notifications?
           notification.update!(email_delivery_status: "skipped", email_delivery_error: nil)
           return
         end
