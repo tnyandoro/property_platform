@@ -138,10 +138,12 @@ jobs:
         uses: actions/setup-node@v4
         with:
           node-version: "22.14.0"
+          cache: npm
+          cache-dependency-path: vendor-frontend/package-lock.json
 
       - name: Install Vendor Network frontend dependencies
         working-directory: vendor-frontend
-        run: npm install
+        run: npm ci
 
       - name: Build Vendor Network frontend for production
         working-directory: vendor-frontend
