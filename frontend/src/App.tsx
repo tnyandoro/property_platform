@@ -14,7 +14,8 @@ import { VendorPortfolioWorkspace } from './VendorPortfolioWorkspace'
 import { PublicVendorBookingPage, VendorAvailabilityWorkspace } from './VendorAvailabilityWorkspace'
 import { CustomerWorkOrdersWorkspace } from './CustomerWorkOrdersWorkspace'
 import { CustomerAppointmentsWorkspace } from './CustomerAppointmentsWorkspace'
-import { EmailVerificationPage, PublicLandingPage, RegistrationPage } from './PublicPages'\nimport { VendorApplication } from './VendorApplication'
+import { EmailVerificationPage, PublicLandingPage, RegistrationPage } from './PublicPages'
+import { VendorApplication } from './VendorApplication'
 
 type Workspace = 'management' | 'tenant'
 type VendorWorkspaceEntry = { id: string; name: string; status: string; role: string; country: { iso_code: string; name: string }; currency: { id: string; code: string; symbol: string; decimal_places: number } }
