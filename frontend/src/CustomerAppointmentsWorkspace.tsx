@@ -12,6 +12,8 @@ type CustomerAppointment = {
   duration_minutes: number
   status: 'requested' | 'confirmed' | 'declined' | 'cancelled' | 'completed'
   vendor_response: string | null
+  customer_rating?: number | null
+  customer_feedback?: string | null
   created_at: string
   reschedule_request?: { starts_at: string; duration_minutes: number; requested_at: string } | null
 }
@@ -35,6 +37,9 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
   const [rescheduleDuration, setRescheduleDuration] = useState(60)
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
+  const [feedbackRating, setFeedbackRating] = useState(5)
+  const [feedbackText, setFeedbackText] = useState('')
+  const [feedbackId, setFeedbackId] = useState('')
 
   async function refresh() {
     setLoading(true)
@@ -85,6 +90,25 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
       setReschedulingId('')
     }
   }
+  async function submitFeedback(appointment: CustomerAppointment) {
+    setFeedbackId(appointment.id)
+    setError('')
+    setNotice('')
+    try {
+      await api(`/marketplace/customer/appointments/${appointment.id}/feedback`, {
+        method: 'POST',
+        body: JSON.stringify({ feedback: { rating: feedbackRating, feedback: feedbackText } }),
+      })
+      setFeedbackText('')
+      setNotice('Thank you for sharing your appointment feedback.')
+      await refresh()
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Your feedback could not be submitted.')
+    } finally {
+      setFeedbackId('')
+    }
+  }
+
   async function cancel(appointment: CustomerAppointment) {
     if (!window.confirm(`Cancel your appointment with ${appointment.vendor_business.name}?`)) return
     setCancellingId(appointment.id)
@@ -129,6 +153,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
           <div className="customer-appointment-meta"><span><CalendarClock size={15} /> {formatAppointmentDate(appointment.starts_at)}</span><span>{appointment.duration_minutes} minutes</span></div>
           {appointment.message && <p className="customer-appointment-message">{appointment.message}</p>}
           {appointment.vendor_response && <section className="customer-appointment-response"><strong>Vendor response</strong><p>{appointment.vendor_response}</p></section>}
+          {appointment.customer_rating ? <section className="customer-appointment-response"><strong>Your rating: {appointment.customer_rating}/5</strong><p>{appointment.customer_feedback}</p></section> : appointment.status === 'completed' && <form className="customer-reschedule-form" onSubmit={(event) => { event.preventDefault(); void submitFeedback(appointment) }}><strong>Rate this appointment</strong><label>Rating<select value={feedbackRating} onChange={(event) => setFeedbackRating(Number(event.target.value))}><option value={5}>5 – Excellent</option><option value={4}>4 – Good</option><option value={3}>3 – Average</option><option value={2}>2 – Poor</option><option value={1}>1 – Very poor</option></select></label><label>Your feedback<textarea value={feedbackText} onChange={(event) => setFeedbackText(event.target.value)} maxLength={2000} required placeholder="Share your experience with this vendor" /></label><button className="secondary-button" type="submit" disabled={feedbackId === appointment.id || !feedbackText.trim()}>{feedbackId === appointment.id ? 'Submitting…' : 'Submit feedback'}</button></form>}
           {appointment.reschedule_request && <section className="customer-appointment-response"><strong>Reschedule request pending</strong><p>Proposed: {formatAppointmentDate(appointment.reschedule_request.starts_at)} · {appointment.reschedule_request.duration_minutes} minutes</p><p>Your current booking remains unchanged until the vendor responds.</p></section>}
           {appointment.status === 'confirmed' && new Date(appointment.starts_at) > new Date() && !appointment.reschedule_request && <form className="customer-reschedule-form" onSubmit={(event) => { event.preventDefault(); void requestReschedule(appointment) }}>
             <strong>Request a new time</strong>
