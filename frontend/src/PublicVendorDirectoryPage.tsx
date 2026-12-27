@@ -31,6 +31,9 @@ export function PublicVendorDirectoryPage() {
   const [vendors, setVendors] = useState<Vendor[]>([])
   const [meta, setMeta] = useState<VendorPage['meta']>({ page: 1, per_page: 20, total_count: 0, total_pages: 0 })
   const [savedIds, setSavedIds] = useState<Set<string>>(new Set())
+  const [coordinates, setCoordinates] = useState<{ latitude: number; longitude: number } | null>(null)
+  const [radiusKm, setRadiusKm] = useState('25')
+  const [locating, setLocating] = useState(false)
   const [loading, setLoading] = useState(true)
   const [savingId, setSavingId] = useState('')
   const [error, setError] = useState('')
@@ -58,13 +61,41 @@ export function PublicVendorDirectoryPage() {
     Object.entries(appliedFilters).forEach(([key, value]) => {
       if (value.trim()) params.set(key, value.trim())
     })
+    if (coordinates) {
+      params.set('latitude', String(coordinates.latitude))
+      params.set('longitude', String(coordinates.longitude))
+      params.set('radius_km', radiusKm)
+    }
     setLoading(true)
     setError('')
     api<VendorPage>(`/marketplace/vendors?${params.toString()}`)
       .then((result) => { setVendors(result.data); setMeta(result.meta) })
       .catch((err) => { setVendors([]); setMeta({ page, per_page: 20, total_count: 0, total_pages: 0 }); setError(err instanceof Error ? err.message : 'Vendors could not be loaded.') })
       .finally(() => setLoading(false))
-  }, [appliedFilters, page])
+  }, [appliedFilters, page, coordinates, radiusKm])
+
+  function findNearby() {
+    if (!navigator.geolocation) {
+      setError('Location search is not available in this browser. You can still search by city or country.')
+      return
+    }
+    setLocating(true)
+    setError('')
+    navigator.geolocation.getCurrentPosition(
+      (position) => {
+        setCoordinates({ latitude: position.coords.latitude, longitude: position.coords.longitude })
+        setPage(1)
+        setLocating(false)
+      },
+      (locationError) => {
+        setError(locationError.code === locationError.PERMISSION_DENIED
+          ? 'Location permission was denied. You can still search by city or country.'
+          : 'Your location could not be determined. Please try again or search by city.')
+        setLocating(false)
+      },
+      { enableHighAccuracy: false, timeout: 10000, maximumAge: 300000 }
+    )
+  }
 
   function submitSearch(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -111,6 +142,12 @@ export function PublicVendorDirectoryPage() {
         <label><span>City</span><input value={filters.city} onChange={(event) => setFilters((current) => ({ ...current, city: event.target.value }))} placeholder="e.g. Johannesburg" /></label>
         <button className="customer-vendor-search-button" type="submit"><Search size={15} /> Search vendors</button>
       </form>
+      <div className="customer-vendor-nearby-search">
+        <div><strong>Search near me</strong><span>{coordinates ? 'Using your device location. Your coordinates are only used to find matching service areas.' : 'Allow location access to find vendors serving your area.'}</span></div>
+        <label>Search radius<select value={radiusKm} onChange={(event) => setRadiusKm(event.target.value)} disabled={!coordinates}><option value="5">5 km</option><option value="10">10 km</option><option value="25">25 km</option><option value="50">50 km</option><option value="100">100 km</option><option value="250">250 km</option><option value="500">500 km</option></select></label>
+        <button type="button" onClick={findNearby} disabled={locating}>{locating ? 'Finding location…' : 'Use my location'}</button>
+        {coordinates && <button type="button" className="customer-vendor-nearby-clear" onClick={() => setCoordinates(null)}>Clear location</button>}
+      </div>
     </section>
     {error && <div className="error-banner" role="alert">{error}</div>}
     {notice && <div className="success-banner" role="status">{notice}</div>}
@@ -130,7 +167,7 @@ export function PublicVendorDirectoryPage() {
             <div className="customer-vendor-directory-card-actions"><a className="customer-vendor-profile-link" href={`/marketplace/vendors/${encodeURIComponent(vendor.slug)}`}>View profile</a><a className="customer-vendor-book-link" href={`/marketplace/vendors/${encodeURIComponent(vendor.slug)}/book`}>Book <ArrowRight size={15} /></a></div>
           </article>
         })}
-      </div> : <div className="customer-vendor-directory-empty"><Search size={26} /><h2>No vendors match those filters</h2><p>Try a broader search, another category or a different service area.</p><button type="button" onClick={() => { setFilters(emptyFilters); setAppliedFilters(emptyFilters); setPage(1) }}>Clear filters</button></div>}
+      </div> : <div className="customer-vendor-directory-empty"><Search size={26} /><h2>No vendors match those filters</h2><p>Try a broader search, another category or a different service area.</p><button type="button" onClick={() => { setFilters(emptyFilters); setAppliedFilters(emptyFilters); setCoordinates(null); setRadiusKm('25'); setPage(1) }}>Clear filters</button></div>}
       {meta.total_pages > 1 && <nav className="customer-vendor-directory-pagination" aria-label="Vendor result pages"><span>Page {meta.page} of {meta.total_pages}</span><div><button type="button" onClick={() => setPage((current) => Math.max(1, current - 1))} disabled={loading || page <= 1}><ArrowLeft size={14} /> Previous</button><button type="button" onClick={() => setPage((current) => Math.min(meta.total_pages, current + 1))} disabled={loading || page >= meta.total_pages}>Next <ArrowRight size={14} /></button></div></nav>}
     </section>
     <footer className="customer-vendor-directory-footer"><a href="/">PropaKeep</a><span>Verified providers for better-managed properties.</span><a href="/login">Customer workspace</a></footer>
