@@ -39,8 +39,48 @@ class MarketplaceVendorOnboardingTest < ActionDispatch::IntegrationTest
     assert_equal @business.id, business.fetch("id")
     assert_equal "pending", business.fetch("status")
     assert_includes business.fetch("next_steps"), "Wait for the PropaKeep team to review your business"
-    assert_equal 0, business.dig("profile", "service_categories_count")
-    assert_equal 0, business.dig("profile", "service_areas_count")
+    assert_equal 0, business.dig("readiness", "completed_steps")
+    assert_equal 5, business.dig("readiness", "total_steps")
+    assert_equal 0, business.dig("readiness", "percentage")
+    assert_equal false, business.dig("readiness", "complete")
+    assert_equal false, business.dig("profile", "service_categories_complete")
+    assert_equal false, business.dig("profile", "service_areas_complete")
+    assert_includes business.fetch("next_steps"), "Add your business website"
+    assert_includes business.fetch("next_steps"), "Add your business registration details"
+    assert_not_includes business.fetch("next_steps"), "Verify your account email"
+  end
+
+
+  test "reports complete profile readiness and no profile setup steps when details are present" do
+    @business.update!(
+      description: "Electrical installation and maintenance services.",
+      website_url: "https://example.com",
+      registration_number: "REG-12345",
+      registration_country: @business.country
+    )
+    category = ServiceCategory.create!(
+      name: "Electrical services", slug: "onboarding-electrical-#{SecureRandom.hex(3)}",
+      position: 1, active: true
+    )
+    @business.service_categories << category
+    @business.vendor_service_areas.create!(
+      country: @business.country, city: "Johannesburg", suburb: "Fourways"
+    )
+
+    post "/api/v1/marketplace/vendor/login",
+      params: { email: @user.email, password: "SecurePass123!" }, as: :json
+    assert_response :created
+    token = response.parsed_body.fetch("token")
+
+    get "/api/v1/marketplace/vendor/onboarding",
+      headers: { "Authorization" => "Bearer #{token}" }, as: :json
+
+    assert_response :success, response.body
+    business = response.parsed_body.fetch("businesses").sole
+    assert_equal 5, business.dig("readiness", "completed_steps")
+    assert_equal 100, business.dig("readiness", "percentage")
+    assert_equal true, business.dig("readiness", "complete")
+    assert_empty business.fetch("next_steps").grep(/description|website|services|service areas|registration details/i)
   end
 
   test "does not expose another vendor account's onboarding information" do
