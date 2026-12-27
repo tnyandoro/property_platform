@@ -16,6 +16,7 @@ Rails.application.routes.draw do
         resources :service_categories, only: :index
         resources :vendors, only: :index
         get "vendor_businesses/mine", to: "vendors#mine"
+        patch "vendor_businesses/:vendor_business_id/notification_preferences", to: "vendor_notification_preferences#update"
         get "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#index"
         post "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#create"
         patch "vendor_businesses/:vendor_business_id/team/:id", to: "vendor_team_memberships#update"
