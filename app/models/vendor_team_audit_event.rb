@@ -9,5 +9,4 @@ class VendorTeamAuditEvent < ApplicationRecord
 
   validates :event_type, inclusion: { in: EVENT_TYPES }
   validates :occurred_at, presence: true
-  validates :details, presence: true
 end
