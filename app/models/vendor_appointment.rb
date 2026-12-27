@@ -19,6 +19,7 @@ class VendorAppointment < ApplicationRecord
   validate :appointment_must_not_overlap, on: %i[create reschedule]
   validates :customer_rating, inclusion: { in: 1..5 }, allow_nil: true
   validates :customer_feedback, length: { maximum: 2000 }, allow_blank: true
+  validates :vendor_feedback_response, length: { maximum: 2000 }, allow_blank: true
   validate :customer_feedback_fields_must_be_consistent
   validate :response_metadata_must_be_consistent
   validate :reschedule_request_metadata_must_be_consistent
@@ -44,6 +45,15 @@ class VendorAppointment < ApplicationRecord
       raise ActiveRecord::RecordInvalid, self if customer_rating.present? || customer_feedback.present?
 
       update!(customer_rating: rating, customer_feedback: feedback)
+    end
+  end
+
+  def respond_to_customer_feedback!(response:)
+    with_lock do
+      raise ActiveRecord::RecordInvalid, self unless status == "completed" && customer_rating.present?
+      raise ActiveRecord::RecordInvalid, self if vendor_feedback_response.present?
+
+      update!(vendor_feedback_response: response.to_s.strip, vendor_feedback_responded_at: Time.current)
     end
   end
 
