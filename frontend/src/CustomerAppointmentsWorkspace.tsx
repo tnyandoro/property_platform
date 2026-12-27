@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { CalendarClock, Download, RefreshCw, X } from 'lucide-react'
 import { api, downloadCalendar } from './api'
 import './customer-appointments.css'
@@ -12,6 +12,8 @@ type CustomerAppointment = {
   duration_minutes: number
   status: 'requested' | 'confirmed' | 'declined' | 'cancelled' | 'completed'
   vendor_response: string | null
+  cancellation_reason?: string | null
+  cancellation_initiator?: string | null
   customer_rating?: number | null
   customer_feedback?: string | null
   created_at: string
@@ -31,6 +33,8 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
   const [appointments, setAppointments] = useState<CustomerAppointment[]>([])
   const [loading, setLoading] = useState(true)
   const [cancellingId, setCancellingId] = useState('')
+  const [cancellationPromptId, setCancellationPromptId] = useState('')
+  const [cancellationReason, setCancellationReason] = useState('')
   const [exportingCalendar, setExportingCalendar] = useState(false)
   const [reschedulingId, setReschedulingId] = useState('')
   const [rescheduleStart, setRescheduleStart] = useState('')
@@ -109,13 +113,18 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
     }
   }
 
-  async function cancel(appointment: CustomerAppointment) {
-    if (!window.confirm(`Cancel your appointment with ${appointment.vendor_business.name}?`)) return
+  async function cancel(appointment: CustomerAppointment, event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
     setCancellingId(appointment.id)
     setError('')
     setNotice('')
     try {
-      await api(`/marketplace/customer/appointments/${appointment.id}/cancel`, { method: 'POST' })
+      await api(`/marketplace/customer/appointments/${appointment.id}/cancel`, {
+        method: 'POST',
+        body: JSON.stringify({ reason: cancellationReason.trim() }),
+      })
+      setCancellationPromptId('')
+      setCancellationReason('')
       setNotice('Your appointment has been cancelled.')
       await refresh()
     } catch (err) {
@@ -153,6 +162,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
           <div className="customer-appointment-meta"><span><CalendarClock size={15} /> {formatAppointmentDate(appointment.starts_at)}</span><span>{appointment.duration_minutes} minutes</span></div>
           {appointment.message && <p className="customer-appointment-message">{appointment.message}</p>}
           {appointment.vendor_response && <section className="customer-appointment-response"><strong>Vendor response</strong><p>{appointment.vendor_response}</p></section>}
+          {appointment.status === 'cancelled' && <section className="customer-appointment-response customer-cancellation-detail"><strong>Cancelled by {appointment.cancellation_initiator || 'unknown'}</strong>{appointment.cancellation_reason && <p>Reason: {appointment.cancellation_reason}</p>}</section>}
           {appointment.customer_rating ? <section className="customer-appointment-response"><strong>Your rating: {appointment.customer_rating}/5</strong><p>{appointment.customer_feedback}</p></section> : appointment.status === 'completed' && <form className="customer-reschedule-form" onSubmit={(event) => { event.preventDefault(); void submitFeedback(appointment) }}><strong>Rate this appointment</strong><label>Rating<select value={feedbackRating} onChange={(event) => setFeedbackRating(Number(event.target.value))}><option value={5}>5 – Excellent</option><option value={4}>4 – Good</option><option value={3}>3 – Average</option><option value={2}>2 – Poor</option><option value={1}>1 – Very poor</option></select></label><label>Your feedback<textarea value={feedbackText} onChange={(event) => setFeedbackText(event.target.value)} maxLength={2000} required placeholder="Share your experience with this vendor" /></label><button className="secondary-button" type="submit" disabled={feedbackId === appointment.id || !feedbackText.trim()}>{feedbackId === appointment.id ? 'Submitting…' : 'Submit feedback'}</button></form>}
           {appointment.reschedule_request && <section className="customer-appointment-response"><strong>Reschedule request pending</strong><p>Proposed: {formatAppointmentDate(appointment.reschedule_request.starts_at)} · {appointment.reschedule_request.duration_minutes} minutes</p><p>Your current booking remains unchanged until the vendor responds.</p></section>}
           {appointment.status === 'confirmed' && new Date(appointment.starts_at) > new Date() && !appointment.reschedule_request && <form className="customer-reschedule-form" onSubmit={(event) => { event.preventDefault(); void requestReschedule(appointment) }}>
@@ -161,7 +171,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
             <label>Duration<select value={rescheduleDuration} onChange={(event) => setRescheduleDuration(Number(event.target.value))}><option value={15}>15 minutes</option><option value={30}>30 minutes</option><option value={45}>45 minutes</option><option value={60}>1 hour</option><option value={90}>90 minutes</option><option value={120}>2 hours</option><option value={180}>3 hours</option><option value={240}>4 hours</option><option value={480}>8 hours</option></select></label>
             <button className="secondary-button" type="submit" disabled={reschedulingId === appointment.id && !rescheduleStart}>{reschedulingId === appointment.id ? 'Sending…' : 'Request reschedule'}</button>
           </form>}
-          {['requested', 'confirmed'].includes(appointment.status) && <div className="customer-appointment-actions"><button className="secondary-button" type="button" disabled={cancellingId === appointment.id} onClick={() => void cancel(appointment)}>{cancellingId === appointment.id ? 'Cancelling…' : 'Cancel appointment'}</button></div>}
+          {['requested', 'confirmed'].includes(appointment.status) && <div className="customer-appointment-actions">{cancellationPromptId === appointment.id ? <form className="customer-cancellation-form" onSubmit={(event) => void cancel(appointment, event)}><label>Reason for cancellation (optional)<textarea value={cancellationReason} onChange={(event) => setCancellationReason(event.target.value)} maxLength={500} placeholder="Let the vendor know why you need to cancel" /></label><div><button className="secondary-button" type="button" onClick={() => { setCancellationPromptId(''); setCancellationReason('') }}>Keep appointment</button><button className="customer-cancel-confirm" type="submit" disabled={cancellingId === appointment.id}>{cancellingId === appointment.id ? 'Cancelling…' : 'Confirm cancellation'}</button></div></form> : <button className="secondary-button" type="button" disabled={cancellingId === appointment.id} onClick={() => { setCancellationPromptId(appointment.id); setCancellationReason('') }}>{cancellingId === appointment.id ? 'Cancelling…' : 'Cancel appointment'}</button>}</div>}
         </article>)}
       </div> : <div className="customer-appointments-empty"><CalendarClock size={28} /><h2>No appointments yet</h2><p>When you request an appointment with a PropaKeep vendor, it will appear here.</p></div>}
     </div>
