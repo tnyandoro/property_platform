@@ -21,6 +21,7 @@ Rails.application.routes.draw do
         patch "vendor_businesses/:vendor_business_id/team/:id", to: "vendor_team_memberships#update"
         delete "vendor_businesses/:vendor_business_id/team/:id", to: "vendor_team_memberships#destroy"
         get "vendor_businesses/:vendor_business_id/team_activity", to: "vendor_team_activity#index"
+        get "vendor_businesses/:vendor_business_id/team_activity/export", to: "vendor_team_activity#export_csv"
         get "vendor_businesses/:vendor_business_id/team_invitations", to: "vendor_team_invitations#index"
         post "vendor_businesses/:vendor_business_id/team_invitations", to: "vendor_team_invitations#create"
         post "vendor_businesses/:vendor_business_id/team_invitations/:id/resend", to: "vendor_team_invitations#resend"
