@@ -8,7 +8,8 @@ module Api
         def index
           return render_forbidden unless manager?
 
-          render json: { data: @vendor_business.vendor_memberships.includes(:user).order(:created_at, :id).map { |membership| serialize(membership) } }
+          memberships = @vendor_business.vendor_memberships.includes(:user).order(:created_at, :id)
+          render json: { data: memberships.map { |membership| serialize(membership) } }
         end
 
         def create
@@ -16,16 +17,42 @@ module Api
 
           email = params.require(:email).to_s.strip.downcase
           user = User.find_by(email: email)
-          return render json: { error: "An existing verified PropaKeep account is required." }, status: :unprocessable_entity unless user&.email_verified_at.present?
-          return render_forbidden if !owner? && params[:role].present? && params[:role] != "staff"
+          unless user&.email_verified_at.present?
+            return render json: {
+              error: "An existing verified PropaKeep account is required."
+            }, status: :unprocessable_entity
+          end
+
+          if !owner? && params[:role].present? && params[:role] != "staff"
+            return render_forbidden
+          end
 
           role = params[:role].presence || "staff"
-          return render json: { errors: [ "Only an owner can assign manager access." ] }, status: :forbidden if role == "manager" && !owner?
-          return render json: { errors: [ "New team members can only be assigned manager or staff access." ] }, status: :unprocessable_entity unless %w[manager staff].include?(role)
+          if role == "manager" && !owner?
+            return render json: { errors: [ "Only an owner can assign manager access." ] },
+              status: :forbidden
+          end
 
-          membership = @vendor_business.vendor_memberships.create!(
-            user: user, role: role, status: "active", added_by: current_user
-          )
+          unless %w[manager staff].include?(role)
+            return render json: {
+              errors: [ "New team members can only be assigned manager or staff access." ]
+            }, status: :unprocessable_entity
+          end
+
+          membership = @vendor_business.vendor_memberships.find_by(user: user)
+          if membership&.active?
+            return render json: { errors: [ "This account already has active access." ] },
+              status: :unprocessable_entity
+          end
+
+          if membership
+            membership.update!(role: role, status: "active", added_by: current_user)
+          else
+            membership = @vendor_business.vendor_memberships.create!(
+              user: user, role: role, status: "active", added_by: current_user
+            )
+          end
+
           render json: { data: serialize(membership) }, status: :created
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
@@ -36,9 +63,14 @@ module Api
 
           membership = @vendor_business.vendor_memberships.find(params[:id])
           return render_forbidden if membership.owner?
+          return render json: { errors: [ "Only active memberships can be changed." ] },
+            status: :unprocessable_entity unless membership.active?
 
           role = params.require(:role).to_s
-          return render json: { errors: [ "Role must be manager or staff." ] }, status: :unprocessable_entity unless %w[manager staff].include?(role)
+          unless %w[manager staff].include?(role)
+            return render json: { errors: [ "Role must be manager or staff." ] },
+              status: :unprocessable_entity
+          end
 
           membership.update!(role: role)
           render json: { data: serialize(membership) }
@@ -62,7 +94,9 @@ module Api
         private
 
         def set_vendor_membership
-          return render json: { error: "Authentication required" }, status: :unauthorized unless current_user
+          unless current_user
+            return render json: { error: "Authentication required" }, status: :unauthorized
+          end
 
           @actor_membership = current_user.vendor_memberships.active.find_by(
             vendor_business_id: params[:vendor_business_id]
