@@ -5,6 +5,7 @@ import './vendor-application.css'
 import { VendorRegistrationForm } from './VendorRegistrationForm'
 import { VendorBusinessProfilesWorkspace } from './VendorBusinessProfilesWorkspace'
 import { VendorTeamWorkspace } from './VendorTeamWorkspace'
+import { VendorTeamInvitationAcceptance } from './VendorTeamInvitationAcceptance'
 
 type VendorBusiness = { id: string; name: string; slug: string; status: string; role: string; country?: { name: string } }
 type OnboardingBusiness = { id: string; name: string; status: string; registered_at: string; reviewed_at?: string | null; profile: { description_complete: boolean; website_complete: boolean; service_categories_complete: boolean; service_areas_complete: boolean; registration_details_complete: boolean }; readiness: { completed_steps: number; total_steps: number; percentage: number; complete: boolean }; next_steps: string[] }
@@ -16,6 +17,11 @@ type LoginResult = {
 }
 
 export function VendorApplication() {
+  if (typeof window !== 'undefined' && window.location.pathname === '/vendor/accept-invitation') return <VendorTeamInvitationAcceptance />
+  return <VendorApplicationWorkspace />
+}
+
+function VendorApplicationWorkspace() {
   const [token, setToken] = useState(() => localStorage.getItem('vendor_access_token') || '')
   const [businesses, setBusinesses] = useState<VendorBusiness[]>([])
   const [onboarding, setOnboarding] = useState<OnboardingResult | null>(null)
