@@ -188,6 +188,47 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "customer@example.com", notification.recipient_email
   end
 
+  test "a customer can submit one rating and written feedback for a completed appointment" do
+    appointment = create_appointment(user: @customer)
+    appointment.update!(status: "completed", responded_at: Time.current)
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/feedback",
+      params: { feedback: { rating: 5, feedback: "Excellent service and clear communication." } },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :success, response.body
+    assert_equal 5, appointment.reload.customer_rating
+    assert_equal "Excellent service and clear communication.", appointment.customer_feedback
+  end
+
+  test "another customer cannot submit feedback for an appointment" do
+    appointment = create_appointment(user: @customer)
+    appointment.update!(status: "completed", responded_at: Time.current)
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/feedback",
+      params: { feedback: { rating: 4, feedback: "Good." } },
+      headers: bearer_headers(access_token(@outsider)), as: :json
+
+    assert_response :not_found
+    assert_nil appointment.reload.customer_rating
+  end
+
+  test "customers cannot submit feedback before completion or submit it twice" do
+    appointment = create_appointment(user: @customer)
+    headers = bearer_headers(access_token(@customer))
+    path = "/api/v1/marketplace/customer/appointments/#{appointment.id}/feedback"
+    params = { feedback: { rating: 4, feedback: "Good service." } }
+
+    post path, params:, headers:, as: :json
+    assert_response :conflict
+
+    appointment.update!(status: "completed", responded_at: Time.current)
+    post path, params:, headers:, as: :json
+    assert_response :success
+    post path, params:, headers:, as: :json
+    assert_response :conflict
+  end
+
   test "a vendor owner can complete a confirmed appointment after its scheduled end" do
     appointment = create_appointment
     appointment.respond!(decision: "confirmed")
