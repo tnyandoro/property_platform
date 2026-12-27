@@ -8,8 +8,22 @@ module Api
         def index
           return render_forbidden unless %w[owner manager].include?(@actor_membership.role)
 
-          events = filtered_events.includes(:actor).recent.limit(50)
-          render json: { data: events.map { |event| serialize(event) } }
+          events = filtered_events.includes(:actor).recent
+          total_count = events.count
+          current_page = [params[:page].to_i, 1].max
+          per_page = params[:per_page].present? ? params[:per_page].to_i.clamp(1, 100) : 25
+          total_pages = (total_count.to_f / per_page).ceil
+
+          events = events.limit(per_page).offset((current_page - 1) * per_page)
+          render json: {
+            data: events.map { |event| serialize(event) },
+            pagination: {
+              current_page: current_page,
+              per_page: per_page,
+              total_count: total_count,
+              total_pages: total_pages
+            }
+          }
         end
 
         private
