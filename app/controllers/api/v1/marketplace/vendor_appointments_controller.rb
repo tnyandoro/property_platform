@@ -103,7 +103,7 @@ module Api
           reason = params[:reason].to_s.strip
           return render json: { error: "Cancellation reason must be 500 characters or fewer." }, status: :unprocessable_entity if reason.length > 500
 
-          @appointment.cancel!(reason: reason)
+          @appointment.cancel!(reason: reason, cancelled_by: "vendor")
           render json: { data: serialize_appointment(@appointment, include_contact: true) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :conflict
