@@ -45,7 +45,7 @@ class MarketplaceVendorTeamMembershipsTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "revoked", response.parsed_body.dig("data", "status")
     assert_equal "revoked", @business.vendor_memberships.find(membership_id).status
-    event = @business.vendor_team_activity_events.order(:created_at).last
+    event = @business.vendor_team_activity_events.order(:occurred_at).last
     assert_equal "member_access_revoked", event.event_type
     assert_equal @owner.id, event.actor_id
   end
@@ -72,7 +72,7 @@ class MarketplaceVendorTeamMembershipsTest < ActionDispatch::IntegrationTest
       headers: bearer_headers(@owner_membership), as: :json
     assert_response :success
     assert_equal "manager", membership.reload.role
-    promotion = @business.vendor_team_activity_events.order(:created_at).last
+    promotion = @business.vendor_team_activity_events.order(:occurred_at).last
     assert_equal "member_role_changed", promotion.event_type
     assert_equal({ "email" => staff.email, "from_role" => "staff", "to_role" => "manager" }, promotion.metadata)
 
@@ -80,7 +80,7 @@ class MarketplaceVendorTeamMembershipsTest < ActionDispatch::IntegrationTest
       headers: bearer_headers(@owner_membership), as: :json
     assert_response :success
     assert_equal "staff", membership.reload.role
-    assert_equal "member_role_changed", @business.vendor_team_activity_events.order(:created_at).last.event_type
+    assert_equal "member_role_changed", @business.vendor_team_activity_events.order(:occurred_at).last.event_type
   end
 
   test "manager can add staff but cannot grant manager access or change roles" do
