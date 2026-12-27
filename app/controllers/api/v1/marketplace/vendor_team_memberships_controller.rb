@@ -45,6 +45,7 @@ module Api
               status: :unprocessable_entity
           end
 
+          restored = membership.present?
           if membership
             membership.update!(role: role, status: "active", added_by: current_user)
           else
@@ -52,6 +53,9 @@ module Api
               user: user, role: role, status: "active", added_by: current_user
             )
           end
+          VendorTeamAuditRecorder.record!(business: @vendor_business, actor: current_user,
+            event_type: restored ? "member_restored" : "member_added",
+            subject_email: user.email, subject_role: role)
 
           render json: { data: serialize(membership) }, status: :created
         rescue ActiveRecord::RecordInvalid => error
@@ -72,7 +76,11 @@ module Api
               status: :unprocessable_entity
           end
 
+          previous_role = membership.role
           membership.update!(role: role)
+          VendorTeamAuditRecorder.record!(business: @vendor_business, actor: current_user,
+            event_type: "member_role_changed", subject_email: membership.user.email,
+            subject_role: role, details: { from_role: previous_role, to_role: role })
           render json: { data: serialize(membership) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
@@ -86,6 +94,9 @@ module Api
           return render_forbidden if !owner? && membership.role != "staff"
 
           membership.update!(status: "revoked")
+          VendorTeamAuditRecorder.record!(business: @vendor_business, actor: current_user,
+            event_type: "member_access_revoked", subject_email: membership.user.email,
+            subject_role: membership.role)
           render json: { data: serialize(membership) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
