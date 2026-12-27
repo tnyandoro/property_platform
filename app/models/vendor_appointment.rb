@@ -29,7 +29,7 @@ class VendorAppointment < ApplicationRecord
   scope :upcoming, -> { where("starts_at >= ?", Time.current).where(status: %w[requested confirmed]).order(:starts_at) }
 
   after_create_commit :notify_vendor_members
-  after_update_commit :notify_customer_of_status_change, if: :saved_change_to_status?
+  after_update_commit :notify_customer_of_status_change, if: :saved_change_to_status?\n  after_update_commit :notify_vendor_of_customer_feedback, if: :saved_change_to_customer_rating?\n  after_update_commit :notify_customer_of_vendor_feedback_response, if: :saved_change_to_vendor_feedback_response?
 
   def respond!(decision:, response: nil)
     raise ActiveRecord::RecordInvalid, self unless status == "requested"
