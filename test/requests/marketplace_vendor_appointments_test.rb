@@ -229,6 +229,54 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_response :conflict
   end
 
+  test "a vendor owner can publish one response to customer appointment feedback" do
+    appointment = create_appointment(user: @customer)
+    appointment.update!(status: "completed", responded_at: Time.current)
+    appointment.submit_customer_feedback!(rating: 5, feedback: "Excellent service.")
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/feedback_response",
+      params: { feedback_response: { response: "Thank you for choosing our team." } },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :success, response.body
+    data = response.parsed_body.fetch("data")
+    assert_equal "Thank you for choosing our team.", data.fetch("vendor_feedback_response")
+    assert_not_nil data.fetch("vendor_feedback_responded_at")
+    assert_equal "Thank you for choosing our team.", appointment.reload.vendor_feedback_response
+  end
+
+  test "vendor staff cannot respond to customer appointment feedback" do
+    staff = create_user("staff")
+    @vendor.vendor_memberships.create!(user: staff, role: "staff")
+    appointment = create_appointment(user: @customer)
+    appointment.update!(status: "completed", responded_at: Time.current)
+    appointment.submit_customer_feedback!(rating: 4, feedback: "Good work.")
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/feedback_response",
+      params: { feedback_response: { response: "Thank you." } },
+      headers: bearer_headers(access_token(staff)), as: :json
+
+    assert_response :forbidden
+    assert_nil appointment.reload.vendor_feedback_response
+  end
+
+  test "a vendor cannot respond before feedback exists or respond twice" do
+    appointment = create_appointment(user: @customer)
+    appointment.update!(status: "completed", responded_at: Time.current)
+    path = "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/feedback_response"
+    headers = bearer_headers(access_token(@owner))
+    params = { feedback_response: { response: "Thank you for the feedback." } }
+
+    post path, params:, headers:, as: :json
+    assert_response :conflict
+
+    appointment.submit_customer_feedback!(rating: 5, feedback: "Excellent.")
+    post path, params:, headers:, as: :json
+    assert_response :success
+    post path, params:, headers:, as: :json
+    assert_response :conflict
+  end
+
   test "a vendor owner can complete a confirmed appointment after its scheduled end" do
     appointment = create_appointment
     appointment.respond!(decision: "confirmed")
