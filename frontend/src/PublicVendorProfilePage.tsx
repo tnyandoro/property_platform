@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowLeft, ArrowRight, CalendarClock, MapPin, Star } from 'lucide-react'
 import { api } from './api'
 import './customer-vendor-profile.css'
@@ -18,6 +18,7 @@ type PublicVendorProfile = {
   reviews: Array<{ id: string; rating: number; comment: string | null; created_at: string }>
 }
 type PortfolioItem = { id: string; title: string; description: string | null; completed_on: string | null; photo_url: string | null; service_category: { name: string } | null }
+type EnquiryDraft = { service_category_id: string; contact_name: string; contact_email: string; contact_phone: string; subject: string; message: string }
 
 export function PublicVendorProfilePage() {
   const slug = window.location.pathname.split('/').filter(Boolean)[2] || ''
@@ -25,6 +26,10 @@ export function PublicVendorProfilePage() {
   const [portfolio, setPortfolio] = useState<PortfolioItem[]>([])
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
+  const [enquiry, setEnquiry] = useState<EnquiryDraft>({ service_category_id: '', contact_name: '', contact_email: '', contact_phone: '', subject: '', message: '' })
+  const [submittingEnquiry, setSubmittingEnquiry] = useState(false)
+  const [enquiryError, setEnquiryError] = useState('')
+  const [enquiryNotice, setEnquiryNotice] = useState('')
 
   useEffect(() => {
     setLoading(true)
@@ -38,6 +43,25 @@ export function PublicVendorProfilePage() {
     }).catch((err) => setError(err instanceof Error ? err.message : 'This vendor profile could not be loaded.'))
       .finally(() => setLoading(false))
   }, [slug])
+
+  async function submitEnquiry(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setSubmittingEnquiry(true)
+    setEnquiryError('')
+    setEnquiryNotice('')
+    try {
+      await api('/marketplace/vendors/' + encodeURIComponent(slug) + '/enquiries', {
+        method: 'POST',
+        body: JSON.stringify({ enquiry: { ...enquiry, service_category_id: enquiry.service_category_id || null } })
+      })
+      setEnquiry({ service_category_id: '', contact_name: '', contact_email: '', contact_phone: '', subject: '', message: '' })
+      setEnquiryNotice('Your quote request has been sent. The vendor will review it and get back to you.')
+    } catch (err) {
+      setEnquiryError(err instanceof Error ? err.message : 'Your quote request could not be sent.')
+    } finally {
+      setSubmittingEnquiry(false)
+    }
+  }
 
   if (loading) return <main className="customer-vendor-profile"><a className="customer-vendor-profile-back" href="/marketplace/vendors"><ArrowLeft size={15} /> All vendors</a><div className="customer-vendor-profile-state">Loading vendor profile…</div></main>
   if (error || !profile) return <main className="customer-vendor-profile"><a className="customer-vendor-profile-back" href="/marketplace/vendors"><ArrowLeft size={15} /> All vendors</a><div className="customer-vendor-profile-state" role="alert">{error || 'This vendor profile is unavailable.'}</div></main>
@@ -67,6 +91,21 @@ export function PublicVendorProfilePage() {
     <section className="customer-vendor-profile-section">
       <p className="eyebrow">RECENT WORK</p><h2>Project portfolio</h2>
       {portfolio.length ? <div className="customer-vendor-profile-portfolio">{portfolio.map((item) => <article key={item.id}>{item.photo_url && <img src={item.photo_url} alt={item.title} loading="lazy" />}<div>{item.service_category && <span className="eyebrow">{item.service_category.name}</span>}<h3>{item.title}</h3>{item.description && <p>{item.description}</p>}{item.completed_on && <small>Completed {new Date(item.completed_on).toLocaleDateString()}</small>}</div></article>)}</div> : <p className="customer-vendor-profile-muted">This vendor has not published portfolio projects yet.</p>}
+    </section>
+    <section className="customer-vendor-profile-section customer-vendor-enquiry-section">
+      <p className="eyebrow">START A CONVERSATION</p><h2>Request a quote</h2>
+      <p className="customer-vendor-profile-muted">Tell the vendor what you need. Your contact details will be shared with this verified business so they can respond.</p>
+      {enquiryError && <div className="error-banner" role="alert">{enquiryError}</div>}
+      {enquiryNotice && <div className="success-banner" role="status">{enquiryNotice}</div>}
+      <form className="customer-vendor-enquiry-form" onSubmit={(event) => void submitEnquiry(event)}>
+        <label>Your name<input value={enquiry.contact_name} onChange={(event) => setEnquiry((current) => ({ ...current, contact_name: event.target.value }))} required maxLength={120} /></label>
+        <label>Email address<input type="email" value={enquiry.contact_email} onChange={(event) => setEnquiry((current) => ({ ...current, contact_email: event.target.value }))} required maxLength={254} /></label>
+        <label>Phone number<input type="tel" value={enquiry.contact_phone} onChange={(event) => setEnquiry((current) => ({ ...current, contact_phone: event.target.value }))} required maxLength={40} /></label>
+        <label>Service needed<select value={enquiry.service_category_id} onChange={(event) => setEnquiry((current) => ({ ...current, service_category_id: event.target.value }))}><option value="">Choose a service (optional)</option>{profile.service_categories.map((category) => <option key={category.id} value={category.id}>{category.name}</option>)}</select></label>
+        <label className="customer-vendor-enquiry-subject">Subject<input value={enquiry.subject} onChange={(event) => setEnquiry((current) => ({ ...current, subject: event.target.value }))} required maxLength={180} placeholder="Briefly describe the work" /></label>
+        <label className="customer-vendor-enquiry-message">Project details<textarea rows={5} value={enquiry.message} onChange={(event) => setEnquiry((current) => ({ ...current, message: event.target.value }))} required minLength={10} maxLength={5000} placeholder="Describe the property, the work required and any useful details (at least 10 characters)." /></label>
+        <button type="submit" disabled={submittingEnquiry}>{submittingEnquiry ? 'Sending request…' : 'Send quote request'} <ArrowRight size={15} /></button>
+      </form>
     </section>
     <section className="customer-vendor-profile-section">
       <p className="eyebrow">CUSTOMER EXPERIENCE</p><h2>Recent reviews</h2>
