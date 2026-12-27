@@ -46,6 +46,18 @@ class MarketplaceVendorNotificationPreferencesTest < ActionDispatch::Integration
     assert @membership.email_enquiry_notifications?
   end
 
+  test "allows a team member to disable appointment email notifications independently" do
+    assert @membership.email_appointment_notifications?
+
+    patch preferences_path, params: { email_appointment_notifications: false },
+      headers: bearer_headers(@membership), as: :json
+
+    assert_response :success
+    assert_equal false, response.parsed_body.dig("data", "email_appointment_notifications")
+    assert_not @membership.reload.email_appointment_notifications?
+    assert @membership.email_enquiry_notifications?
+  end
+
   test "rejects missing or non-boolean notification preferences" do
     patch preferences_path, params: {}, headers: bearer_headers(@membership), as: :json
     assert_response :unprocessable_entity
