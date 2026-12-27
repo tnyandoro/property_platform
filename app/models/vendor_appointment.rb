@@ -30,6 +30,7 @@ class VendorAppointment < ApplicationRecord
 
   after_create_commit :notify_vendor_members
   after_update_commit :notify_customer_of_status_change, if: :saved_change_to_status?
+  after_update_commit :notify_vendor_of_customer_cancellation, if: :saved_change_to_status?
   after_update_commit :notify_vendor_of_customer_feedback, if: :saved_change_to_customer_rating?
   after_update_commit :notify_customer_of_vendor_feedback_response, if: :saved_change_to_vendor_feedback_response?
 
@@ -199,6 +200,24 @@ class VendorAppointment < ApplicationRecord
     )
   rescue StandardError => error
     Rails.logger.error("Customer appointment notification could not be created for #{id}: #{error.class}: #{error.message}")
+  end
+
+  def notify_vendor_of_customer_cancellation
+    return unless saved_change_to_status&.last == "cancelled"
+
+    vendor_business.vendor_memberships.active.where(role: %w[owner manager]).includes(:user).find_each do |membership|
+      recipient = membership.user
+      next if recipient.blank? || recipient.email.blank?
+
+      vendor_appointment_notifications.create!(
+        event_type: "customer_cancelled",
+        recipient_type: "vendor",
+        recipient_email: recipient.email,
+        recipient_name: [ recipient.first_name, recipient.last_name ].compact.join(" ").presence || recipient.email
+      )
+    end
+  rescue StandardError => error
+    Rails.logger.error("Vendor customer-cancellation notification could not be created for #{id}: #{error.class}: #{error.message}")
   end
 
   def notify_vendor_of_customer_feedback
