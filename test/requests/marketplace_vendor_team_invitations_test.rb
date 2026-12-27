@@ -51,7 +51,6 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
     }
 
     post accept_path, params: payload, as: :json
-
     assert_response :created
     user = User.find_by!(email: "new.teammate@example.com")
     assert user.email_verified_at.present?
@@ -83,7 +82,6 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
 
   test "existing accounts must be added through direct team access" do
     existing = create_user("existing")
-
     post invitations_path, params: { email: existing.email, role: "staff" },
       headers: bearer_headers(@owner_membership), as: :json
 
@@ -136,6 +134,40 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
 
     post accept_path, params: { token: token, user: valid_user_attributes }, as: :json
     assert_response :not_found
+  end
+
+  test "limits invitation creation per vendor business" do
+    10.times do |index|
+      post invitations_path,
+        params: { email: "invite-#{index}@example.com", role: "staff" },
+        headers: bearer_headers(@owner_membership), as: :json
+      assert_response :created
+    end
+
+    post invitations_path,
+      params: { email: "eleventh-invite@example.com", role: "staff" },
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :too_many_requests
+    assert_equal "3600", response.headers["Retry-After"]
+    assert_equal "rate_limited", response.parsed_body.fetch("code")
+    assert_equal 10, @business.vendor_team_invitations.count
+  end
+
+  test "limits repeated resend requests for an invitation" do
+    create_invitation
+    invitation = VendorTeamInvitation.find_by!(email: "new.teammate@example.com")
+
+    3.times do
+      post "#{invitations_path}/#{invitation.id}/resend",
+        headers: bearer_headers(@owner_membership), as: :json
+      assert_response :success
+    end
+
+    post "#{invitations_path}/#{invitation.id}/resend",
+      headers: bearer_headers(@owner_membership), as: :json
+    assert_response :too_many_requests
+    assert_equal "rate_limited", response.parsed_body.fetch("code")
   end
 
   private

@@ -32,17 +32,15 @@ module Api
             expire_if_due!(existing)
             return render json: { error: "A pending invitation already exists for this email." }, status: :conflict if existing.status == "pending"
           end
+          return invitation_rate_limited unless invitation_creation_allowed?(email)
 
           raw_token = SecureRandom.urlsafe_base64(32)
           invitation = nil
           ActiveRecord::Base.transaction do
             invitation = @vendor_business.vendor_team_invitations.create!(
-              invited_by: current_user,
-              email: email,
-              role: role,
+              invited_by: current_user, email: email, role: role,
               token_digest: Digest::SHA256.hexdigest(raw_token),
-              status: "pending",
-              expires_at: 7.days.from_now
+              status: "pending", expires_at: 7.days.from_now
             )
             VendorTeamActivityEvent.record!(
               vendor_business: @vendor_business, actor: current_user, event_type: "invitation_sent",
@@ -66,6 +64,8 @@ module Api
           invitation = scoped_invitation
           return unless invitation
           return email_not_configured unless email_delivery_configured?
+          return invitation_rate_limited unless invitation_resend_allowed?(invitation)
+
           invitation.with_lock do
             expire_if_due!(invitation)
             return invitation_not_pending unless invitation.status == "pending"
@@ -120,13 +120,10 @@ module Api
             user = nil
             ActiveRecord::Base.transaction do
               user = User.new(
-                email: invitation.email,
-                first_name: attributes[:first_name],
-                last_name: attributes[:last_name],
-                password: attributes[:password],
+                email: invitation.email, first_name: attributes[:first_name],
+                last_name: attributes[:last_name], password: attributes[:password],
                 password_confirmation: attributes[:password_confirmation],
-                email_verified_at: Time.current,
-                skip_initial_organization_membership: true
+                email_verified_at: Time.current, skip_initial_organization_membership: true
               )
               user.save!
               invitation.vendor_business.vendor_memberships.create!(
@@ -168,6 +165,33 @@ module Api
           return invitation if invitation
           render json: { error: "Invitation not found." }, status: :not_found
           nil
+        end
+
+        def invitation_creation_allowed?(email)
+          vendor_allowed = PasswordResetRateLimiter.allowed?(
+            scope: "vendor_invitation_business", value: @vendor_business.id,
+            limit: 10, period: 1.hour
+          )
+          email_allowed = PasswordResetRateLimiter.allowed?(
+            scope: "vendor_invitation_email", value: "#{@vendor_business.id}:#{email}",
+            limit: 3, period: 1.hour
+          )
+          vendor_allowed && email_allowed
+        end
+
+        def invitation_resend_allowed?(invitation)
+          PasswordResetRateLimiter.allowed?(
+            scope: "vendor_invitation_resend", value: "#{@vendor_business.id}:#{invitation.id}",
+            limit: 3, period: 1.hour
+          )
+        end
+
+        def invitation_rate_limited
+          response.set_header("Retry-After", "3600")
+          render json: {
+            error: "Too many invitation emails have been requested. Please try again later.",
+            code: "rate_limited"
+          }, status: :too_many_requests
         end
 
         def expire_if_due!(invitation)
