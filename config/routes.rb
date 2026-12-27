@@ -22,6 +22,7 @@ Rails.application.routes.draw do
         get "customer/appointments/calendar", to: "vendor_appointments#export_customer_calendar"
         post "customer/appointments/:id/cancel", to: "vendor_appointments#customer_cancel"
         post "customer/appointments/:id/reschedule", to: "vendor_appointments#customer_reschedule"
+        post "customer/appointments/:id/feedback", to: "vendor_appointments#customer_feedback"
         get "vendor_businesses/:vendor_business_id/availability", to: "vendor_appointments#availability_management"
         post "vendor_businesses/:vendor_business_id/availability/rules", to: "vendor_appointments#create_rule"
         patch "vendor_businesses/:vendor_business_id/availability/rules/:id", to: "vendor_appointments#update_rule"
