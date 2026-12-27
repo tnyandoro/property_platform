@@ -11,3 +11,7 @@ production:
     class: VendorAppointmentRemindersJob
     queue: default
     schedule: every 15 minutes
+  expire_vendor_team_invitations:
+    class: ExpireVendorTeamInvitationsJob
+    queue: maintenance
+    schedule: every 15 minutes
