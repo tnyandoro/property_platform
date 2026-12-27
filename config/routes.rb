@@ -33,6 +33,7 @@ Rails.application.routes.draw do
         get "vendor_businesses/:vendor_business_id/appointments/calendar", to: "vendor_appointments#export_vendor_calendar"
         post "vendor_businesses/:vendor_business_id/appointments/:id/respond", to: "vendor_appointments#respond"
         post "vendor_businesses/:vendor_business_id/appointments/:id/complete", to: "vendor_appointments#complete"
+        post "vendor_businesses/:vendor_business_id/appointments/:id/feedback_response", to: "vendor_appointments#respond_to_customer_feedback"
         post "vendor_businesses/:vendor_business_id/appointments/:id/reschedule_response", to: "vendor_appointments#respond_reschedule"
         get "vendors/:vendor_slug/portfolio", to: "vendor_portfolio#index_public"
         get "vendor_businesses/:vendor_business_id/portfolio", to: "vendor_portfolio#index"
