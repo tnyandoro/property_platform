@@ -34,6 +34,7 @@ module Api
           end
 
           raw_token = SecureRandom.urlsafe_base64(32)
+          invitation = nil
           ActiveRecord::Base.transaction do
             invitation = @vendor_business.vendor_team_invitations.create!(
               invited_by: current_user,
