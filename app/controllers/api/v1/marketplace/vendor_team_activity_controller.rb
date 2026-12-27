@@ -8,11 +8,33 @@ module Api
         def index
           return render_forbidden unless %w[owner manager].include?(@actor_membership.role)
 
-          events = @vendor_business.vendor_team_activity_events.includes(:actor).recent.limit(50)
+          events = filtered_events.includes(:actor).recent.limit(50)
           render json: { data: events.map { |event| serialize(event) } }
         end
 
         private
+
+        def filtered_events
+          events = @vendor_business.vendor_team_activity_events
+          if params[:event_type].present?
+            unless VendorTeamActivityEvent::EVENT_TYPES.include?(params[:event_type])
+              return events.none
+            end
+            events = events.where(event_type: params[:event_type])
+          end
+
+          if params[:query].present?
+            term = "%#{ActiveRecord::Base.sanitize_sql_like(params[:query].to_s.first(100))}%"
+            events = events.left_joins(:actor).where(
+              "vendor_team_activity_events.event_type ILIKE :term OR " \
+              "vendor_team_activity_events.metadata::text ILIKE :term OR " \
+              "users.first_name ILIKE :term OR users.last_name ILIKE :term",
+              term: term
+            )
+          end
+
+          events
+        end
 
         def set_actor_membership
           return render json: { error: "Authentication required" }, status: :unauthorized unless current_user
