@@ -50,7 +50,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     create_appointment(time: "10:00")
 
     get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
-      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }, as: :json
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }
 
     assert_response :success, response.body
     data = response.parsed_body.fetch("data")
@@ -65,7 +65,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
   test "public slot search respects closed and special-hours exceptions" do
     @vendor.vendor_availability_exceptions.create!(exception_on: @date, available: false, note: "Closed")
     get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
-      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }, as: :json
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }
     assert_response :success, response.body
     assert_empty response.parsed_body.dig("data", "slots")
 
@@ -73,7 +73,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
       available: true, starts_at: "13:00", ends_at: "15:00"
     )
     get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
-      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }, as: :json
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }
     assert_response :success
     starts = response.parsed_body.dig("data", "slots").map do |value|
       Time.iso8601(value).in_time_zone("Africa/Johannesburg").strftime("%H:%M")
@@ -83,7 +83,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
   test "public slot search rejects unsupported durations and oversized date ranges" do
     get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
-      params: { from: @date.iso8601, to: 20.days.from_now.to_date.iso8601, duration_minutes: 60 }, as: :json
+      params: { from: @date.iso8601, to: 20.days.from_now.to_date.iso8601, duration_minutes: 60 }
     assert_response :bad_request, response.body
 
     get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
