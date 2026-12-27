@@ -77,7 +77,7 @@ The backend uses these settings where applicable:
 | --- | --- |
 | `DATABASE_URL` | PostgreSQL connection URL when using an externally configured database. |
 | `RAILS_MASTER_KEY` | Decrypts Rails credentials when required. |
-| `FRONTEND_URL` | Public frontend origin used in email links and CORS configuration. |
+| `FRONTEND_URL` | PropaKeep Property Management frontend origin used in email links and CORS configuration. |\n| `VENDOR_FRONTEND_URL` | Independently deployed Vendor Network frontend origin allowed by the API CORS policy. |
 | `MAILER_FROM` | Sender address for application email. |
 | `RESEND_API_KEY` | Resend API key; required to send production email. |
 | `CLOUDINARY_CLOUD_NAME` | Cloudinary account name for production file storage. |
@@ -133,10 +133,10 @@ The repository CI workflow also runs the configured Ruby linting and security ch
 
 ## Production deployment
 
-The deployed architecture uses two independently hosted parts:
+The deployed architecture uses independently hosted frontends and a shared modular Rails API:
 
 1. The Rails API is built from the repository's `Dockerfile` and deployed to Render.
-2. The React frontend is built from `frontend/` and deployed to Vercel.
+2. The PropaKeep Property Management React frontend is built from `frontend/` and deployed to Vercel.\n3. The Vendor Network React frontend is built from `vendor-frontend/` and deployed as a separate Vercel project.
 
 Configure the production environment on the Rails service with the database URL, Rails secrets, Cloudinary credentials, frontend origin and email settings. `FRONTEND_URL` must be an HTTPS URL with a valid host in production. Configure and verify the sender domain in Resend before enabling production email delivery.
 
