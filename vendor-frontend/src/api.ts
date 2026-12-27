@@ -1,6 +1,6 @@
 type ApiErrorBody = { error?: string; errors?: string[] }
 
-const API_BASE_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '' : 'https://property-platform-0iwe.onrender.com')).replace(/\\/+$/, '')
+const API_BASE_URL = (import.meta.env.VITE_API_URL || (import.meta.env.DEV ? '' : 'https://property-platform-0iwe.onrender.com')).replace(/\/+$/, '')
 
 export function apiUrl(path: string): string {
   return `${API_BASE_URL}/api/v1${path}`
