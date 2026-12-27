@@ -19,7 +19,7 @@ module Api
 
           csv = CSV.generate do |output|
             output << %w[id event_type actor subject_type subject_id occurred_at metadata]
-            events.find_each do |event|
+            events.each do |event|
               output << [
                 event.id, csv_safe(event.event_type), csv_safe(actor_name(event)),
                 csv_safe(event.subject_type), event.subject_id, event.occurred_at.iso8601,
