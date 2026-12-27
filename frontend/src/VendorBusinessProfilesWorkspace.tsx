@@ -16,6 +16,8 @@ type Profile = {
   website_url: string | null
   status: string
   country: { id: string; iso_code: string; name: string }
+  service_categories: Array<{ id: string; name: string; slug: string }>
+  service_areas: Array<{ id: string; country_name: string; region: string | null; city: string | null; suburb: string | null; postal_code: string | null; coverage_radius_km: number | null }>
 }
 type Category = { id: string; name: string; subcategories?: Category[] }
 type ServiceArea = { id?: string; region: string; city: string; suburb: string; postal_code: string; coverage_radius_km: string }
@@ -41,8 +43,17 @@ export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
     setError('')
     setNotice('')
     try {
-      const result = await api<{ data: Profile }>(`/marketplace/vendor_businesses/${selectedId}/profile`)
+      const [result, categoryResult] = await Promise.all([
+        api<{ data: Profile }>(`/marketplace/vendor_businesses/${selectedId}/profile`),
+        api<Category[]>('/marketplace/service_categories'),
+      ])
       setProfile(result.data)
+      setCategories(categoryResult)
+      setSelectedCategoryIds(result.data.service_categories.map((category) => category.id))
+      setServiceAreas(result.data.service_areas.map((area) => ({
+        id: area.id, region: area.region || '', city: area.city || '', suburb: area.suburb || '',
+        postal_code: area.postal_code || '', coverage_radius_km: area.coverage_radius_km?.toString() || '',
+      })))
       setDraft({
         business_name: result.data.business_name || '',
         legal_name: result.data.legal_name || '',
@@ -81,7 +92,12 @@ export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
         { method: 'PATCH', body: JSON.stringify({ vendor_business: draft, service_category_ids: selectedCategoryIds, service_areas: serviceAreas.map(({ region, city, suburb, postal_code, coverage_radius_km }) => ({ region, city, suburb, postal_code, coverage_radius_km: coverage_radius_km || null })) }) },
       )
       setProfile(result.data)
-      setNotice('Business profile updated.')
+      setSelectedCategoryIds(result.data.service_categories.map((category) => category.id))
+      setServiceAreas(result.data.service_areas.map((area) => ({
+        id: area.id, region: area.region || '', city: area.city || '', suburb: area.suburb || '',
+        postal_code: area.postal_code || '', coverage_radius_km: area.coverage_radius_km?.toString() || '',
+      })))
+      setNotice('Business profile and service coverage updated.')
     } catch (err) {
       setError((err as Error).message)
     } finally {
