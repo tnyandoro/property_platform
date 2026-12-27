@@ -16,7 +16,7 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
     when "reschedule_accepted" then "#{@vendor.business_name} accepted your appointment rescheduling request."
     when "reschedule_declined" then "#{@vendor.business_name} declined your appointment rescheduling request. Your original booking remains in place."
     when "reminder_24_hours" then "Reminder: your appointment with #{@vendor.business_name} is scheduled for tomorrow."
-    when "reminder_1_hour" then "Reminder: your appointment with #{@vendor.business_name} starts in about one hour."
+    when "reminder_1_hour" then "Reminder: your appointment with #{@vendor.business_name} starts in about one hour."\n    when "customer_feedback_received" then "A customer left feedback about their appointment with #{@vendor.business_name}."\n    when "vendor_feedback_responded" then "#{@vendor.business_name} responded to your appointment feedback."
     end
 
     details = [
@@ -33,7 +33,7 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
     if @notification.recipient_type == "vendor"
       details += ["Customer: #{@appointment.customer_name}", "Email: #{@appointment.customer_email}", "Phone: #{@appointment.customer_phone}"]
     end
-    details << "Vendor response: #{@appointment.vendor_response}" if @appointment.vendor_response.present?
+    details << "Vendor response: #{@appointment.vendor_response}" if @appointment.vendor_response.present?\n    details << "Customer rating: #{@appointment.customer_rating}/5" if @appointment.customer_rating.present?\n    details << "Customer feedback: #{@appointment.customer_feedback}" if @notification.event_type == "customer_feedback_received"\n    details << "Vendor feedback response: #{@appointment.vendor_feedback_response}" if @notification.event_type == "vendor_feedback_responded"
 
     body = [
       "Hello #{@notification.recipient_name},", "",
