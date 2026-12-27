@@ -4,6 +4,7 @@ import { api } from './api'
 import './vendor-application.css'
 import { VendorRegistrationForm } from './VendorRegistrationForm'
 import { VendorBusinessProfilesWorkspace } from './VendorBusinessProfilesWorkspace'
+import { VendorTeamWorkspace } from './VendorTeamWorkspace'
 
 type VendorBusiness = { id: string; name: string; slug: string; status: string; role: string; country?: { name: string } }
 type OnboardingBusiness = { id: string; name: string; status: string; registered_at: string; reviewed_at?: string | null; profile: { description_complete: boolean; website_complete: boolean; service_categories_complete: boolean; service_areas_complete: boolean; registration_details_complete: boolean }; readiness: { completed_steps: number; total_steps: number; percentage: number; complete: boolean }; next_steps: string[] }
@@ -20,6 +21,7 @@ export function VendorApplication() {
   const [onboarding, setOnboarding] = useState<OnboardingResult | null>(null)
   const [onboardingError, setOnboardingError] = useState('')
   const [showBusinessProfile, setShowBusinessProfile] = useState(false)
+  const [showTeamWorkspace, setShowTeamWorkspace] = useState(false)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [loading, setLoading] = useState(false)
@@ -116,9 +118,10 @@ export function VendorApplication() {
             <button type="button" onClick={() => setSelectedBusiness(business.id)} aria-pressed={selectedBusiness === business.id}>{selectedBusiness === business.id ? 'Selected' : 'Select'}</button>
           </article>)}
         </div>
-        {selected && <div className="vendor-app-selection" role="status"><span>Selected workspace: <strong>{selected.name}</strong>.</span>{['owner', 'manager'].includes(selected.role) && <button type="button" onClick={() => setShowBusinessProfile(true)}>Edit business profile</button>}</div>}
+        {selected && <div className="vendor-app-selection" role="status"><span>Selected workspace: <strong>{selected.name}</strong>.</span>{['owner', 'manager'].includes(selected.role) && <><button type="button" onClick={() => setShowBusinessProfile(true)}>Edit business profile</button><button type="button" onClick={() => setShowTeamWorkspace(true)}>Manage team</button></>}</div>}
       </section>
       {showBusinessProfile && selected && <VendorBusinessProfilesWorkspace vendors={[selected]} onClose={() => setShowBusinessProfile(false)} />}
+      {showTeamWorkspace && selected && <VendorTeamWorkspace business={selected} onClose={() => setShowTeamWorkspace(false)} />}
       <footer className="vendor-app-footer"><ShieldCheck size={15} /> Secure access for vendor teams</footer>
     </main>
   }
