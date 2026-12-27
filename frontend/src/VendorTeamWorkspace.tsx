@@ -9,10 +9,24 @@ type Invitation = { id: string; email: string; role: string; status: string; cre
 type Activity = { id: string; event_type: string; actor_name: string; metadata: Record<string, string>; occurred_at: string }
 type Props = { business: Business; onClose: () => void }
 
+const activityTypes = [
+  ['all', 'All activity'],
+  ['member_added', 'Member added'],
+  ['member_reactivated', 'Member reactivated'],
+  ['member_role_changed', 'Role changed'],
+  ['member_access_revoked', 'Access revoked'],
+  ['invitation_sent', 'Invitation sent'],
+  ['invitation_resent', 'Invitation resent'],
+  ['invitation_revoked', 'Invitation revoked'],
+  ['invitation_accepted', 'Invitation accepted'],
+]
+
 export function VendorTeamWorkspace({ business, onClose }: Props) {
   const [members, setMembers] = useState<Member[]>([])
   const [invitations, setInvitations] = useState<Invitation[]>([])
   const [activity, setActivity] = useState<Activity[]>([])
+  const [activityFilter, setActivityFilter] = useState('all')
+  const [activitySearch, setActivitySearch] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<'staff' | 'manager'>('staff')
   const [email, setEmail] = useState('')
@@ -22,6 +36,15 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
+  async function loadActivity(filter = activityFilter, search = activitySearch) {
+    const query = new URLSearchParams()
+    if (filter !== 'all') query.set('event_type', filter)
+    if (search.trim()) query.set('query', search.trim())
+    const suffix = query.size ? `?${query.toString()}` : ''
+    const result = await api<{ data: Activity[] }>(`/marketplace/vendor_businesses/${business.id}/team_activity${suffix}`)
+    setActivity(result.data)
+  }
+
   async function loadMembers() {
     setLoading(true)
     setError('')
@@ -30,8 +53,7 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
       setMembers(result.data)
       const invitationResult = await api<{ data: Invitation[] }>(`/marketplace/vendor_businesses/${business.id}/team_invitations`)
       setInvitations(invitationResult.data)
-      const activityResult = await api<{ data: Activity[] }>(`/marketplace/vendor_businesses/${business.id}/team_activity`)
-      setActivity(activityResult.data)
+      await loadActivity()
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -40,6 +62,16 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
   }
 
   useEffect(() => { void loadMembers() }, [business.id])
+
+  async function applyActivityFilters(event: FormEvent) {
+    event.preventDefault()
+    setError('')
+    try {
+      await loadActivity(activityFilter, activitySearch)
+    } catch (err) {
+      setError((err as Error).message)
+    }
+  }
 
   async function addMember(event: FormEvent) {
     event.preventDefault()
@@ -158,7 +190,14 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
       </section>
       <section className="vendor-coverage-section">
         <div className="vendor-coverage-heading"><h2>Recent team activity</h2><p>Changes to team access and invitations are recorded here.</p></div>
-        {activity.length === 0 ? <div className="vendor-profile-empty">No team activity yet.</div> : <div className="vendor-team-list">
+        <form className="vendor-profile-form" onSubmit={(event) => void applyActivityFilters(event)}>
+          <div className="vendor-profile-fields">
+            <label>Search activity<input type="search" maxLength={100} value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} placeholder="Search email, actor or event" /></label>
+            <label>Event type<select value={activityFilter} onChange={(event) => setActivityFilter(event.target.value)}>{activityTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+          </div>
+          <button className="primary-button" type="submit">Apply filters</button>
+        </form>
+        {activity.length === 0 ? <div className="vendor-profile-empty">No matching team activity.</div> : <div className="vendor-team-list">
           {activity.map((event) => <article className="vendor-team-member" key={event.id}>
             <div><strong>{event.event_type.replace(/_/g, ' ')}</strong><span>{event.actor_name} · {event.metadata.email || event.metadata.to_role || ''}</span></div>
             <span>{new Date(event.occurred_at).toLocaleString()}</span>
