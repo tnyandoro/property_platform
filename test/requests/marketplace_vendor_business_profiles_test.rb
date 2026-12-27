@@ -104,7 +104,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
 
     patch profile_path,
       params: {
-        business_name: "Should roll back",
+        vendor_business: { business_name: "Should roll back" },
         service_category_ids: [ category.id ],
         service_areas: [ { city: "Johannesburg" } ]
       },
