@@ -6,7 +6,7 @@ import './vendor-business-profiles.css'
 type Business = { id: string; name: string; role: string }
 type Member = { id: string; user_id: string; name: string; email: string; role: string; status: string; added_at: string }
 type Invitation = { id: string; email: string; role: string; status: string; created_at: string; expires_at: string }
-type Activity = { id: string; event_type: string; actor_name: string; metadata: Record<string, string>; occurred_at: string }
+type Activity = { id: string; event_type: string; subject_type: string | null; subject_id: string | null; actor_name: string; metadata: Record<string, string>; occurred_at: string }
 type ActivityPagination = { current_page: number; per_page: number; total_count: number; total_pages: number }
 type Props = { business: Business; onClose: () => void }
 
@@ -227,7 +227,8 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
         </form>
         {activity.length === 0 ? <div className="vendor-profile-empty">No matching team activity.</div> : <div className="vendor-team-list">
           {activity.map((event) => <article className="vendor-team-member" key={event.id}>
-            <div><strong>{event.event_type.replace(/_/g, ' ')}</strong><span>{event.actor_name} · {event.metadata.email || event.metadata.to_role || ''}</span></div>
+            <div><strong>{event.event_type.replace(/_/g, ' ')}</strong><span>{event.actor_name} · {event.subject_type ? `${event.subject_type} #${event.subject_id}` : 'No linked record'}</span></div>
+            <details className="vendor-team-activity-details"><summary>Event details</summary><dl>{Object.entries(event.metadata || {}).map(([key, value]) => <div key={key}><dt>{key.replace(/_/g, ' ')}</dt><dd>{String(value)}</dd></div>)}</dl></details>
             <span>{new Date(event.occurred_at).toLocaleString()}</span>
           </article>)}
         </div>}

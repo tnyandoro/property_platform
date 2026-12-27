@@ -28,6 +28,8 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     item = response.parsed_body.fetch("data").first
     assert_equal event.id, item.fetch("id")
     assert_equal "member_added", item.fetch("event_type")
+    assert_equal "VendorMembership", item.fetch("subject_type")
+    assert_equal membership.id, item.fetch("subject_id")
     assert_equal "Owner Account", item.fetch("actor_name")
   end
 
