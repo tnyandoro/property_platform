@@ -43,6 +43,10 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
   end
 
   test "public slot search excludes occupied times and returns vendor-local timestamps" do
+    assert_recognizes(
+      { controller: "api/v1/marketplace/vendor_appointments", action: "available_slots", vendor_slug: @vendor.slug },
+      { path: "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots", method: :get }
+    )
     create_appointment(time: "10:00")
 
     get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
