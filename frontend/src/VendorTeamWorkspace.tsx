@@ -7,6 +7,7 @@ type Business = { id: string; name: string; role: string }
 type Member = { id: string; user_id: string; name: string; email: string; role: string; status: string; added_at: string }
 type Invitation = { id: string; email: string; role: string; status: string; created_at: string; expires_at: string }
 type Activity = { id: string; event_type: string; actor_name: string; metadata: Record<string, string>; occurred_at: string }
+type ActivityPagination = { current_page: number; per_page: number; total_count: number; total_pages: number }
 type Props = { business: Business; onClose: () => void }
 
 const activityTypes = [
@@ -25,6 +26,7 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
   const [members, setMembers] = useState<Member[]>([])
   const [invitations, setInvitations] = useState<Invitation[]>([])
   const [activity, setActivity] = useState<Activity[]>([])
+  const [activityPagination, setActivityPagination] = useState<ActivityPagination>({ current_page: 1, per_page: 25, total_count: 0, total_pages: 0 })
   const [activityFilter, setActivityFilter] = useState('all')
   const [activitySearch, setActivitySearch] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
@@ -36,13 +38,16 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  async function loadActivity(filter = activityFilter, search = activitySearch) {
+  async function loadActivity(filter = activityFilter, search = activitySearch, page = activityPagination.current_page) {
     const query = new URLSearchParams()
     if (filter !== 'all') query.set('event_type', filter)
     if (search.trim()) query.set('query', search.trim())
-    const suffix = query.size ? `?${query.toString()}` : ''
-    const result = await api<{ data: Activity[] }>(`/marketplace/vendor_businesses/${business.id}/team_activity${suffix}`)
+    query.set('page', String(page))
+    query.set('per_page', '25')
+    const suffix = `?${query.toString()}`
+    const result = await api<{ data: Activity[]; pagination: ActivityPagination }>(`/marketplace/vendor_businesses/${business.id}/team_activity${suffix}`)
     setActivity(result.data)
+    setActivityPagination(result.pagination)
   }
 
   async function loadMembers() {
@@ -67,7 +72,7 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
     event.preventDefault()
     setError('')
     try {
-      await loadActivity(activityFilter, activitySearch)
+      await loadActivity(activityFilter, activitySearch, 1)
     } catch (err) {
       setError((err as Error).message)
     }
@@ -203,6 +208,13 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
             <span>{new Date(event.occurred_at).toLocaleString()}</span>
           </article>)}
         </div>}
+        <div className="vendor-team-activity-pagination" aria-label="Activity pagination">
+          <span>Page {activityPagination.current_page} of {Math.max(activityPagination.total_pages, 1)} · {activityPagination.total_count} events</span>
+          <div>
+            <button type="button" disabled={activityPagination.current_page <= 1} onClick={() => void loadActivity(activityFilter, activitySearch, activityPagination.current_page - 1)}>Previous</button>
+            <button type="button" disabled={activityPagination.current_page >= activityPagination.total_pages} onClick={() => void loadActivity(activityFilter, activitySearch, activityPagination.current_page + 1)}>Next</button>
+          </div>
+        </div>
       </section>
       <section className="vendor-coverage-section">
         <div className="vendor-coverage-heading"><h2><Users size={17} /> Business access</h2><p>Revoked memberships remain in the access history.</p></div>

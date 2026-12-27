@@ -8,8 +8,22 @@ module Api
         def index
           return render_forbidden unless %w[owner manager].include?(@actor_membership.role)
 
-          events = filtered_events.includes(:actor).recent.limit(50)
-          render json: { data: events.map { |event| serialize(event) } }
+          events = filtered_events.includes(:actor).recent
+          total_count = events.count
+          current_page = [ params[:page].to_i, 1 ].max
+          per_page = params[:per_page].present? ? params[:per_page].to_i.clamp(1, 100) : 25
+          total_pages = (total_count.to_f / per_page).ceil
+
+          events = events.limit(per_page).offset((current_page - 1) * per_page)
+          render json: {
+            data: events.map { |event| serialize(event) },
+            pagination: {
+              current_page: current_page,
+              per_page: per_page,
+              total_count: total_count,
+              total_pages: total_pages
+            }
+          }
         end
 
         private
@@ -28,12 +42,12 @@ module Api
               "first_name ILIKE :term OR last_name ILIKE :term",
               term: term
             ).select(:id)
-            events = events.where(
-              "vendor_team_activity_events.event_type ILIKE :term OR " \
-              "vendor_team_activity_events.metadata::text ILIKE :term OR " \
-              "vendor_team_activity_events.actor_id IN (:actor_ids)",
-              term: term, actor_ids: matching_actors
-            )
+            conditions = [
+              "vendor_team_activity_events.event_type ILIKE :term",
+              "vendor_team_activity_events.metadata::text ILIKE :term",
+              "vendor_team_activity_events.actor_id IN (:actor_ids)"
+            ].join(" OR ")
+            events = events.where(conditions, term: term, actor_ids: matching_actors)
           end
 
           events
