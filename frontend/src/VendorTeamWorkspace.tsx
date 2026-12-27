@@ -6,11 +6,13 @@ import './vendor-business-profiles.css'
 type Business = { id: string; name: string; role: string }
 type Member = { id: string; user_id: string; name: string; email: string; role: string; status: string; added_at: string }
 type Invitation = { id: string; email: string; role: string; status: string; created_at: string; expires_at: string }
+type Activity = { id: string; event_type: string; actor_name: string; metadata: Record<string, string>; occurred_at: string }
 type Props = { business: Business; onClose: () => void }
 
 export function VendorTeamWorkspace({ business, onClose }: Props) {
   const [members, setMembers] = useState<Member[]>([])
   const [invitations, setInvitations] = useState<Invitation[]>([])
+  const [activity, setActivity] = useState<Activity[]>([])
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<'staff' | 'manager'>('staff')
   const [email, setEmail] = useState('')
@@ -28,6 +30,8 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
       setMembers(result.data)
       const invitationResult = await api<{ data: Invitation[] }>(`/marketplace/vendor_businesses/${business.id}/team_invitations`)
       setInvitations(invitationResult.data)
+      const activityResult = await api<{ data: Activity[] }>(`/marketplace/vendor_businesses/${business.id}/team_activity`)
+      setActivity(activityResult.data)
     } catch (err) {
       setError((err as Error).message)
     } finally {
@@ -149,6 +153,15 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
             <div><strong>{invitation.email}</strong><span>{invitation.role} · expires {new Date(invitation.expires_at).toLocaleString()}</span></div>
             <span className={'vendor-app-status ' + invitation.status}>{invitation.status}</span>
             {invitation.status === 'pending' && <><button type="button" onClick={() => void manageInvitation(invitation, 'resend')}>Resend</button><button className="vendor-area-remove" type="button" onClick={() => void manageInvitation(invitation, 'revoke')}>Revoke</button></>}
+          </article>)}
+        </div>}
+      </section>
+      <section className="vendor-coverage-section">
+        <div className="vendor-coverage-heading"><h2>Recent team activity</h2><p>Changes to team access and invitations are recorded here.</p></div>
+        {activity.length === 0 ? <div className="vendor-profile-empty">No team activity yet.</div> : <div className="vendor-team-list">
+          {activity.map((event) => <article className="vendor-team-member" key={event.id}>
+            <div><strong>{event.event_type.replaceAll('_', ' ')}</strong><span>{event.actor_name} · {event.metadata.email || event.metadata.to_role || ''}</span></div>
+            <span>{new Date(event.occurred_at).toLocaleString()}</span>
           </article>)}
         </div>}
       </section>
