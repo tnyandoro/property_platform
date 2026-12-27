@@ -16,7 +16,7 @@ module Api
 
           email = params.require(:email).to_s.strip.downcase
           user = User.find_by(email: email)
-          return render json: { error: "An existing verified PropaKeep account is required." }, status: :unprocessable_entity unless user&.email_verified_at?
+          return render json: { error: "An existing verified PropaKeep account is required." }, status: :unprocessable_entity unless user&.email_verified_at.present?
           return render_forbidden if !owner? && params[:role].present? && params[:role] != "staff"
 
           role = params[:role].presence || "staff"
