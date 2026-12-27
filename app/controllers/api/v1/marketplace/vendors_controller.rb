@@ -2,7 +2,7 @@ module Api
   module V1
     module Marketplace
       class VendorsController < Api::V1::ApplicationController
-        skip_before_action :authenticate_user!, only: :index
+        skip_before_action :authenticate_user!, only: %i[index show]
         skip_before_action :require_management_workspace!
 
         DEFAULT_PER_PAGE = 20
@@ -34,6 +34,25 @@ module Api
                   .map { |category| { id: category.id, name: category.name } }
               }
             end
+          }
+        end
+
+        def show
+          vendor = VendorBusiness.active
+            .includes(:country, :service_categories, :vendor_reviews, vendor_service_areas: :country)
+            .find_by!(slug: params[:id])
+
+          render json: {
+            data: serialize_vendor(vendor).merge(
+              reviews: vendor.vendor_reviews.recent.limit(10).map do |review|
+                {
+                  id: review.id,
+                  rating: review.rating,
+                  comment: review.comment,
+                  created_at: review.created_at
+                }
+              end
+            )
           }
         end
 
