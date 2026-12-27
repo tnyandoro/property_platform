@@ -10,41 +10,42 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_190000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
 
   create_table "access_token_revocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.datetime "expires_at", null: false
     t.uuid "user_id", null: false
     t.string "token_id", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["expires_at"], name: "index_access_token_revocations_on_expires_at"
     t.index ["token_id"], name: "index_access_token_revocations_on_token_id", unique: true
     t.index ["user_id", "expires_at"], name: "index_access_token_revocations_on_user_id_and_expires_at"
+    t.index ["user_id"], name: "index_access_token_revocations_on_user_id"
   end
 
   create_table "active_storage_attachments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.string "name", null: false
+    t.string "record_type", null: false
+    t.uuid "record_id", null: false
     t.uuid "blob_id", null: false
     t.datetime "created_at", null: false
-    t.string "name", null: false
-    t.uuid "record_id", null: false
-    t.string "record_type", null: false
     t.index ["blob_id"], name: "index_active_storage_attachments_on_blob_id"
     t.index ["record_type", "record_id", "name", "blob_id"], name: "index_active_storage_attachments_uniqueness", unique: true
   end
 
   create_table "active_storage_blobs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.bigint "byte_size", null: false
-    t.string "checksum"
-    t.string "content_type"
-    t.datetime "created_at", null: false
-    t.string "filename", null: false
     t.string "key", null: false
+    t.string "filename", null: false
+    t.string "content_type"
     t.text "metadata"
     t.string "service_name", null: false
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.datetime "created_at", null: false
     t.index ["key"], name: "index_active_storage_blobs_on_key", unique: true
   end
 
@@ -55,23 +56,23 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   end
 
   create_table "audit_logs", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "action", null: false
-    t.uuid "actor_id"
-    t.uuid "auditable_id", null: false
-    t.string "auditable_type", null: false
-    t.jsonb "changes_payload", default: {}
-    t.datetime "created_at", null: false
-    t.string "ip_address"
-    t.datetime "occurred_at", null: false
     t.uuid "organization_id", null: false
-    t.datetime "updated_at", null: false
+    t.uuid "actor_id"
+    t.string "auditable_type", null: false
+    t.uuid "auditable_id", null: false
+    t.string "action", null: false
+    t.jsonb "changes_payload", default: {}
+    t.string "ip_address"
     t.string "user_agent"
+    t.datetime "occurred_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["actor_id"], name: "index_audit_logs_on_actor_id"
     t.index ["occurred_at"], name: "index_audit_logs_on_occurred_at"
     t.index ["organization_id", "actor_id"], name: "index_audit_logs_on_organization_id_and_actor_id"
     t.index ["organization_id", "auditable_type", "auditable_id"], name: "idx_audit_logs_on_org_auditable"
     t.index ["organization_id"], name: "index_audit_logs_on_organization_id"
-    t.check_constraint "action::text = ANY (ARRAY['create'::character varying::text, 'update'::character varying::text, 'destroy'::character varying::text, 'lock'::character varying::text, 'unlock'::character varying::text])", name: "audit_logs_action_check"
+    t.check_constraint "action::text = ANY (ARRAY['create'::character varying, 'update'::character varying, 'destroy'::character varying, 'lock'::character varying, 'unlock'::character varying]::text[])", name: "audit_logs_action_check"
   end
 
   create_table "buildings", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -126,21 +127,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.check_constraint "decimal_places >= 0 AND decimal_places <= 4", name: "currencies_decimal_places_range"
   end
 
-  create_table "damage_assessments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.decimal "agreed_cost", precision: 12, scale: 2
-    t.uuid "assessed_by_id", null: false
-    t.date "assessed_on", null: false
+  create_table "customer_saved_vendors", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "user_id", null: false
+    t.uuid "vendor_business_id", null: false
     t.datetime "created_at", null: false
-    t.text "description", null: false
-    t.decimal "estimated_cost", precision: 12, scale: 2
-    t.uuid "inspection_id"
-    t.uuid "inspection_item_id"
+    t.datetime "updated_at", null: false
+    t.index ["user_id", "created_at", "id"], name: "index_customer_saved_vendors_on_user_and_created_at"
+    t.index ["user_id", "vendor_business_id"], name: "index_customer_saved_vendors_on_user_and_vendor", unique: true
+    t.index ["user_id"], name: "index_customer_saved_vendors_on_user_id"
+    t.index ["vendor_business_id"], name: "index_customer_saved_vendors_on_vendor_business_id"
+  end
+
+  create_table "damage_assessments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "organization_id", null: false
     t.uuid "property_id", null: false
-    t.text "resolution_notes"
-    t.string "responsibility", default: "unknown", null: false
+    t.uuid "inspection_id"
+    t.uuid "inspection_item_id"
+    t.uuid "assessed_by_id", null: false
     t.string "severity", default: "minor", null: false
+    t.string "responsibility", default: "unknown", null: false
+    t.text "description", null: false
+    t.decimal "estimated_cost", precision: 12, scale: 2
+    t.decimal "agreed_cost", precision: 12, scale: 2
+    t.date "assessed_on", null: false
     t.string "status", default: "open", null: false
+    t.text "resolution_notes"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["assessed_by_id"], name: "index_damage_assessments_on_assessed_by_id"
     t.index ["inspection_id"], name: "index_damage_assessments_on_inspection_id"
@@ -149,32 +161,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["organization_id", "status"], name: "index_damage_assessments_on_organization_id_and_status"
     t.index ["organization_id"], name: "index_damage_assessments_on_organization_id"
     t.index ["property_id"], name: "index_damage_assessments_on_property_id"
-    t.check_constraint "responsibility::text = ANY (ARRAY['landlord'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'unknown'::character varying::text])", name: "damage_assessments_responsibility_check"
-    t.check_constraint "severity::text = ANY (ARRAY['minor'::character varying::text, 'moderate'::character varying::text, 'severe'::character varying::text, 'critical'::character varying::text])", name: "damage_assessments_severity_check"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'under_review'::character varying::text, 'agreed'::character varying::text, 'disputed'::character varying::text, 'resolved'::character varying::text, 'written_off'::character varying::text])", name: "damage_assessments_status_check"
+    t.check_constraint "responsibility::text = ANY (ARRAY['landlord'::character varying, 'tenant'::character varying, 'shared'::character varying, 'unknown'::character varying]::text[])", name: "damage_assessments_responsibility_check"
+    t.check_constraint "severity::text = ANY (ARRAY['minor'::character varying, 'moderate'::character varying, 'severe'::character varying, 'critical'::character varying]::text[])", name: "damage_assessments_severity_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'under_review'::character varying, 'agreed'::character varying, 'disputed'::character varying, 'resolved'::character varying, 'written_off'::character varying]::text[])", name: "damage_assessments_status_check"
   end
 
   create_table "documents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "content_type"
-    t.datetime "created_at", null: false
-    t.uuid "damage_assessment_id"
-    t.text "description"
-    t.string "document_type", null: false
-    t.integer "file_size_bytes"
-    t.uuid "inspection_id"
-    t.uuid "lease_id"
-    t.uuid "maintenance_financial_entry_id"
-    t.uuid "maintenance_request_id"
     t.uuid "organization_id", null: false
+    t.uuid "uploaded_by_id", null: false
     t.uuid "property_id"
+    t.uuid "lease_id"
+    t.uuid "inspection_id"
+    t.uuid "maintenance_request_id"
+    t.uuid "damage_assessment_id"
+    t.string "document_type", null: false
+    t.string "title", null: false
+    t.string "storage_key", null: false
+    t.string "content_type"
+    t.integer "file_size_bytes"
+    t.text "description"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.uuid "property_ownership_id"
+    t.uuid "maintenance_financial_entry_id"
+    t.string "visibility", default: "internal", null: false
     t.datetime "published_at"
     t.uuid "published_by_id"
-    t.string "storage_key", null: false
-    t.string "title", null: false
-    t.datetime "updated_at", null: false
-    t.uuid "uploaded_by_id", null: false
-    t.string "visibility", default: "internal", null: false
     t.index ["maintenance_financial_entry_id"], name: "index_documents_on_maintenance_financial_entry_id"
     t.index ["maintenance_request_id"], name: "index_documents_on_maintenance_request_id"
     t.index ["organization_id", "document_type"], name: "index_documents_on_organization_id_and_document_type"
@@ -188,7 +200,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["uploaded_by_id"], name: "index_documents_on_uploaded_by_id"
     t.check_constraint "property_id IS NOT NULL OR lease_id IS NOT NULL OR inspection_id IS NOT NULL OR maintenance_request_id IS NOT NULL OR maintenance_financial_entry_id IS NOT NULL OR damage_assessment_id IS NOT NULL OR property_ownership_id IS NOT NULL", name: "documents_must_have_parent"
     t.check_constraint "visibility::text <> 'tenant_visible'::text OR published_at IS NOT NULL AND published_by_id IS NOT NULL", name: "documents_publication_metadata_check"
-    t.check_constraint "visibility::text = ANY (ARRAY['internal'::character varying::text, 'tenant_visible'::character varying::text])", name: "documents_visibility_check"
+    t.check_constraint "visibility::text = ANY (ARRAY['internal'::character varying, 'tenant_visible'::character varying]::text[])", name: "documents_visibility_check"
   end
 
   create_table "inspection_amendments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -311,18 +323,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   end
 
   create_table "lease_extension_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.uuid "lease_id", null: false
-    t.uuid "lease_renewal_proposal_id"
-    t.text "message"
     t.uuid "organization_id", null: false
-    t.uuid "requested_by_id", null: false
-    t.date "requested_end_date"
-    t.datetime "responded_at"
-    t.uuid "responded_by_id"
-    t.text "response_notes"
-    t.string "status", default: "pending", null: false
+    t.uuid "lease_id", null: false
     t.uuid "tenant_profile_id", null: false
+    t.uuid "requested_by_id", null: false
+    t.uuid "responded_by_id"
+    t.uuid "lease_renewal_proposal_id"
+    t.date "requested_end_date"
+    t.text "message"
+    t.string "status", default: "pending", null: false
+    t.datetime "responded_at"
+    t.text "response_notes"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["lease_id"], name: "index_lease_extension_requests_on_lease_id"
     t.index ["lease_renewal_proposal_id"], name: "index_lease_extension_requests_on_lease_renewal_proposal_id"
@@ -332,28 +344,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["responded_by_id"], name: "index_lease_extension_requests_on_responded_by_id"
     t.index ["tenant_profile_id"], name: "index_lease_extension_requests_on_tenant_profile_id"
     t.check_constraint "(responded_at IS NULL) = (responded_by_id IS NULL)", name: "lease_extension_requests_response_metadata_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'proposal_created'::character varying::text, 'rejected'::character varying::text, 'withdrawn'::character varying::text, 'closed'::character varying::text])", name: "lease_extension_requests_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'proposal_created'::character varying, 'rejected'::character varying, 'withdrawn'::character varying, 'closed'::character varying]::text[])", name: "lease_extension_requests_status_check"
   end
 
   create_table "lease_renewal_proposals", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.uuid "created_by_id", null: false
-    t.uuid "document_id"
-    t.datetime "expires_at"
-    t.uuid "lease_id", null: false
     t.uuid "organization_id", null: false
+    t.uuid "lease_id", null: false
+    t.uuid "created_by_id", null: false
+    t.uuid "responded_by_id"
+    t.uuid "resulting_lease_id"
+    t.uuid "document_id"
+    t.integer "version_number", null: false
+    t.date "proposed_start_date", null: false
     t.date "proposed_end_date", null: false
     t.decimal "proposed_monthly_rent", precision: 15, scale: 2, null: false
-    t.date "proposed_start_date", null: false
-    t.text "proposed_terms"
     t.string "rent_currency", default: "ZAR", null: false
-    t.datetime "responded_at"
-    t.uuid "responded_by_id"
-    t.string "response_notes"
-    t.uuid "resulting_lease_id"
+    t.text "proposed_terms"
     t.string "status", default: "draft", null: false
+    t.datetime "expires_at"
+    t.datetime "responded_at"
+    t.string "response_notes"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.integer "version_number", null: false
     t.index ["created_by_id"], name: "index_lease_renewal_proposals_on_created_by_id"
     t.index ["document_id"], name: "index_lease_renewal_proposals_on_document_id"
     t.index ["lease_id", "version_number"], name: "idx_lease_renewal_proposals_version", unique: true
@@ -363,28 +375,28 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["resulting_lease_id"], name: "index_lease_renewal_proposals_on_resulting_lease_id", unique: true
     t.check_constraint "(responded_at IS NULL) = (responded_by_id IS NULL) OR status::text = 'expired'::text", name: "lease_renewal_proposals_response_metadata_check"
     t.check_constraint "rent_currency::text ~ '^[A-Z]{3}$'::text", name: "lease_renewal_proposals_currency_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'offered'::character varying::text, 'accepted'::character varying::text, 'rejected'::character varying::text, 'expired'::character varying::text, 'withdrawn'::character varying::text])", name: "lease_renewal_proposals_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'offered'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'expired'::character varying, 'withdrawn'::character varying]::text[])", name: "lease_renewal_proposals_status_check"
     t.check_constraint "version_number > 0 AND proposed_end_date >= proposed_start_date AND proposed_monthly_rent >= 0::numeric", name: "lease_renewal_proposals_terms_check"
   end
 
   create_table "leases", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
-    t.decimal "deposit_amount", precision: 15, scale: 2
-    t.date "end_date"
-    t.string "lease_type", default: "fixed_term", null: false
-    t.decimal "monthly_rent", precision: 15, scale: 2, null: false
-    t.integer "notice_period_days", default: 30
     t.uuid "organization_id", null: false
-    t.uuid "previous_lease_id"
     t.uuid "property_id", null: false
-    t.string "rent_currency", default: "ZAR"
-    t.date "signed_date"
-    t.date "start_date", null: false
-    t.string "status", default: "draft", null: false
-    t.uuid "tenant_id", null: false
-    t.text "terms_summary"
     t.uuid "unit_id", null: false
+    t.uuid "tenant_id", null: false
+    t.string "status", default: "draft", null: false
+    t.string "lease_type", default: "fixed_term", null: false
+    t.date "start_date", null: false
+    t.date "end_date"
+    t.date "signed_date"
+    t.decimal "monthly_rent", precision: 15, scale: 2, null: false
+    t.decimal "deposit_amount", precision: 15, scale: 2
+    t.string "rent_currency", default: "ZAR"
+    t.integer "notice_period_days", default: 30
+    t.text "terms_summary"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "previous_lease_id"
     t.index ["organization_id", "status"], name: "index_leases_on_organization_id_and_status"
     t.index ["organization_id", "tenant_id"], name: "index_leases_on_organization_id_and_tenant_id"
     t.index ["organization_id", "unit_id"], name: "index_leases_on_organization_id_and_unit_id"
@@ -393,8 +405,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["property_id"], name: "index_leases_on_property_id"
     t.index ["tenant_id"], name: "index_leases_on_tenant_id"
     t.index ["unit_id"], name: "index_leases_on_unit_id"
-    t.check_constraint "lease_type::text = ANY (ARRAY['fixed_term'::character varying::text, 'month_to_month'::character varying::text, 'periodic'::character varying::text])", name: "leases_lease_type_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'active'::character varying::text, 'expired'::character varying::text, 'terminated'::character varying::text, 'cancelled'::character varying::text])", name: "leases_status_check"
+    t.check_constraint "lease_type::text = ANY (ARRAY['fixed_term'::character varying, 'month_to_month'::character varying, 'periodic'::character varying]::text[])", name: "leases_lease_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'active'::character varying, 'expired'::character varying, 'terminated'::character varying, 'cancelled'::character varying]::text[])", name: "leases_status_check"
   end
 
   create_table "linkwa_checkouts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -416,12 +428,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.datetime "updated_at", null: false
     t.index ["external_payment_link_id"], name: "index_linkwa_checkouts_on_external_payment_link_id", unique: true, where: "(external_payment_link_id IS NOT NULL)"
     t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_on_organization_subscription_id"
-    t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY (ARRAY[('creating'::character varying)::text, ('pending'::character varying)::text]))"
+    t.index ["organization_subscription_id"], name: "index_linkwa_checkouts_one_pending_per_subscription", unique: true, where: "((status)::text = ANY ((ARRAY['creating'::character varying, 'pending'::character varying])::text[]))"
     t.check_constraint "amount_cents > 0", name: "linkwa_checkouts_amount_positive"
-    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying::text, 'annual'::character varying::text])", name: "linkwa_checkouts_billing_interval_check"
-    t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying::text, 'ZAR'::character varying::text])", name: "linkwa_checkouts_currency_check"
-    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying::text, 'growth'::character varying::text, 'professional'::character varying::text])", name: "linkwa_checkouts_plan_code_check"
-    t.check_constraint "status::text = ANY (ARRAY['creating'::character varying::text, 'pending'::character varying::text, 'paid'::character varying::text, 'review'::character varying::text, 'failed'::character varying::text, 'expired'::character varying::text, 'cancelled'::character varying::text])", name: "linkwa_checkouts_status_check"
+    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying, 'annual'::character varying]::text[])", name: "linkwa_checkouts_billing_interval_check"
+    t.check_constraint "currency::text = ANY (ARRAY['USD'::character varying, 'ZAR'::character varying]::text[])", name: "linkwa_checkouts_currency_check"
+    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying, 'growth'::character varying, 'professional'::character varying]::text[])", name: "linkwa_checkouts_plan_code_check"
+    t.check_constraint "status::text = ANY (ARRAY['creating'::character varying, 'pending'::character varying, 'paid'::character varying, 'review'::character varying, 'failed'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "linkwa_checkouts_status_check"
   end
 
   create_table "linkwa_payments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -442,25 +454,25 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["organization_subscription_id"], name: "index_linkwa_payments_on_organization_subscription_id"
     t.index ["payment_reference"], name: "index_linkwa_payments_on_payment_reference", unique: true
     t.check_constraint "amount_cents > 0", name: "linkwa_payments_amount_positive"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'paid'::character varying::text, 'review'::character varying::text])", name: "linkwa_payments_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'paid'::character varying, 'review'::character varying]::text[])", name: "linkwa_payments_status_check"
   end
 
   create_table "maintenance_cost_allocations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.decimal "allocated_amount", precision: 12, scale: 2, null: false
-    t.decimal "allocation_percentage", precision: 5, scale: 2
-    t.datetime "approved_at"
-    t.uuid "approved_by_id", null: false
-    t.datetime "created_at", null: false
-    t.string "currency", null: false
-    t.uuid "lease_id"
-    t.uuid "maintenance_request_id", null: false
     t.uuid "organization_id", null: false
+    t.uuid "maintenance_request_id", null: false
     t.uuid "party_id"
-    t.uuid "property_ownership_id"
-    t.text "rationale", null: false
+    t.uuid "approved_by_id", null: false
     t.string "responsible_party", null: false
     t.string "status", default: "approved", null: false
+    t.decimal "allocated_amount", precision: 12, scale: 2, null: false
+    t.string "currency", null: false
+    t.text "rationale", null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.decimal "allocation_percentage", precision: 5, scale: 2
+    t.datetime "approved_at"
+    t.uuid "lease_id"
+    t.uuid "property_ownership_id"
     t.index ["approved_by_id"], name: "index_maintenance_cost_allocations_on_approved_by_id"
     t.index ["lease_id"], name: "index_maintenance_cost_allocations_on_lease_id"
     t.index ["maintenance_request_id"], name: "index_maintenance_cost_allocations_on_maintenance_request_id"
@@ -470,32 +482,32 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["property_ownership_id"], name: "index_maintenance_cost_allocations_on_property_ownership_id"
     t.check_constraint "allocated_amount >= 0::numeric", name: "maintenance_cost_allocations_amount_check"
     t.check_constraint "allocation_percentage IS NULL OR allocation_percentage >= 0::numeric AND allocation_percentage <= 100::numeric", name: "maintenance_cost_allocations_percentage_check"
-    t.check_constraint "responsible_party::text = ANY (ARRAY['owner'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'other'::character varying::text, 'organization'::character varying::text, 'third_party'::character varying::text])", name: "maintenance_cost_allocations_party_check"
-    t.check_constraint "status::text = ANY (ARRAY['approved'::character varying::text, 'superseded'::character varying::text])", name: "maintenance_cost_allocations_status_check"
+    t.check_constraint "responsible_party::text = ANY (ARRAY['owner'::character varying, 'tenant'::character varying, 'shared'::character varying, 'other'::character varying, 'organization'::character varying, 'third_party'::character varying]::text[])", name: "maintenance_cost_allocations_party_check"
+    t.check_constraint "status::text = ANY (ARRAY['approved'::character varying, 'superseded'::character varying]::text[])", name: "maintenance_cost_allocations_status_check"
   end
 
   create_table "maintenance_financial_entries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.decimal "amount", precision: 12, scale: 2, null: false
-    t.datetime "created_at", null: false
-    t.string "currency", null: false
-    t.datetime "decision_at"
-    t.uuid "decision_by_id"
-    t.text "decision_reason"
-    t.date "due_on"
-    t.string "entry_type", null: false
-    t.uuid "invoice_id"
-    t.string "invoice_reference"
-    t.uuid "maintenance_request_id", null: false
-    t.text "notes"
-    t.date "occurred_on", null: false
     t.uuid "organization_id", null: false
+    t.uuid "maintenance_request_id", null: false
     t.uuid "party_id"
     t.uuid "recorded_by_id", null: false
+    t.string "entry_type", null: false
+    t.decimal "amount", precision: 12, scale: 2, null: false
+    t.string "currency", null: false
+    t.date "occurred_on", null: false
     t.string "reference"
-    t.string "status", default: "recorded", null: false
-    t.string "type"
+    t.text "notes"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "type"
+    t.string "status", default: "recorded", null: false
     t.date "valid_until"
+    t.date "due_on"
+    t.string "invoice_reference"
+    t.datetime "decision_at"
+    t.text "decision_reason"
+    t.uuid "decision_by_id"
+    t.uuid "invoice_id"
     t.index ["decision_by_id"], name: "index_maintenance_financial_entries_on_decision_by_id"
     t.index ["invoice_id"], name: "index_maintenance_financial_entries_on_invoice_id"
     t.index ["maintenance_request_id"], name: "idx_maintenance_entries_one_selected_quote", unique: true, where: "(((type)::text = 'MaintenanceQuote'::text) AND ((status)::text = 'selected'::text))"
@@ -506,26 +518,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["party_id"], name: "index_maintenance_financial_entries_on_party_id"
     t.index ["recorded_by_id"], name: "index_maintenance_financial_entries_on_recorded_by_id"
     t.check_constraint "amount >= 0::numeric", name: "maintenance_financial_entries_amount_check"
-    t.check_constraint "entry_type::text = ANY (ARRAY['quotation'::character varying::text, 'invoice'::character varying::text, 'payment'::character varying::text])", name: "maintenance_financial_entries_type_check"
-    t.check_constraint "status::text = ANY (ARRAY['recorded'::character varying::text, 'draft'::character varying::text, 'received'::character varying::text, 'selected'::character varying::text, 'rejected'::character varying::text, 'expired'::character varying::text, 'superseded'::character varying::text, 'approved'::character varying::text, 'partially_paid'::character varying::text, 'paid'::character varying::text, 'overdue'::character varying::text, 'disputed'::character varying::text, 'cancelled'::character varying::text, 'pending'::character varying::text, 'failed'::character varying::text])", name: "maintenance_financial_entries_status_check"
-    t.check_constraint "type IS NULL AND invoice_id IS NULL OR type::text = 'MaintenancePayment'::text AND invoice_id IS NOT NULL OR (type::text = ANY (ARRAY['MaintenanceQuote'::character varying::text, 'MaintenanceInvoice'::character varying::text])) AND invoice_id IS NULL", name: "maintenance_financial_entries_payment_invoice_check"
-    t.check_constraint "type IS NULL OR (type::text = ANY (ARRAY['MaintenanceQuote'::character varying::text, 'MaintenanceInvoice'::character varying::text, 'MaintenancePayment'::character varying::text]))", name: "maintenance_financial_entries_sti_type_check"
+    t.check_constraint "entry_type::text = ANY (ARRAY['quotation'::character varying, 'invoice'::character varying, 'payment'::character varying]::text[])", name: "maintenance_financial_entries_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['recorded'::character varying, 'draft'::character varying, 'received'::character varying, 'selected'::character varying, 'rejected'::character varying, 'expired'::character varying, 'superseded'::character varying, 'approved'::character varying, 'partially_paid'::character varying, 'paid'::character varying, 'overdue'::character varying, 'disputed'::character varying, 'cancelled'::character varying, 'pending'::character varying, 'failed'::character varying]::text[])", name: "maintenance_financial_entries_status_check"
+    t.check_constraint "type IS NULL AND invoice_id IS NULL OR type::text = 'MaintenancePayment'::text AND invoice_id IS NOT NULL OR (type::text = ANY (ARRAY['MaintenanceQuote'::character varying, 'MaintenanceInvoice'::character varying]::text[])) AND invoice_id IS NULL", name: "maintenance_financial_entries_payment_invoice_check"
+    t.check_constraint "type IS NULL OR (type::text = ANY (ARRAY['MaintenanceQuote'::character varying, 'MaintenanceInvoice'::character varying, 'MaintenancePayment'::character varying]::text[]))", name: "maintenance_financial_entries_sti_type_check"
     t.check_constraint "type IS NULL OR type::text = 'MaintenanceQuote'::text AND entry_type::text = 'quotation'::text OR type::text = 'MaintenanceInvoice'::text AND entry_type::text = 'invoice'::text OR type::text = 'MaintenancePayment'::text AND entry_type::text = 'payment'::text", name: "maintenance_financial_entries_sti_entry_type_check"
   end
 
   create_table "maintenance_request_updates", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "author_id", null: false
-    t.text "body", null: false
-    t.datetime "completed_at"
-    t.datetime "created_at", null: false
-    t.uuid "maintenance_request_id", null: false
     t.uuid "organization_id", null: false
-    t.datetime "published_at"
+    t.uuid "maintenance_request_id", null: false
+    t.uuid "author_id", null: false
     t.uuid "published_by_id"
-    t.datetime "scheduled_end_at"
-    t.datetime "scheduled_start_at"
-    t.string "status", default: "draft", null: false
     t.string "update_type", default: "update", null: false
+    t.string "status", default: "draft", null: false
+    t.text "body", null: false
+    t.datetime "scheduled_start_at"
+    t.datetime "scheduled_end_at"
+    t.datetime "completed_at"
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["author_id"], name: "index_maintenance_request_updates_on_author_id"
     t.index ["maintenance_request_id"], name: "index_maintenance_request_updates_on_maintenance_request_id"
@@ -533,61 +545,61 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["organization_id"], name: "index_maintenance_request_updates_on_organization_id"
     t.index ["published_by_id"], name: "index_maintenance_request_updates_on_published_by_id"
     t.check_constraint "(scheduled_start_at IS NULL OR scheduled_end_at IS NULL OR scheduled_end_at >= scheduled_start_at) AND (status::text <> 'published'::text OR published_at IS NOT NULL AND published_by_id IS NOT NULL)", name: "maintenance_request_updates_timing_publication_check"
-    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying::text, 'published'::character varying::text, 'withdrawn'::character varying::text])", name: "maintenance_request_updates_status_check"
-    t.check_constraint "update_type::text = ANY (ARRAY['status'::character varying::text, 'update'::character varying::text, 'scheduled_visit'::character varying::text, 'completion'::character varying::text])", name: "maintenance_request_updates_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'published'::character varying, 'withdrawn'::character varying]::text[])", name: "maintenance_request_updates_status_check"
+    t.check_constraint "update_type::text = ANY (ARRAY['status'::character varying, 'update'::character varying, 'scheduled_visit'::character varying, 'completion'::character varying]::text[])", name: "maintenance_request_updates_type_check"
   end
 
   create_table "maintenance_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "acknowledged_at"
-    t.decimal "actual_cost", precision: 12, scale: 2
-    t.datetime "actual_started_at"
-    t.text "approval_notes"
-    t.datetime "approved_at"
-    t.uuid "approved_by_id"
-    t.decimal "approved_cost", precision: 12, scale: 2
-    t.uuid "assigned_to_id"
-    t.text "cancellation_reason"
-    t.string "category"
-    t.string "classification", default: "undetermined", null: false
-    t.datetime "closed_at"
-    t.uuid "closed_by_id"
-    t.uuid "contractor_id"
-    t.datetime "created_at", null: false
-    t.string "currency", default: "ZAR", null: false
-    t.text "description"
-    t.decimal "estimated_cost", precision: 12, scale: 2
-    t.uuid "lease_id"
-    t.uuid "maintenance_schedule_id"
-    t.date "occurrence_on"
     t.uuid "organization_id", null: false
-    t.date "overdue_notified_for"
-    t.string "priority", default: "medium", null: false
     t.uuid "property_id", null: false
-    t.datetime "rejected_at"
-    t.uuid "rejected_by_id"
-    t.text "rejection_reason"
-    t.datetime "reported_at", null: false
-    t.uuid "reported_by_id", null: false
-    t.text "resolution_notes"
-    t.datetime "resolved_at"
-    t.text "responsibility_notes"
-    t.datetime "responsibility_reviewed_at"
-    t.uuid "responsibility_reviewed_by_id"
-    t.string "responsibility_status", default: "pending_review", null: false
+    t.uuid "unit_id"
     t.uuid "room_id"
-    t.date "scheduled_on"
-    t.uuid "source_damage_assessment_id"
+    t.uuid "reported_by_id", null: false
+    t.uuid "assigned_to_id"
+    t.string "title", null: false
+    t.text "description"
+    t.string "category"
+    t.string "priority", default: "medium", null: false
+    t.string "status", default: "open", null: false
+    t.datetime "reported_at", null: false
+    t.datetime "acknowledged_at"
+    t.datetime "resolved_at"
+    t.datetime "closed_at"
+    t.decimal "estimated_cost", precision: 12, scale: 2
+    t.decimal "actual_cost", precision: 12, scale: 2
+    t.text "resolution_notes"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.uuid "lease_id"
+    t.uuid "contractor_id"
     t.uuid "source_inspection_id"
     t.uuid "source_inspection_item_id"
+    t.uuid "source_damage_assessment_id"
+    t.uuid "maintenance_schedule_id"
+    t.uuid "approved_by_id"
+    t.uuid "responsibility_reviewed_by_id"
+    t.uuid "closed_by_id"
+    t.string "classification", default: "undetermined", null: false
+    t.string "responsibility_status", default: "pending_review", null: false
+    t.text "responsibility_notes"
+    t.text "approval_notes"
+    t.text "rejection_reason"
+    t.text "cancellation_reason"
     t.string "source_type", default: "manager", null: false
-    t.string "status", default: "open", null: false
-    t.string "suggested_responsibility", default: "unknown", null: false
+    t.date "scheduled_on"
     t.date "target_completion_on"
-    t.string "title", null: false
-    t.uuid "unit_id"
-    t.datetime "updated_at", null: false
-    t.datetime "verified_at"
+    t.datetime "actual_started_at"
+    t.date "occurrence_on"
+    t.decimal "approved_cost", precision: 12, scale: 2
+    t.string "currency", default: "ZAR", null: false
+    t.datetime "approved_at"
+    t.datetime "responsibility_reviewed_at"
+    t.string "suggested_responsibility", default: "unknown", null: false
+    t.uuid "rejected_by_id"
     t.uuid "verified_by_id"
+    t.datetime "rejected_at"
+    t.datetime "verified_at"
+    t.date "overdue_notified_for"
     t.index ["approved_by_id"], name: "index_maintenance_requests_on_approved_by_id"
     t.index ["assigned_to_id"], name: "index_maintenance_requests_on_assigned_to_id"
     t.index ["closed_by_id"], name: "index_maintenance_requests_on_closed_by_id"
@@ -610,45 +622,45 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["unit_id"], name: "index_maintenance_requests_on_unit_id"
     t.index ["verified_by_id"], name: "index_maintenance_requests_on_verified_by_id"
     t.check_constraint "(estimated_cost IS NULL OR estimated_cost >= 0::numeric) AND (approved_cost IS NULL OR approved_cost >= 0::numeric) AND (actual_cost IS NULL OR actual_cost >= 0::numeric)", name: "maintenance_requests_costs_check"
-    t.check_constraint "classification::text = ANY (ARRAY['wear_and_tear'::character varying::text, 'accidental_damage'::character varying::text, 'negligence'::character varying::text, 'misuse'::character varying::text, 'structural_deterioration'::character varying::text, 'preventative_maintenance'::character varying::text, 'breakdown'::character varying::text, 'improvement'::character varying::text, 'compliance_safety'::character varying::text, 'other'::character varying::text, 'undetermined'::character varying::text])", name: "maintenance_requests_classification_check"
-    t.check_constraint "priority::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text, 'urgent'::character varying::text])", name: "maintenance_requests_priority_check"
-    t.check_constraint "responsibility_status::text = ANY (ARRAY['pending_review'::character varying::text, 'approved'::character varying::text, 'disputed'::character varying::text])", name: "maintenance_requests_responsibility_status_check"
-    t.check_constraint "source_type::text = ANY (ARRAY['tenant_request'::character varying::text, 'schedule'::character varying::text, 'inspection'::character varying::text, 'damage_assessment'::character varying::text, 'manager'::character varying::text, 'other'::character varying::text])", name: "maintenance_requests_source_type_check"
-    t.check_constraint "status::text = ANY (ARRAY['open'::character varying::text, 'acknowledged'::character varying::text, 'awaiting_approval'::character varying::text, 'approved'::character varying::text, 'scheduled'::character varying::text, 'in_progress'::character varying::text, 'resolved'::character varying::text, 'closed'::character varying::text, 'rejected'::character varying::text, 'disputed'::character varying::text, 'cancelled'::character varying::text])", name: "maintenance_requests_status_check"
-    t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'organization'::character varying::text, 'third_party'::character varying::text, 'unknown'::character varying::text])", name: "maintenance_requests_suggested_responsibility_check"
+    t.check_constraint "classification::text = ANY (ARRAY['wear_and_tear'::character varying, 'accidental_damage'::character varying, 'negligence'::character varying, 'misuse'::character varying, 'structural_deterioration'::character varying, 'preventative_maintenance'::character varying, 'breakdown'::character varying, 'improvement'::character varying, 'compliance_safety'::character varying, 'other'::character varying, 'undetermined'::character varying]::text[])", name: "maintenance_requests_classification_check"
+    t.check_constraint "priority::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying]::text[])", name: "maintenance_requests_priority_check"
+    t.check_constraint "responsibility_status::text = ANY (ARRAY['pending_review'::character varying, 'approved'::character varying, 'disputed'::character varying]::text[])", name: "maintenance_requests_responsibility_status_check"
+    t.check_constraint "source_type::text = ANY (ARRAY['tenant_request'::character varying, 'schedule'::character varying, 'inspection'::character varying, 'damage_assessment'::character varying, 'manager'::character varying, 'other'::character varying]::text[])", name: "maintenance_requests_source_type_check"
+    t.check_constraint "status::text = ANY (ARRAY['open'::character varying, 'acknowledged'::character varying, 'awaiting_approval'::character varying, 'approved'::character varying, 'scheduled'::character varying, 'in_progress'::character varying, 'resolved'::character varying, 'closed'::character varying, 'rejected'::character varying, 'disputed'::character varying, 'cancelled'::character varying]::text[])", name: "maintenance_requests_status_check"
+    t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying, 'tenant'::character varying, 'shared'::character varying, 'organization'::character varying, 'third_party'::character varying, 'unknown'::character varying]::text[])", name: "maintenance_requests_suggested_responsibility_check"
   end
 
   create_table "maintenance_schedules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.uuid "assigned_to_id"
-    t.string "category"
-    t.string "classification", default: "undetermined", null: false
-    t.uuid "contractor_id"
-    t.datetime "created_at", null: false
-    t.uuid "created_by_id", null: false
-    t.string "currency", default: "ZAR", null: false
-    t.text "description"
-    t.date "ends_on"
-    t.decimal "estimated_cost", precision: 12, scale: 2
-    t.string "frequency", default: "once", null: false
-    t.string "generation_mode", default: "proposed", null: false
-    t.integer "interval_months"
-    t.string "interval_unit"
-    t.integer "interval_value"
-    t.date "last_overdue_notified_for"
-    t.date "last_reminder_sent_for"
-    t.date "next_due_on", null: false
     t.uuid "organization_id", null: false
-    t.string "priority", default: "medium", null: false
     t.uuid "property_id", null: false
-    t.integer "reminder_days", default: 7, null: false
-    t.uuid "room_id"
-    t.date "starts_on", null: false
-    t.string "status", default: "active", null: false
-    t.string "suggested_responsibility", default: "pending", null: false
-    t.date "target_completion_on"
-    t.string "title", null: false
     t.uuid "unit_id"
+    t.uuid "assigned_to_id"
+    t.uuid "contractor_id"
+    t.uuid "created_by_id", null: false
+    t.string "title", null: false
+    t.text "description"
+    t.string "category"
+    t.string "priority", default: "medium", null: false
+    t.string "classification", default: "undetermined", null: false
+    t.string "suggested_responsibility", default: "pending", null: false
+    t.string "frequency", default: "once", null: false
+    t.integer "interval_months"
+    t.date "starts_on", null: false
+    t.date "ends_on"
+    t.date "next_due_on", null: false
+    t.integer "reminder_days", default: 7, null: false
+    t.string "status", default: "active", null: false
+    t.string "generation_mode", default: "proposed", null: false
+    t.decimal "estimated_cost", precision: 12, scale: 2
+    t.string "currency", default: "ZAR", null: false
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.uuid "room_id"
+    t.integer "interval_value"
+    t.string "interval_unit"
+    t.date "target_completion_on"
+    t.date "last_reminder_sent_for"
+    t.date "last_overdue_notified_for"
     t.index ["assigned_to_id"], name: "index_maintenance_schedules_on_assigned_to_id"
     t.index ["contractor_id"], name: "index_maintenance_schedules_on_contractor_id"
     t.index ["created_by_id"], name: "index_maintenance_schedules_on_created_by_id"
@@ -658,18 +670,18 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["property_id"], name: "index_maintenance_schedules_on_property_id"
     t.index ["room_id"], name: "index_maintenance_schedules_on_room_id"
     t.index ["unit_id"], name: "index_maintenance_schedules_on_unit_id"
-    t.check_constraint "classification::text = ANY (ARRAY['wear_and_tear'::character varying::text, 'accidental_damage'::character varying::text, 'negligence'::character varying::text, 'misuse'::character varying::text, 'structural_deterioration'::character varying::text, 'preventative_maintenance'::character varying::text, 'breakdown'::character varying::text, 'improvement'::character varying::text, 'compliance_safety'::character varying::text, 'other'::character varying::text, 'undetermined'::character varying::text])", name: "maintenance_schedules_classification_check"
+    t.check_constraint "classification::text = ANY (ARRAY['wear_and_tear'::character varying, 'accidental_damage'::character varying, 'negligence'::character varying, 'misuse'::character varying, 'structural_deterioration'::character varying, 'preventative_maintenance'::character varying, 'breakdown'::character varying, 'improvement'::character varying, 'compliance_safety'::character varying, 'other'::character varying, 'undetermined'::character varying]::text[])", name: "maintenance_schedules_classification_check"
     t.check_constraint "estimated_cost IS NULL OR estimated_cost >= 0::numeric", name: "maintenance_schedules_estimated_cost_check"
     t.check_constraint "frequency::text <> 'custom'::text OR interval_months IS NOT NULL OR interval_value IS NOT NULL AND interval_unit IS NOT NULL", name: "maintenance_schedules_custom_interval_check"
-    t.check_constraint "frequency::text = ANY (ARRAY['once'::character varying::text, 'daily'::character varying::text, 'weekly'::character varying::text, 'monthly'::character varying::text, 'quarterly'::character varying::text, 'semi_annual'::character varying::text, 'annual'::character varying::text, 'custom'::character varying::text])", name: "maintenance_schedules_frequency_check"
-    t.check_constraint "generation_mode::text = ANY (ARRAY['automatic'::character varying::text, 'proposed'::character varying::text, 'reminder_only'::character varying::text])", name: "maintenance_schedules_generation_mode_check"
+    t.check_constraint "frequency::text = ANY (ARRAY['once'::character varying, 'daily'::character varying, 'weekly'::character varying, 'monthly'::character varying, 'quarterly'::character varying, 'semi_annual'::character varying, 'annual'::character varying, 'custom'::character varying]::text[])", name: "maintenance_schedules_frequency_check"
+    t.check_constraint "generation_mode::text = ANY (ARRAY['automatic'::character varying, 'proposed'::character varying, 'reminder_only'::character varying]::text[])", name: "maintenance_schedules_generation_mode_check"
     t.check_constraint "interval_months IS NULL OR interval_months > 0", name: "maintenance_schedules_interval_months_check"
-    t.check_constraint "interval_unit IS NULL OR (interval_unit::text = ANY (ARRAY['day'::character varying::text, 'week'::character varying::text, 'month'::character varying::text]))", name: "maintenance_schedules_interval_unit_check"
+    t.check_constraint "interval_unit IS NULL OR (interval_unit::text = ANY (ARRAY['day'::character varying, 'week'::character varying, 'month'::character varying]::text[]))", name: "maintenance_schedules_interval_unit_check"
     t.check_constraint "interval_value IS NULL OR interval_value > 0", name: "maintenance_schedules_interval_value_check"
-    t.check_constraint "priority::text = ANY (ARRAY['low'::character varying::text, 'medium'::character varying::text, 'high'::character varying::text, 'urgent'::character varying::text])", name: "maintenance_schedules_priority_check"
+    t.check_constraint "priority::text = ANY (ARRAY['low'::character varying, 'medium'::character varying, 'high'::character varying, 'urgent'::character varying]::text[])", name: "maintenance_schedules_priority_check"
     t.check_constraint "reminder_days >= 0", name: "maintenance_schedules_reminder_days_check"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'paused'::character varying::text, 'completed'::character varying::text])", name: "maintenance_schedules_status_check"
-    t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying::text, 'tenant'::character varying::text, 'shared'::character varying::text, 'other'::character varying::text, 'pending'::character varying::text, 'organization'::character varying::text, 'third_party'::character varying::text, 'unknown'::character varying::text])", name: "maintenance_schedules_responsibility_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'paused'::character varying, 'completed'::character varying]::text[])", name: "maintenance_schedules_status_check"
+    t.check_constraint "suggested_responsibility::text = ANY (ARRAY['owner'::character varying, 'tenant'::character varying, 'shared'::character varying, 'other'::character varying, 'pending'::character varying, 'organization'::character varying, 'third_party'::character varying, 'unknown'::character varying]::text[])", name: "maintenance_schedules_responsibility_check"
   end
 
   create_table "organization_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -680,9 +692,11 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["organization_id", "user_id"], name: "idx_organization_memberships_org_user", unique: true
+    t.index ["organization_id"], name: "index_organization_memberships_on_organization_id"
     t.index ["user_id", "status"], name: "index_organization_memberships_on_user_id_and_status"
-    t.check_constraint "role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "organization_memberships_role_check"
-    t.check_constraint "status::text = ANY (ARRAY['active'::character varying::text, 'suspended'::character varying::text, 'revoked'::character varying::text])", name: "organization_memberships_status_check"
+    t.index ["user_id"], name: "index_organization_memberships_on_user_id"
+    t.check_constraint "role::text = ANY (ARRAY['member'::character varying, 'administrator'::character varying]::text[])", name: "organization_memberships_role_check"
+    t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying, 'revoked'::character varying]::text[])", name: "organization_memberships_status_check"
   end
 
   create_table "organization_subscriptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -707,10 +721,31 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.string "checkout_url"
     t.index ["organization_id"], name: "index_organization_subscriptions_on_organization_id", unique: true
     t.index ["provider_payment_link_id"], name: "index_organization_subscriptions_on_provider_payment_link_id", unique: true
-    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying::text, 'annual'::character varying::text])", name: "organization_subscriptions_billing_interval_check"
-    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying::text, 'growth'::character varying::text, 'professional'::character varying::text, 'enterprise'::character varying::text])", name: "organization_subscriptions_plan_code_check"
+    t.check_constraint "billing_interval::text = ANY (ARRAY['monthly'::character varying, 'annual'::character varying]::text[])", name: "organization_subscriptions_billing_interval_check"
+    t.check_constraint "plan_code::text = ANY (ARRAY['starter'::character varying, 'growth'::character varying, 'professional'::character varying, 'enterprise'::character varying]::text[])", name: "organization_subscriptions_plan_code_check"
     t.check_constraint "price_cents >= 0", name: "organization_subscriptions_price_cents_check"
-    t.check_constraint "status::text = ANY (ARRAY['trialing'::character varying::text, 'active'::character varying::text, 'past_due'::character varying::text, 'expired'::character varying::text, 'cancelled'::character varying::text])", name: "organization_subscriptions_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['trialing'::character varying, 'active'::character varying, 'past_due'::character varying, 'expired'::character varying, 'cancelled'::character varying]::text[])", name: "organization_subscriptions_status_check"
+  end
+
+  create_table "organization_vendor_relationships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "organization_id", null: false
+    t.uuid "vendor_business_id", null: false
+    t.uuid "created_by_id", null: false
+    t.string "status", default: "pending", null: false
+    t.text "notes"
+    t.datetime "activated_at"
+    t.datetime "terminated_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["created_by_id"], name: "index_organization_vendor_relationships_on_created_by_id"
+    t.index ["organization_id", "status"], name: "idx_org_vendor_relationships_org_status"
+    t.index ["organization_id", "vendor_business_id"], name: "idx_org_vendor_relationships_unique_pair", unique: true
+    t.index ["organization_id"], name: "index_organization_vendor_relationships_on_organization_id"
+    t.index ["vendor_business_id", "status"], name: "idx_org_vendor_relationships_vendor_status"
+    t.index ["vendor_business_id"], name: "index_organization_vendor_relationships_on_vendor_business_id"
+    t.check_constraint "status::text = 'pending'::text AND activated_at IS NULL OR status::text <> 'pending'::text AND activated_at IS NOT NULL", name: "organization_vendor_relationships_activation_metadata_check"
+    t.check_constraint "status::text = 'terminated'::text AND terminated_at IS NOT NULL OR status::text <> 'terminated'::text AND terminated_at IS NULL", name: "organization_vendor_relationships_termination_metadata_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'active'::character varying, 'suspended'::character varying, 'terminated'::character varying]::text[])", name: "organization_vendor_relationships_status_check"
   end
 
   create_table "organizations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -731,16 +766,16 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   end
 
   create_table "party_accounts", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
     t.uuid "organization_id", null: false
+    t.uuid "user_id", null: false
     t.uuid "party_id", null: false
-    t.datetime "revoked_at"
+    t.uuid "verified_by_id"
     t.uuid "revoked_by_id"
     t.string "status", default: "pending_verification", null: false
-    t.datetime "updated_at", null: false
-    t.uuid "user_id", null: false
     t.datetime "verified_at"
-    t.uuid "verified_by_id"
+    t.datetime "revoked_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["organization_id", "user_id", "party_id"], name: "idx_party_accounts_org_user_party", unique: true
     t.index ["organization_id"], name: "index_party_accounts_on_organization_id"
     t.index ["party_id"], name: "index_party_accounts_on_party_id"
@@ -750,7 +785,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.check_constraint "(revoked_at IS NULL) = (revoked_by_id IS NULL)", name: "party_accounts_revocation_metadata_check"
     t.check_constraint "(status::text <> 'verified'::text OR verified_at IS NOT NULL) AND (status::text <> 'revoked'::text OR revoked_at IS NOT NULL)", name: "party_accounts_status_metadata_check"
     t.check_constraint "(verified_at IS NULL) = (verified_by_id IS NULL)", name: "party_accounts_verification_metadata_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending_verification'::character varying::text, 'verified'::character varying::text, 'revoked'::character varying::text])", name: "party_accounts_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending_verification'::character varying, 'verified'::character varying, 'revoked'::character varying]::text[])", name: "party_accounts_status_check"
   end
 
   create_table "password_reset_rate_limits", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -764,13 +799,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   end
 
   create_table "platform_administrator_grants", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
+    t.uuid "user_id", null: false
     t.uuid "granted_by_id", null: false
+    t.uuid "revoked_by_id"
     t.string "reason", null: false
     t.datetime "revoked_at"
-    t.uuid "revoked_by_id"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
-    t.uuid "user_id", null: false
     t.index ["granted_by_id"], name: "index_platform_administrator_grants_on_granted_by_id"
     t.index ["revoked_by_id"], name: "index_platform_administrator_grants_on_revoked_by_id"
     t.index ["user_id"], name: "idx_platform_admin_grants_active_user", unique: true, where: "(revoked_at IS NULL)"
@@ -787,7 +822,6 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.string "city"
     t.string "condition"
     t.string "country"
-    t.string "cover_photo_url"
     t.datetime "created_at", null: false
     t.decimal "current_value", precision: 15, scale: 2
     t.text "description"
@@ -804,13 +838,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.string "suburb"
     t.datetime "updated_at", null: false
     t.integer "year_established"
+    t.string "cover_photo_url"
     t.index ["organization_id", "name"], name: "index_properties_on_organization_id_and_name"
     t.index ["organization_id"], name: "index_properties_on_organization_id"
   end
 
   create_table "property_assignments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "assignment_type", null: false
-    t.string "capabilities", default: [], null: false, array: true
     t.datetime "created_at", null: false
     t.datetime "ends_at"
     t.uuid "organization_id", null: false
@@ -818,6 +852,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.datetime "starts_at", null: false
     t.datetime "updated_at", null: false
     t.uuid "user_id", null: false
+    t.string "capabilities", default: [], null: false, array: true
     t.index ["organization_id", "property_id", "user_id"], name: "idx_property_assignments_scope", unique: true
     t.index ["organization_id", "property_id"], name: "index_property_assignments_on_organization_id_and_property_id"
     t.index ["organization_id"], name: "index_property_assignments_on_organization_id"
@@ -852,9 +887,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   end
 
   create_table "property_ownerships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "conveyancer"
     t.datetime "created_at", null: false
-    t.string "currency"
     t.date "end_date"
     t.text "notes"
     t.uuid "organization_id", null: false
@@ -862,11 +895,13 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.uuid "party_id", null: false
     t.uuid "property_id", null: false
     t.date "start_date", null: false
-    t.string "transfer_reference"
     t.string "transfer_type"
     t.decimal "transfer_value", precision: 15, scale: 2
     t.datetime "updated_at", null: false
     t.decimal "valuation_at_transfer", precision: 15, scale: 2
+    t.string "currency"
+    t.string "transfer_reference"
+    t.string "conveyancer"
     t.string "verification_status", default: "unverified", null: false
     t.datetime "verified_at"
     t.uuid "verified_by_id"
@@ -879,26 +914,26 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["property_id"], name: "index_property_ownerships_on_property_id"
     t.index ["verified_by_id"], name: "index_property_ownerships_on_verified_by_id"
     t.check_constraint "ownership_percentage > 0::numeric AND ownership_percentage <= 100::numeric", name: "property_ownerships_ownership_percentage_range"
-    t.check_constraint "verification_status::text = ANY (ARRAY['unverified'::character varying::text, 'pending_review'::character varying::text, 'verified'::character varying::text])", name: "property_ownerships_verification_status_check"
+    t.check_constraint "verification_status::text = ANY (ARRAY['unverified'::character varying, 'pending_review'::character varying, 'verified'::character varying]::text[])", name: "property_ownerships_verification_status_check"
   end
 
   create_table "property_photos", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.string "caption"
-    t.datetime "created_at", null: false
     t.uuid "organization_id", null: false
-    t.integer "position", default: 0, null: false
     t.uuid "property_id", null: false
-    t.datetime "published_at"
-    t.uuid "published_by_id"
-    t.datetime "updated_at", null: false
     t.uuid "uploaded_by_id", null: false
+    t.uuid "published_by_id"
+    t.string "caption"
     t.string "visibility", default: "internal", null: false
+    t.integer "position", default: 0, null: false
+    t.datetime "published_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
     t.index ["organization_id", "property_id", "visibility", "position"], name: "idx_property_photos_tenant_visibility"
     t.index ["organization_id"], name: "index_property_photos_on_organization_id"
     t.index ["property_id"], name: "index_property_photos_on_property_id"
     t.index ["published_by_id"], name: "index_property_photos_on_published_by_id"
     t.index ["uploaded_by_id"], name: "index_property_photos_on_uploaded_by_id"
-    t.check_constraint "(visibility::text = ANY (ARRAY['internal'::character varying::text, 'tenant_visible'::character varying::text])) AND \"position\" >= 0", name: "property_photos_visibility_position_check"
+    t.check_constraint "(visibility::text = ANY (ARRAY['internal'::character varying, 'tenant_visible'::character varying]::text[])) AND \"position\" >= 0", name: "property_photos_visibility_position_check"
     t.check_constraint "visibility::text <> 'tenant_visible'::text OR published_at IS NOT NULL AND published_by_id IS NOT NULL", name: "property_photos_publication_metadata_check"
   end
 
@@ -1067,21 +1102,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   end
 
   create_table "tenant_invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "accepted_at"
-    t.uuid "accepted_user_id"
-    t.datetime "created_at", null: false
-    t.datetime "expired_at"
-    t.datetime "expires_at", null: false
-    t.uuid "invited_by_id", null: false
-    t.uuid "lease_id", null: false
     t.uuid "organization_id", null: false
-    t.uuid "property_id", null: false
-    t.datetime "revoked_at"
-    t.uuid "revoked_by_id"
-    t.string "status", default: "pending", null: false
-    t.string "target_email", null: false
     t.uuid "tenant_party_id", null: false
+    t.uuid "property_id", null: false
+    t.uuid "lease_id", null: false
+    t.uuid "invited_by_id", null: false
+    t.uuid "accepted_user_id"
+    t.uuid "revoked_by_id"
+    t.string "target_email", null: false
     t.string "token_digest", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "accepted_at"
+    t.datetime "revoked_at"
+    t.datetime "expired_at"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["accepted_user_id"], name: "index_tenant_invitations_on_accepted_user_id"
     t.index ["invited_by_id"], name: "index_tenant_invitations_on_invited_by_id"
@@ -1095,21 +1130,21 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.check_constraint "(accepted_at IS NULL) = (accepted_user_id IS NULL)", name: "tenant_invitations_acceptance_metadata_check"
     t.check_constraint "(revoked_at IS NULL) = (revoked_by_id IS NULL)", name: "tenant_invitations_revocation_metadata_check"
     t.check_constraint "(status::text <> 'accepted'::text OR accepted_at IS NOT NULL) AND (status::text <> 'revoked'::text OR revoked_at IS NOT NULL) AND (status::text <> 'expired'::text OR expired_at IS NOT NULL)", name: "tenant_invitations_status_metadata_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text, 'revoked'::character varying::text, 'expired'::character varying::text])", name: "tenant_invitations_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying, 'revoked'::character varying, 'expired'::character varying]::text[])", name: "tenant_invitations_status_check"
   end
 
   create_table "tenant_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.text "body", null: false
-    t.datetime "created_at", null: false
-    t.uuid "lease_extension_request_id"
+    t.uuid "organization_id", null: false
+    t.uuid "tenant_profile_id", null: false
     t.uuid "lease_id"
     t.uuid "lease_renewal_proposal_id"
+    t.uuid "lease_extension_request_id"
     t.uuid "maintenance_request_update_id"
     t.string "notification_type", null: false
-    t.uuid "organization_id", null: false
-    t.datetime "read_at"
-    t.uuid "tenant_profile_id", null: false
     t.string "title", null: false
+    t.text "body", null: false
+    t.datetime "read_at"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.string "email_delivery_status", default: "not_requested", null: false
     t.datetime "email_delivered_at"
@@ -1121,17 +1156,17 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.index ["organization_id", "tenant_profile_id", "created_at"], name: "idx_tenant_notifications_profile"
     t.index ["organization_id"], name: "index_tenant_notifications_on_organization_id"
     t.index ["tenant_profile_id"], name: "index_tenant_notifications_on_tenant_profile_id"
-    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying::text, 'pending'::character varying::text, 'delivered'::character varying::text, 'failed'::character varying::text, 'skipped'::character varying::text])", name: "tenant_notifications_email_delivery_status_check"
-    t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying::text, 'lease_renewal_proposal'::character varying::text, 'lease_extension_request'::character varying::text, 'maintenance_request_update'::character varying::text])", name: "tenant_notifications_type_check"
+    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying, 'pending'::character varying, 'delivered'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "tenant_notifications_email_delivery_status_check"
+    t.check_constraint "notification_type::text = ANY (ARRAY['lease_expiring'::character varying, 'lease_renewal_proposal'::character varying, 'lease_extension_request'::character varying, 'maintenance_request_update'::character varying]::text[])", name: "tenant_notifications_type_check"
     t.check_constraint "num_nonnulls(lease_id, lease_renewal_proposal_id, lease_extension_request_id, maintenance_request_update_id) = 1", name: "tenant_notifications_single_source_check"
   end
 
   create_table "tenant_profiles", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.datetime "created_at", null: false
     t.uuid "organization_id", null: false
     t.uuid "party_account_id", null: false
-    t.string "phone_number"
     t.string "tenant_reference"
+    t.string "phone_number"
+    t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
     t.index ["organization_id", "tenant_reference"], name: "idx_tenant_profiles_org_reference", unique: true, where: "(tenant_reference IS NOT NULL)"
     t.index ["organization_id"], name: "index_tenant_profiles_on_organization_id"
@@ -1172,23 +1207,106 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   create_table "users", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.datetime "created_at", null: false
     t.string "email", null: false
-    t.datetime "email_verified_at"
     t.string "first_name", null: false
     t.string "last_name", null: false
     t.uuid "organization_id"
-    t.string "organization_role", default: "member", null: false
     t.string "password_digest"
     t.datetime "updated_at", null: false
-    t.datetime "password_changed_at"
-    t.datetime "password_reset_sent_at"
-    t.datetime "email_verification_sent_at"
-    t.string "email_verification_token_digest"
+    t.string "organization_role", default: "member", null: false
+    t.datetime "email_verified_at"
     t.string "password_reset_token_digest"
+    t.datetime "password_reset_sent_at"
+    t.datetime "password_changed_at"
+    t.string "email_verification_token_digest"
+    t.datetime "email_verification_sent_at"
     t.index ["email_verification_token_digest"], name: "index_users_on_email_verification_token_digest", unique: true
     t.index ["organization_id", "email"], name: "index_users_on_organization_id_and_email", unique: true
     t.index ["organization_id"], name: "index_users_on_organization_id"
     t.index ["password_reset_token_digest"], name: "index_users_on_password_reset_token_digest", unique: true
-    t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying::text, 'administrator'::character varying::text])", name: "users_organization_role_check"
+    t.check_constraint "organization_role::text = ANY (ARRAY['member'::character varying, 'administrator'::character varying]::text[])", name: "users_organization_role_check"
+  end
+
+  create_table "vendor_appointment_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_appointment_id", null: false
+    t.string "event_type", null: false
+    t.string "recipient_type", null: false
+    t.string "recipient_email", null: false
+    t.string "recipient_name", null: false
+    t.string "email_delivery_status", default: "pending", null: false
+    t.datetime "email_delivered_at"
+    t.text "email_delivery_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "reminder_for"
+    t.index ["vendor_appointment_id", "event_type", "recipient_email", "reminder_for"], name: "idx_vendor_appointment_reminders_unique", unique: true, where: "((event_type)::text = ANY ((ARRAY['reminder_24_hours'::character varying, 'reminder_1_hour'::character varying])::text[]))"
+    t.index ["vendor_appointment_id", "event_type", "recipient_email"], name: "idx_vendor_appointment_notifications_reschedules"
+    t.index ["vendor_appointment_id", "event_type", "recipient_email"], name: "idx_vendor_appointment_notifications_unique_status", unique: true, where: "((event_type)::text = ANY ((ARRAY['requested'::character varying, 'confirmed'::character varying, 'declined'::character varying, 'cancelled'::character varying])::text[]))"
+    t.index ["vendor_appointment_id"], name: "idx_on_vendor_appointment_id_aa86b40c7e"
+    t.check_constraint "email_delivery_status::text = ANY (ARRAY['pending'::character varying, 'delivered'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "vendor_appointment_notifications_delivery_status_check"
+    t.check_constraint "event_type::text = ANY (ARRAY['requested'::character varying, 'confirmed'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'reschedule_requested'::character varying, 'reschedule_accepted'::character varying, 'reschedule_declined'::character varying, 'reminder_24_hours'::character varying, 'reminder_1_hour'::character varying, 'customer_feedback_received'::character varying, 'vendor_feedback_responded'::character varying, 'customer_cancelled'::character varying]::text[])", name: "vendor_appointment_notifications_event_check"
+    t.check_constraint "recipient_type::text = ANY (ARRAY['vendor'::character varying, 'customer'::character varying]::text[])", name: "vendor_appointment_notifications_recipient_type_check"
+  end
+
+  create_table "vendor_appointments", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "user_id"
+    t.string "customer_name", limit: 120, null: false
+    t.string "customer_email", limit: 254, null: false
+    t.string "customer_phone", limit: 40, null: false
+    t.string "subject", limit: 180, null: false
+    t.text "message"
+    t.datetime "starts_at", null: false
+    t.integer "duration_minutes", default: 60, null: false
+    t.string "status", default: "requested", null: false
+    t.text "vendor_response"
+    t.datetime "responded_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.datetime "reschedule_requested_starts_at"
+    t.integer "reschedule_requested_duration_minutes"
+    t.datetime "reschedule_requested_at"
+    t.integer "customer_rating"
+    t.text "customer_feedback"
+    t.text "vendor_feedback_response"
+    t.datetime "vendor_feedback_responded_at"
+    t.text "cancellation_reason"
+    t.string "cancellation_initiator"
+    t.index ["user_id", "created_at"], name: "index_vendor_appointments_on_user_id_and_created_at"
+    t.index ["user_id"], name: "index_vendor_appointments_on_user_id"
+    t.index ["vendor_business_id", "starts_at", "status"], name: "idx_vendor_appointments_schedule"
+    t.index ["vendor_business_id"], name: "index_vendor_appointments_on_vendor_business_id"
+    t.check_constraint "(status::text = ANY (ARRAY['requested'::character varying, 'confirmed'::character varying]::text[])) AND responded_at IS NULL OR (status::text = ANY (ARRAY['declined'::character varying, 'cancelled'::character varying, 'completed'::character varying]::text[])) OR responded_at IS NOT NULL", name: "vendor_appointments_response_metadata_check"
+    t.check_constraint "duration_minutes >= 15 AND duration_minutes <= 480", name: "vendor_appointments_duration_check"
+    t.check_constraint "reschedule_requested_starts_at IS NULL AND reschedule_requested_duration_minutes IS NULL AND reschedule_requested_at IS NULL OR reschedule_requested_starts_at IS NOT NULL AND reschedule_requested_duration_minutes >= 15 AND reschedule_requested_duration_minutes <= 480 AND reschedule_requested_at IS NOT NULL", name: "vendor_appointments_reschedule_metadata_check"
+    t.check_constraint "status::text = ANY (ARRAY['requested'::character varying, 'confirmed'::character varying, 'declined'::character varying, 'cancelled'::character varying, 'completed'::character varying]::text[])", name: "vendor_appointments_status_check"
+  end
+
+  create_table "vendor_availability_exceptions", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.date "exception_on", null: false
+    t.boolean "available", default: false, null: false
+    t.time "starts_at"
+    t.time "ends_at"
+    t.string "note", limit: 240
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["vendor_business_id", "exception_on"], name: "idx_vendor_availability_exceptions_unique_date", unique: true
+    t.index ["vendor_business_id"], name: "index_vendor_availability_exceptions_on_vendor_business_id"
+    t.check_constraint "available = false AND starts_at IS NULL AND ends_at IS NULL OR available = true AND starts_at IS NOT NULL AND ends_at IS NOT NULL AND starts_at < ends_at", name: "vendor_availability_exceptions_window_check"
+  end
+
+  create_table "vendor_availability_rules", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.integer "weekday", null: false
+    t.time "starts_at", null: false
+    t.time "ends_at", null: false
+    t.boolean "active", default: true, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["vendor_business_id", "weekday", "active"], name: "idx_vendor_availability_rules_lookup"
+    t.index ["vendor_business_id"], name: "index_vendor_availability_rules_on_vendor_business_id"
+    t.check_constraint "starts_at < ends_at", name: "vendor_availability_rules_time_order_check"
+    t.check_constraint "weekday >= 0 AND weekday <= 6", name: "vendor_availability_rules_weekday_check"
   end
 
   create_table "vendor_businesses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1202,12 +1320,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.uuid "registration_country_id"
     t.string "contact_email", null: false
     t.string "contact_phone", null: false
-    t.string "time_zone", default: "UTC", null: false
     t.string "website_url"
     t.string "status", default: "pending", null: false
     t.datetime "verified_at"
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.string "time_zone", default: "Africa/Johannesburg", null: false
     t.index ["country_id"], name: "index_vendor_businesses_on_country_id"
     t.index ["registration_country_id", "registration_number"], name: "idx_vendor_businesses_registration_identity", unique: true, where: "(registration_number IS NOT NULL)"
     t.index ["registration_country_id"], name: "index_vendor_businesses_on_registration_country_id"
@@ -1218,9 +1336,50 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.check_constraint "status::text = 'verified'::text AND verified_at IS NOT NULL OR status::text <> 'verified'::text AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'verified'::character varying, 'rejected'::character varying, 'suspended'::character varying]::text[])", name: "vendor_businesses_status_check"
   end
+
+  create_table "vendor_enquiries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "service_category_id"
+    t.uuid "organization_id"
+    t.uuid "property_id"
+    t.uuid "user_id"
+    t.string "contact_name", null: false
+    t.string "contact_email", null: false
+    t.string "contact_phone", null: false
+    t.string "subject", null: false
+    t.text "message", null: false
+    t.string "status", default: "new", null: false
+    t.string "source", default: "marketplace", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["organization_id"], name: "index_vendor_enquiries_on_organization_id"
+    t.index ["property_id"], name: "index_vendor_enquiries_on_property_id"
+    t.index ["service_category_id"], name: "index_vendor_enquiries_on_service_category_id"
+    t.index ["user_id", "created_at"], name: "index_vendor_enquiries_on_user_id_and_created_at"
+    t.index ["user_id"], name: "index_vendor_enquiries_on_user_id"
+    t.index ["vendor_business_id", "status", "created_at"], name: "idx_vendor_enquiries_vendor_status_created"
+    t.index ["vendor_business_id"], name: "index_vendor_enquiries_on_vendor_business_id"
+    t.check_constraint "property_id IS NULL OR organization_id IS NOT NULL", name: "vendor_enquiries_property_organization_check"
+    t.check_constraint "source::text = ANY (ARRAY['marketplace'::character varying, 'property'::character varying, 'organization'::character varying]::text[])", name: "vendor_enquiries_source_check"
+    t.check_constraint "status::text = ANY (ARRAY['new'::character varying, 'in_progress'::character varying, 'quoted'::character varying, 'won'::character varying, 'lost'::character varying, 'closed'::character varying]::text[])", name: "vendor_enquiries_status_check"
+  end
+
+  create_table "vendor_enquiry_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_enquiry_id", null: false
+    t.uuid "vendor_membership_id", null: false
+    t.string "email_delivery_status", default: "not_requested", null: false
+    t.datetime "email_delivered_at"
+    t.text "email_delivery_error"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["vendor_enquiry_id", "vendor_membership_id"], name: "idx_vendor_enquiry_notifications_recipient", unique: true
+    t.index ["vendor_enquiry_id"], name: "index_vendor_enquiry_notifications_on_vendor_enquiry_id"
+    t.index ["vendor_membership_id", "created_at"], name: "idx_vendor_enquiry_notifications_membership"
+    t.index ["vendor_membership_id"], name: "index_vendor_enquiry_notifications_on_vendor_membership_id"
+    t.check_constraint "email_delivery_status::text = ANY (ARRAY['not_requested'::character varying, 'pending'::character varying, 'delivered'::character varying, 'failed'::character varying, 'skipped'::character varying]::text[])", name: "vendor_enquiry_notifications_delivery_status_check"
+  end
+
   create_table "vendor_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
-    t.boolean "email_enquiry_notifications", default: true, null: false
-    t.boolean "email_appointment_notifications", default: true, null: false
     t.uuid "vendor_business_id", null: false
     t.uuid "user_id", null: false
     t.uuid "added_by_id"
@@ -1228,6 +1387,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.string "status", default: "active", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.boolean "email_enquiry_notifications", default: true, null: false
+    t.boolean "email_appointment_notifications", default: true, null: false
     t.index ["added_by_id"], name: "index_vendor_memberships_on_added_by_id"
     t.index ["user_id", "status"], name: "idx_vendor_memberships_user_status"
     t.index ["user_id"], name: "index_vendor_memberships_on_user_id"
@@ -1238,6 +1399,175 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
     t.check_constraint "status::text = ANY (ARRAY['active'::character varying, 'suspended'::character varying, 'revoked'::character varying]::text[])", name: "vendor_memberships_status_check"
   end
 
+  create_table "vendor_portfolio_items", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "service_category_id"
+    t.string "title", limit: 160, null: false
+    t.text "description"
+    t.date "completed_on"
+    t.integer "position", default: 0, null: false
+    t.datetime "published_at"
+    t.uuid "published_by_id"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["published_by_id"], name: "index_vendor_portfolio_items_on_published_by_id"
+    t.index ["service_category_id"], name: "index_vendor_portfolio_items_on_service_category_id"
+    t.index ["vendor_business_id", "position", "created_at"], name: "idx_vendor_portfolio_items_order"
+    t.index ["vendor_business_id"], name: "index_vendor_portfolio_items_on_vendor_business_id"
+    t.check_constraint "\"position\" >= 0", name: "vendor_portfolio_items_position_nonnegative"
+    t.check_constraint "published_at IS NULL AND published_by_id IS NULL OR published_at IS NOT NULL AND published_by_id IS NOT NULL", name: "vendor_portfolio_items_publication_metadata"
+  end
+
+  create_table "vendor_quotes", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_enquiry_id", null: false
+    t.uuid "vendor_membership_id", null: false
+    t.uuid "currency_id", null: false
+    t.integer "amount_minor_units", null: false
+    t.text "description", null: false
+    t.text "terms"
+    t.string "status", default: "draft", null: false
+    t.datetime "expires_at"
+    t.datetime "sent_at"
+    t.datetime "responded_at"
+    t.text "response_note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["currency_id"], name: "index_vendor_quotes_on_currency_id"
+    t.index ["vendor_enquiry_id", "created_at"], name: "index_vendor_quotes_on_vendor_enquiry_id_and_created_at"
+    t.index ["vendor_enquiry_id"], name: "index_vendor_quotes_on_vendor_enquiry_id"
+    t.index ["vendor_membership_id", "status"], name: "index_vendor_quotes_on_vendor_membership_id_and_status"
+    t.index ["vendor_membership_id"], name: "index_vendor_quotes_on_vendor_membership_id"
+    t.check_constraint "(status::text = ANY (ARRAY['accepted'::character varying, 'rejected'::character varying]::text[])) AND responded_at IS NOT NULL OR (status::text <> ALL (ARRAY['accepted'::character varying, 'rejected'::character varying]::text[])) AND responded_at IS NULL", name: "vendor_quotes_response_metadata_check"
+    t.check_constraint "amount_minor_units > 0", name: "vendor_quotes_amount_positive"
+    t.check_constraint "status::text = 'draft'::text AND sent_at IS NULL OR status::text <> 'draft'::text AND sent_at IS NOT NULL", name: "vendor_quotes_sent_metadata_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'sent'::character varying, 'accepted'::character varying, 'rejected'::character varying, 'expired'::character varying, 'withdrawn'::character varying]::text[])", name: "vendor_quotes_status_check"
+  end
+
+  create_table "vendor_reviews", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_work_order_id", null: false
+    t.uuid "vendor_business_id", null: false
+    t.uuid "user_id", null: false
+    t.integer "rating", null: false
+    t.text "comment"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_vendor_reviews_on_user_id"
+    t.index ["vendor_business_id", "created_at"], name: "index_vendor_reviews_on_vendor_business_id_and_created_at"
+    t.index ["vendor_business_id"], name: "index_vendor_reviews_on_vendor_business_id"
+    t.index ["vendor_work_order_id"], name: "index_vendor_reviews_on_vendor_work_order_id", unique: true
+    t.check_constraint "char_length(comment) <= 2000", name: "vendor_reviews_comment_length_check"
+    t.check_constraint "rating >= 1 AND rating <= 5", name: "vendor_reviews_rating_check"
+  end
+
+  create_table "vendor_service_areas", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "country_id", null: false
+    t.string "region"
+    t.string "city"
+    t.string "suburb"
+    t.string "postal_code"
+    t.decimal "coverage_radius_km", precision: 8, scale: 2
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.decimal "latitude", precision: 10, scale: 7
+    t.decimal "longitude", precision: 10, scale: 7
+    t.index "vendor_business_id, country_id, lower((COALESCE(region, ''::character varying))::text), lower((COALESCE(city, ''::character varying))::text), lower((COALESCE(suburb, ''::character varying))::text), lower((COALESCE(postal_code, ''::character varying))::text)", name: "idx_vendor_service_areas_unique_location", unique: true
+    t.index ["country_id", "region", "city"], name: "idx_vendor_service_areas_geographic_lookup"
+    t.index ["country_id"], name: "index_vendor_service_areas_on_country_id"
+    t.index ["vendor_business_id"], name: "index_vendor_service_areas_on_vendor_business_id"
+    t.check_constraint "coverage_radius_km IS NULL OR coverage_radius_km > 0::numeric", name: "vendor_service_areas_positive_radius_check"
+    t.check_constraint "latitude IS NULL AND longitude IS NULL OR latitude IS NOT NULL AND longitude IS NOT NULL", name: "vendor_service_areas_coordinate_pair_check"
+    t.check_constraint "latitude IS NULL OR latitude >= '-90'::integer::numeric AND latitude <= 90::numeric", name: "vendor_service_areas_latitude_range_check"
+    t.check_constraint "longitude IS NULL OR longitude >= '-180'::integer::numeric AND longitude <= 180::numeric", name: "vendor_service_areas_longitude_range_check"
+  end
+
+  create_table "vendor_service_categories", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "service_category_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["service_category_id", "vendor_business_id"], name: "idx_vendor_service_categories_category_vendor"
+    t.index ["service_category_id"], name: "index_vendor_service_categories_on_service_category_id"
+    t.index ["vendor_business_id", "service_category_id"], name: "idx_vendor_service_categories_unique_pair", unique: true
+    t.index ["vendor_business_id"], name: "index_vendor_service_categories_on_vendor_business_id"
+  end
+
+  create_table "vendor_team_activity_events", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "actor_id"
+    t.string "event_type", null: false
+    t.string "subject_type", null: false
+    t.uuid "subject_id", null: false
+    t.jsonb "metadata", default: {}, null: false
+    t.datetime "occurred_at", null: false
+    t.index ["actor_id"], name: "index_vendor_team_activity_events_on_actor_id"
+    t.index ["subject_type", "subject_id"], name: "idx_vendor_team_activity_subject"
+    t.index ["vendor_business_id", "occurred_at", "id"], name: "idx_vendor_team_activity_business_time"
+    t.index ["vendor_business_id"], name: "index_vendor_team_activity_events_on_vendor_business_id"
+    t.check_constraint "event_type::text = ANY (ARRAY['member_added'::character varying, 'member_reactivated'::character varying, 'member_role_changed'::character varying, 'member_access_revoked'::character varying, 'invitation_sent'::character varying, 'invitation_resent'::character varying, 'invitation_revoked'::character varying, 'invitation_accepted'::character varying, 'invitation_expired'::character varying]::text[])", name: "vendor_team_activity_event_type_check"
+  end
+
+  create_table "vendor_team_invitations", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "invited_by_id", null: false
+    t.uuid "accepted_user_id"
+    t.uuid "revoked_by_id"
+    t.string "email", null: false
+    t.string "role", null: false
+    t.string "token_digest", null: false
+    t.string "status", default: "pending", null: false
+    t.datetime "expires_at", null: false
+    t.datetime "accepted_at"
+    t.datetime "revoked_at"
+    t.datetime "expired_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["accepted_user_id"], name: "index_vendor_team_invitations_on_accepted_user_id"
+    t.index ["invited_by_id"], name: "index_vendor_team_invitations_on_invited_by_id"
+    t.index ["revoked_by_id"], name: "index_vendor_team_invitations_on_revoked_by_id"
+    t.index ["token_digest"], name: "index_vendor_team_invitations_on_token_digest", unique: true
+    t.index ["vendor_business_id", "email"], name: "idx_vendor_team_invitations_pending_email", unique: true, where: "((status)::text = 'pending'::text)"
+    t.index ["vendor_business_id"], name: "index_vendor_team_invitations_on_vendor_business_id"
+    t.check_constraint "role::text = ANY (ARRAY['manager'::character varying, 'staff'::character varying]::text[])", name: "vendor_team_invitations_role_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'accepted'::character varying, 'revoked'::character varying, 'expired'::character varying]::text[])", name: "vendor_team_invitations_status_check"
+  end
+
+  create_table "vendor_work_order_customer_responses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_work_order_id", null: false
+    t.uuid "user_id", null: false
+    t.string "response_type", null: false
+    t.text "note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["user_id"], name: "index_vendor_work_order_customer_responses_on_user_id"
+    t.index ["vendor_work_order_id", "created_at"], name: "index_work_order_customer_responses_on_order_and_created"
+    t.index ["vendor_work_order_id"], name: "idx_on_vendor_work_order_id_7c9260c4eb"
+    t.check_constraint "response_type::text = ANY (ARRAY['confirmed'::character varying, 'issue_reported'::character varying]::text[])", name: "vendor_work_order_customer_responses_type_check"
+  end
+
+  create_table "vendor_work_orders", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_quote_id", null: false
+    t.uuid "vendor_enquiry_id", null: false
+    t.uuid "vendor_business_id", null: false
+    t.uuid "vendor_membership_id", null: false
+    t.string "status", default: "scheduled", null: false
+    t.datetime "scheduled_for"
+    t.datetime "started_at"
+    t.datetime "completed_at"
+    t.datetime "cancelled_at"
+    t.text "completion_note"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["vendor_business_id", "status", "created_at"], name: "idx_on_vendor_business_id_status_created_at_7d191ba108"
+    t.index ["vendor_business_id"], name: "index_vendor_work_orders_on_vendor_business_id"
+    t.index ["vendor_enquiry_id"], name: "index_vendor_work_orders_on_vendor_enquiry_id"
+    t.index ["vendor_membership_id"], name: "index_vendor_work_orders_on_vendor_membership_id"
+    t.index ["vendor_quote_id"], name: "index_vendor_work_orders_on_vendor_quote_id", unique: true
+    t.check_constraint "status::text = 'cancelled'::text AND cancelled_at IS NOT NULL OR status::text <> 'cancelled'::text AND cancelled_at IS NULL", name: "vendor_work_orders_cancelled_metadata_check"
+    t.check_constraint "status::text = 'completed'::text AND completed_at IS NOT NULL OR status::text <> 'completed'::text AND completed_at IS NULL", name: "vendor_work_orders_completed_metadata_check"
+    t.check_constraint "status::text = 'in_progress'::text AND started_at IS NOT NULL OR status::text <> 'in_progress'::text AND started_at IS NULL", name: "vendor_work_orders_started_metadata_check"
+    t.check_constraint "status::text = ANY (ARRAY['scheduled'::character varying, 'in_progress'::character varying, 'completed'::character varying, 'cancelled'::character varying]::text[])", name: "vendor_work_orders_status_check"
+  end
 
   add_foreign_key "access_token_revocations", "users"
   add_foreign_key "active_storage_attachments", "active_storage_blobs", column: "blob_id"
@@ -1249,6 +1579,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   add_foreign_key "countries", "currencies", column: "default_currency_id"
   add_foreign_key "country_currencies", "countries"
   add_foreign_key "country_currencies", "currencies"
+  add_foreign_key "customer_saved_vendors", "users", on_delete: :restrict
+  add_foreign_key "customer_saved_vendors", "vendor_businesses", on_delete: :restrict
   add_foreign_key "damage_assessments", "inspection_items"
   add_foreign_key "damage_assessments", "inspections"
   add_foreign_key "damage_assessments", "organizations"
@@ -1342,6 +1674,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   add_foreign_key "organization_memberships", "organizations"
   add_foreign_key "organization_memberships", "users"
   add_foreign_key "organization_subscriptions", "organizations"
+  add_foreign_key "organization_vendor_relationships", "organizations", on_delete: :restrict
+  add_foreign_key "organization_vendor_relationships", "users", column: "created_by_id", on_delete: :restrict
+  add_foreign_key "organization_vendor_relationships", "vendor_businesses", on_delete: :restrict
   add_foreign_key "parties", "organizations"
   add_foreign_key "party_accounts", "organizations"
   add_foreign_key "party_accounts", "parties"
@@ -1399,9 +1734,46 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_170000) do
   add_foreign_key "units", "organizations"
   add_foreign_key "units", "properties"
   add_foreign_key "users", "organizations"
+  add_foreign_key "vendor_appointment_notifications", "vendor_appointments", on_delete: :restrict
+  add_foreign_key "vendor_appointments", "users", on_delete: :nullify
+  add_foreign_key "vendor_appointments", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_availability_exceptions", "vendor_businesses", on_delete: :cascade
+  add_foreign_key "vendor_availability_rules", "vendor_businesses", on_delete: :cascade
   add_foreign_key "vendor_businesses", "countries", column: "registration_country_id", on_delete: :restrict
   add_foreign_key "vendor_businesses", "countries", on_delete: :restrict
+  add_foreign_key "vendor_enquiries", "organizations", on_delete: :restrict
+  add_foreign_key "vendor_enquiries", "properties", on_delete: :restrict
+  add_foreign_key "vendor_enquiries", "service_categories", on_delete: :restrict
+  add_foreign_key "vendor_enquiries", "users", on_delete: :restrict
+  add_foreign_key "vendor_enquiries", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_enquiry_notifications", "vendor_enquiries", on_delete: :restrict
+  add_foreign_key "vendor_enquiry_notifications", "vendor_memberships", on_delete: :restrict
   add_foreign_key "vendor_memberships", "users", column: "added_by_id", on_delete: :restrict
   add_foreign_key "vendor_memberships", "users", on_delete: :restrict
   add_foreign_key "vendor_memberships", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_portfolio_items", "service_categories", on_delete: :nullify
+  add_foreign_key "vendor_portfolio_items", "users", column: "published_by_id", on_delete: :nullify
+  add_foreign_key "vendor_portfolio_items", "vendor_businesses", on_delete: :cascade
+  add_foreign_key "vendor_quotes", "currencies", on_delete: :restrict
+  add_foreign_key "vendor_quotes", "vendor_enquiries", on_delete: :restrict
+  add_foreign_key "vendor_quotes", "vendor_memberships", on_delete: :restrict
+  add_foreign_key "vendor_reviews", "users", on_delete: :restrict
+  add_foreign_key "vendor_reviews", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_reviews", "vendor_work_orders", on_delete: :restrict
+  add_foreign_key "vendor_service_areas", "countries", on_delete: :restrict
+  add_foreign_key "vendor_service_areas", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_service_categories", "service_categories", on_delete: :restrict
+  add_foreign_key "vendor_service_categories", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_team_activity_events", "users", column: "actor_id", on_delete: :nullify
+  add_foreign_key "vendor_team_activity_events", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_team_invitations", "users", column: "accepted_user_id", on_delete: :restrict
+  add_foreign_key "vendor_team_invitations", "users", column: "invited_by_id", on_delete: :restrict
+  add_foreign_key "vendor_team_invitations", "users", column: "revoked_by_id", on_delete: :restrict
+  add_foreign_key "vendor_team_invitations", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_work_order_customer_responses", "users", on_delete: :restrict
+  add_foreign_key "vendor_work_order_customer_responses", "vendor_work_orders", on_delete: :restrict
+  add_foreign_key "vendor_work_orders", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_work_orders", "vendor_enquiries", on_delete: :restrict
+  add_foreign_key "vendor_work_orders", "vendor_memberships", on_delete: :restrict
+  add_foreign_key "vendor_work_orders", "vendor_quotes", on_delete: :restrict
 end
