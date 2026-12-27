@@ -34,21 +34,23 @@ module Api
           end
 
           raw_token = SecureRandom.urlsafe_base64(32)
-          invitation = @vendor_business.vendor_team_invitations.create!(
-            invited_by: current_user,
-            email: email,
-            role: role,
-            token_digest: Digest::SHA256.hexdigest(raw_token),
-            status: "pending",
-            expires_at: 7.days.from_now
-          )
-          DeliverVendorTeamInvitationJob.perform_later(
-            invitation.id, VendorTeamInvitationTokenEncryptor.encrypt(raw_token)
-          )
-          VendorTeamActivityEvent.record!(
-            vendor_business: @vendor_business, actor: current_user, event_type: "invitation_sent",
-            subject: invitation, metadata: { email: email, role: role }
-          )
+          ActiveRecord::Base.transaction do
+            invitation = @vendor_business.vendor_team_invitations.create!(
+              invited_by: current_user,
+              email: email,
+              role: role,
+              token_digest: Digest::SHA256.hexdigest(raw_token),
+              status: "pending",
+              expires_at: 7.days.from_now
+            )
+            VendorTeamActivityEvent.record!(
+              vendor_business: @vendor_business, actor: current_user, event_type: "invitation_sent",
+              subject: invitation, metadata: { email: email, role: role }
+            )
+            DeliverVendorTeamInvitationJob.perform_later(
+              invitation.id, VendorTeamInvitationTokenEncryptor.encrypt(raw_token)
+            )
+          end
           render json: { data: serialize(invitation) }, status: :created
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
