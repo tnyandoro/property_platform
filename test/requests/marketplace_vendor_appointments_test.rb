@@ -347,15 +347,30 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "requested", other.reload.status
 
     post "/api/v1/marketplace/customer/appointments/#{appointment.id}/cancel",
+      params: { reason: "Found another service provider." },
       headers: bearer_headers(access_token(@customer)), as: :json
     assert_response :success
     assert_equal "cancelled", appointment.reload.status
+    assert_equal "Found another service provider.", appointment.cancellation_reason
+    assert_equal "Found another service provider.", response.parsed_body.dig("data", "cancellation_reason")
     notification = appointment.vendor_appointment_notifications.find_by!(event_type: "cancelled")
     assert_equal "customer@example.com", notification.recipient_email
 
     vendor_notification = appointment.vendor_appointment_notifications.find_by!(event_type: "customer_cancelled")
     assert_equal "vendor", vendor_notification.recipient_type
     assert_equal @owner.email, vendor_notification.recipient_email
+  end
+
+  test "a customer cancellation reason cannot exceed 500 characters" do
+    appointment = create_appointment(user: @customer)
+
+    post "/api/v1/marketplace/customer/appointments/#{appointment.id}/cancel",
+      params: { reason: "x" * 501 },
+      headers: bearer_headers(access_token(@customer)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "requested", appointment.reload.status
+    assert_nil appointment.cancellation_reason
   end
 
   test "a customer can request a new time for their confirmed appointment" do
