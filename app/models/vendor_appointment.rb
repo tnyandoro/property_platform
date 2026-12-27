@@ -201,6 +201,35 @@ class VendorAppointment < ApplicationRecord
     Rails.logger.error("Customer appointment notification could not be created for #{id}: #{error.class}: #{error.message}")
   end
 
+  def notify_vendor_of_customer_feedback
+    vendor_business.vendor_memberships.active.where(role: %w[owner manager]).includes(:user).find_each do |membership|
+      recipient = membership.user
+      next if recipient.blank? || recipient.email.blank?
+
+      vendor_appointment_notifications.create!(
+        event_type: "customer_feedback_received",
+        recipient_type: "vendor",
+        recipient_email: recipient.email,
+        recipient_name: [ recipient.first_name, recipient.last_name ].compact.join(" ").presence || recipient.email
+      )
+    end
+  rescue StandardError => error
+    Rails.logger.error("Vendor customer-feedback notification could not be created for #{id}: #{error.class}: #{error.message}")
+  end
+
+  def notify_customer_of_vendor_feedback_response
+    return if customer_email.blank?
+
+    vendor_appointment_notifications.create!(
+      event_type: "vendor_feedback_responded",
+      recipient_type: "customer",
+      recipient_email: customer_email,
+      recipient_name: customer_name
+    )
+  rescue StandardError => error
+    Rails.logger.error("Customer vendor-feedback notification could not be created for #{id}: #{error.class}: #{error.message}")
+  end
+
   def appointment_must_fit_availability
     return if vendor_business.blank? || starts_at.blank? || duration_minutes.blank?
 
