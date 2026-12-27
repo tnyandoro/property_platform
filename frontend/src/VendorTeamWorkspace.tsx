@@ -200,7 +200,7 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
       <section className="vendor-coverage-section">
         <div className="vendor-coverage-heading"><h2>Recent team activity</h2><p>Changes to team access and invitations are recorded here.</p></div>
         <form className="vendor-profile-form" onSubmit={(event) => void applyActivityFilters(event)}>
-          <div className="vendor-profile-fields">
+          <div className="vendor-profile-fields vendor-team-activity-filters">
             <label>Search activity<input type="search" maxLength={100} value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} placeholder="Search email, actor or event" /></label>
             <label>Event type<select value={activityFilter} onChange={(event) => setActivityFilter(event.target.value)}>{activityTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
             <label>From date<input type="date" value={activityStartDate} max={activityEndDate || undefined} onChange={(event) => setActivityStartDate(event.target.value)} /></label>
