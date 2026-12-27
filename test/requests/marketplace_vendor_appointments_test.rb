@@ -106,6 +106,35 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal @owner.email, notification.recipient_email
   end
 
+  test "rate limits public appointment requests from the same IP for a vendor" do
+    5.times do
+      post appointment_path, params: { appointment: valid_appointment }, as: :json
+      assert_response :created
+    end
+
+    post appointment_path, params: { appointment: valid_appointment }, as: :json
+
+    assert_response :too_many_requests
+    assert_equal "900", response.headers["Retry-After"]
+    assert_equal 5, @vendor.vendor_appointments.count
+  end
+
+  test "rate limits repeated public appointment requests using the same email" do
+    3.times do
+      post appointment_path,
+        params: { appointment: valid_appointment.merge(customer_email: "repeat@example.com") },
+        as: :json
+      assert_response :created
+    end
+
+    post appointment_path,
+      params: { appointment: valid_appointment.merge(customer_email: " REPEAT@example.com ") },
+      as: :json
+
+    assert_response :too_many_requests
+    assert_equal 3, @vendor.vendor_appointments.count
+  end
+
   test "rejects appointment requests outside vendor availability" do
     post appointment_path,
       params: { appointment: valid_appointment.merge(starts_at: appointment_time("18:00")) },
