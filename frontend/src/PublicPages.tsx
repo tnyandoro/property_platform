@@ -13,6 +13,7 @@ export function PublicLandingPage() {
         <nav className="public-nav" aria-label="Main navigation">
           <a href="#platform">Platform</a>
           <a href="#how-it-works">How it works</a>
+          <a href="/marketplace/vendors">Find vendors</a>
           <a href="/pricing">Pricing</a>
         </nav>
         <div className="public-header-actions">
