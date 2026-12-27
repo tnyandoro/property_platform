@@ -74,7 +74,8 @@ class VendorAppointment < ApplicationRecord
     end
   end
 
-  def cancel!(reason: nil)
+  def cancel!(reason: nil, cancelled_by: "customer")
+    raise ArgumentError, "Invalid cancellation initiator" unless %w[customer vendor].include?(cancelled_by)
     raise ActiveRecord::RecordInvalid, self unless %w[requested confirmed].include?(status)
 
     update!(
