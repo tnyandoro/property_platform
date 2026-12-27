@@ -38,6 +38,9 @@ module Api
 
         def create
           attributes = appointment_params
+          return render_booking_rate_limit unless booking_ip_rate_limit_allowed?
+          return render_booking_rate_limit unless booking_email_rate_limit_allowed?(attributes[:customer_email])
+
           appointment = @vendor.vendor_appointments.new(
             attributes.merge(user: current_user, starts_at: parse_starts_at(attributes[:starts_at]))
           )
@@ -209,6 +212,29 @@ module Api
 
         def authenticate_optional_user!
           authenticate_user! if request.headers["Authorization"].present?
+        end
+
+        def booking_ip_rate_limit_allowed?
+          PasswordResetRateLimiter.allowed?(
+            scope: "vendor_appointment_ip:#{@vendor.id}",
+            value: request.remote_ip,
+            limit: 5,
+            period: 15.minutes
+          )
+        end
+
+        def booking_email_rate_limit_allowed?(email)
+          PasswordResetRateLimiter.allowed?(
+            scope: "vendor_appointment_email:#{@vendor.id}",
+            value: email.to_s.strip.downcase,
+            limit: 3,
+            period: 1.hour
+          )
+        end
+
+        def render_booking_rate_limit
+          response.set_header("Retry-After", "900")
+          render json: { error: "Too many appointment requests. Please try again later." }, status: :too_many_requests
         end
 
         def set_public_vendor
