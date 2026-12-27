@@ -58,6 +58,19 @@ module Authentication
       Current.organization = organization
       Current.membership = nil
       Current.workspace = "owner"
+    when "vendor"
+      membership = user.vendor_memberships.active.includes(:vendor_business).find_by(
+        id: token_value(payload, "vendor_membership_id"),
+        vendor_business_id: token_value(payload, "vendor_business_id")
+      )
+      return authentication_required unless membership
+      return authentication_required unless %w[pending verified].include?(membership.vendor_business.status)
+      return email_verification_required unless user.email_verified_at.present?
+
+      Current.user = user
+      Current.organization = nil
+      Current.membership = membership
+      Current.workspace = "vendor"
     else
       authentication_required
     end
@@ -77,6 +90,26 @@ module Authentication
     }
 
     payload[:membership_id] = membership.id if membership
+
+    Rails.application.message_verifier(:authentication).generate(
+      payload,
+      purpose: :access_token,
+      expires_at: expires_at
+    )
+  end
+
+  def issue_vendor_token(user, membership)
+    issued_at = Time.current
+    expires_at = issued_at + 24.hours
+    payload = {
+      token_id: SecureRandom.uuid,
+      issued_at: issued_at.to_f,
+      expires_at: expires_at.to_i,
+      user_id: user.id,
+      workspace: "vendor",
+      vendor_business_id: membership.vendor_business_id,
+      vendor_membership_id: membership.id
+    }
 
     Rails.application.message_verifier(:authentication).generate(
       payload,
