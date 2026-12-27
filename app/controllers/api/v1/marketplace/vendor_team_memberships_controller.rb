@@ -46,17 +46,19 @@ module Api
           end
 
           event_type = membership ? "member_reactivated" : "member_added"
-          if membership
-            membership.update!(role: role, status: "active", added_by: current_user)
-          else
-            membership = @vendor_business.vendor_memberships.create!(
-              user: user, role: role, status: "active", added_by: current_user
+          ActiveRecord::Base.transaction do
+            if membership
+              membership.update!(role: role, status: "active", added_by: current_user)
+            else
+              membership = @vendor_business.vendor_memberships.create!(
+                user: user, role: role, status: "active", added_by: current_user
+              )
+            end
+            VendorTeamActivityEvent.record!(
+              vendor_business: @vendor_business, actor: current_user, event_type: event_type,
+              subject: membership, metadata: { email: user.email, role: role }
             )
           end
-          VendorTeamActivityEvent.record!(
-            vendor_business: @vendor_business, actor: current_user, event_type: event_type,
-            subject: membership, metadata: { email: user.email, role: role }
-          )
 
           render json: { data: serialize(membership) }, status: :created
         rescue ActiveRecord::RecordInvalid => error
@@ -77,12 +79,14 @@ module Api
               status: :unprocessable_entity
           end
 
-          previous_role = membership.role
-          membership.update!(role: role)
-          VendorTeamActivityEvent.record!(
-            vendor_business: @vendor_business, actor: current_user, event_type: "member_role_changed",
-            subject: membership, metadata: { email: membership.user.email, from_role: previous_role, to_role: role }
-          )
+          ActiveRecord::Base.transaction do
+            previous_role = membership.role
+            membership.update!(role: role)
+            VendorTeamActivityEvent.record!(
+              vendor_business: @vendor_business, actor: current_user, event_type: "member_role_changed",
+              subject: membership, metadata: { email: membership.user.email, from_role: previous_role, to_role: role }
+            )
+          end
           render json: { data: serialize(membership) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
@@ -95,11 +99,13 @@ module Api
           return render_forbidden if membership.owner?
           return render_forbidden if !owner? && membership.role != "staff"
 
-          membership.update!(status: "revoked")
-          VendorTeamActivityEvent.record!(
-            vendor_business: @vendor_business, actor: current_user, event_type: "member_access_revoked",
-            subject: membership, metadata: { email: membership.user.email, role: membership.role }
-          )
+          ActiveRecord::Base.transaction do
+            membership.update!(status: "revoked")
+            VendorTeamActivityEvent.record!(
+              vendor_business: @vendor_business, actor: current_user, event_type: "member_access_revoked",
+              subject: membership, metadata: { email: membership.user.email, role: membership.role }
+            )
+          end
           render json: { data: serialize(membership) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
