@@ -135,6 +135,7 @@ module Api
             id: event.id,
             event_type: event.event_type,
             subject_type: event.subject_type,
+            subject_id: event.subject_id,
             metadata: event.metadata,
             actor_name: actor_name.presence || "System",
             occurred_at: event.occurred_at
