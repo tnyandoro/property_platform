@@ -62,14 +62,14 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
   useEffect(() => { setAppointmentPage(1); setSelectedCalendarDate('') }, [appointmentStatusFilter, appointmentDateFrom, appointmentDateTo, appointmentSort, appointmentSearch])
 
   function exportAppointmentsCsv() {
-    const columns = ['Appointment ID', 'Subject', 'Start', 'Duration (minutes)', 'Status', 'Customer', 'Customer email', 'Customer phone', 'Message', 'Vendor response', 'Cancellation initiator', 'Cancellation reason', 'Customer rating', 'Customer feedback', 'Vendor feedback response']
+    const columns = ['Appointment ID', 'Subject', 'Start (vendor local)', 'Start (UTC)', 'Vendor timezone', 'Duration (minutes)', 'Status', 'Customer', 'Customer email', 'Customer phone', 'Message', 'Vendor response', 'Cancellation initiator', 'Cancellation reason', 'Customer rating', 'Customer feedback', 'Vendor feedback response']
     const safeCell = (value: unknown) => {
       let text = String(value ?? '')
       if (/^[=+@\\-\\t\\r]/.test(text)) text = "'" + text
       return '"' + text.replace(/"/g, '""') + '"'
     }
     const rows = filteredAppointments.map((appointment) => [
-      appointment.id, appointment.subject, appointment.starts_at, appointment.duration_minutes,
+      appointment.id, appointment.subject, formatAppointmentDateTime(appointment.starts_at), appointment.starts_at, vendorTimeZone, appointment.duration_minutes,
       appointment.status, appointment.customer?.name, appointment.customer?.email, appointment.customer?.phone,
       appointment.message, appointment.vendor_response, appointment.cancellation_initiator,
       appointment.cancellation_reason, appointment.customer_rating, appointment.customer_feedback,
