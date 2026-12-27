@@ -9,7 +9,7 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
     )
     organization = Organization.create!(name: "Vendor session tests #{SecureRandom.hex(3)}")
     @user = User.create!(
-      organization: organization,
+      legacy_organization: organization,
       first_name: "Vendor",
       last_name: "Operator",
       email: "vendor-session-#{SecureRandom.hex(4)}@example.com",
@@ -28,7 +28,7 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
     )
     @membership = @vendor.vendor_memberships.create!(user: @user, role: "owner")
     backup_owner = User.create!(
-      organization: organization,
+      legacy_organization: organization,
       first_name: "Backup",
       last_name: "Owner",
       email: "backup-owner-#{SecureRandom.hex(4)}@example.com",
@@ -63,7 +63,7 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
     assert_response :unauthorized
 
     outsider = User.create!(
-      organization: @user.legacy_organization,
+      legacy_organization: @user.legacy_organization,
       first_name: "No",
       last_name: "Vendor",
       email: "outsider-#{SecureRandom.hex(4)}@example.com",
