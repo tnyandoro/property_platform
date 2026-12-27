@@ -160,7 +160,7 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
         <div className="vendor-coverage-heading"><h2>Recent team activity</h2><p>Changes to team access and invitations are recorded here.</p></div>
         {activity.length === 0 ? <div className="vendor-profile-empty">No team activity yet.</div> : <div className="vendor-team-list">
           {activity.map((event) => <article className="vendor-team-member" key={event.id}>
-            <div><strong>{event.event_type.replaceAll('_', ' ')}</strong><span>{event.actor_name} · {event.metadata.email || event.metadata.to_role || ''}</span></div>
+            <div><strong>{event.event_type.replace(/_/g, ' ')}</strong><span>{event.actor_name} · {event.metadata.email || event.metadata.to_role || ''}</span></div>
             <span>{new Date(event.occurred_at).toLocaleString()}</span>
           </article>)}
         </div>}
