@@ -37,6 +37,7 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
       details += ["Customer: #{@appointment.customer_name}", "Email: #{@appointment.customer_email}", "Phone: #{@appointment.customer_phone}"]
     end
     details << "Cancellation notice: The customer cancelled this appointment." if @notification.event_type == "customer_cancelled"
+    details << "Cancellation reason: #{@appointment.cancellation_reason}" if @appointment.cancellation_reason.present?
     details << "Vendor response: #{@appointment.vendor_response}" if @appointment.vendor_response.present?
     details << "Customer rating: #{@appointment.customer_rating}/5" if @appointment.customer_rating.present?
     details << "Customer feedback: #{@appointment.customer_feedback}" if @notification.event_type == "customer_feedback_received"
