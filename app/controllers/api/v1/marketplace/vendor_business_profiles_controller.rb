@@ -14,11 +14,19 @@ module Api
         def update
           return render_forbidden unless manager?
 
-          if @vendor_business.update(profile_params)
-            render json: { data: serialize_profile }
-          else
-            render json: { errors: @vendor_business.errors.full_messages }, status: :unprocessable_entity
+          ActiveRecord::Base.transaction do
+            @vendor_business.update!(profile_params)
+            update_service_categories! if params[:service_category_ids].present? || params.key?(:service_category_ids)
+            replace_service_areas! if params[:service_areas].present? || params.key?(:service_areas)
           end
+
+          render json: { data: serialize_profile }
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages.presence || [ error.message ] },
+            status: :unprocessable_entity
+        rescue ArgumentError
+          render json: { errors: [ "Service categories and service areas must be valid." ] },
+            status: :unprocessable_entity
         end
 
         private
@@ -38,9 +46,43 @@ module Api
         end
 
         def profile_params
-          params.require(:vendor_business).permit(
+          params[:vendor_business]&.permit(
             :business_name, :legal_name, :description, :contact_email, :contact_phone, :website_url
-          )
+          ) || {}
+        end
+
+        def update_service_categories!
+          category_ids = Array(params[:service_category_ids]).map(&:to_s).uniq
+          categories = ServiceCategory.active.where(id: category_ids)
+          unless categories.size == category_ids.size
+            raise ActiveRecord::RecordInvalid.new(@vendor_business.tap do |business|
+              business.errors.add(:service_categories, "include an unavailable category")
+            end)
+          end
+
+          @vendor_business.service_categories = categories
+        end
+
+        def replace_service_areas!
+          areas = params[:service_areas]
+          unless areas.is_a?(Array) && areas.size <= 30
+            raise ActiveRecord::RecordInvalid.new(@vendor_business.tap do |business|
+              business.errors.add(:service_areas, "must contain no more than 30 locations")
+            end)
+          end
+
+          attributes = areas.map do |area|
+            values = area.permit(:region, :city, :suburb, :postal_code, :coverage_radius_km).to_h
+            if values.values_at("city", "suburb", "postal_code").all?(&:blank?)
+              raise ActiveRecord::RecordInvalid.new(@vendor_business.tap do |business|
+                business.errors.add(:service_areas, "must include a city, suburb, or postal code")
+              end)
+            end
+            values.merge("country_id" => @vendor_business.country_id)
+          end
+
+          @vendor_business.vendor_service_areas.destroy_all
+          attributes.each { |values| @vendor_business.vendor_service_areas.create!(values) }
         end
 
         def serialize_profile
@@ -55,6 +97,16 @@ module Api
             contact_phone: @vendor_business.contact_phone,
             website_url: @vendor_business.website_url,
             status: @vendor_business.status,
+            service_categories: @vendor_business.service_categories.active.ordered.map do |category|
+              { id: category.id, name: category.name, slug: category.slug }
+            end,
+            service_areas: @vendor_business.vendor_service_areas.includes(:country).order(:created_at).map do |area|
+              {
+                id: area.id, country_id: area.country_id, country_name: area.country.name,
+                region: area.region, city: area.city, suburb: area.suburb,
+                postal_code: area.postal_code, coverage_radius_km: area.coverage_radius_km
+              }
+            end,
             country: {
               id: @vendor_business.country_id,
               iso_code: @vendor_business.country.iso_code,
