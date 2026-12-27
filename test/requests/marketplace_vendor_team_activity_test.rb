@@ -64,6 +64,28 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     assert_empty response.parsed_body.fetch("data")
   end
 
+  test "owner can paginate team activity" do
+    3.times { |index| create_activity("member_added", "member-" + index.to_s + "@example.com") }
+
+    get "#{activity_path}?page=2&per_page=2",
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :success, response.body
+    assert_equal 1, response.parsed_body.fetch("data").length
+    assert_equal(
+      { "current_page" => 2, "per_page" => 2, "total_count" => 3, "total_pages" => 2 },
+      response.parsed_body.fetch("pagination")
+    )
+  end
+
+  test "activity pagination clamps page size to one hundred" do
+    get "#{activity_path}?per_page=500",
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :success, response.body
+    assert_equal 100, response.parsed_body.dig("pagination", "per_page")
+  end
+
   test "staff cannot view team activity" do
     staff = create_user("staff-reader")
     membership = @business.vendor_memberships.create!(user: staff, role: "staff")
