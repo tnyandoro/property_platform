@@ -2,6 +2,7 @@ import { useEffect, useState, type FormEvent } from 'react'
 import { ArrowRight, BriefcaseBusiness, LogOut, ShieldCheck } from 'lucide-react'
 import { api } from './api'
 import './vendor-application.css'
+import { VendorRegistrationForm } from './VendorRegistrationForm'
 
 type VendorBusiness = { id: string; name: string; slug: string; status: string; role: string; country?: { name: string } }
 type LoginResult = {
@@ -18,6 +19,12 @@ export function VendorApplication() {
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
   const [selectedBusiness, setSelectedBusiness] = useState('')
+  const [showRegistration, setShowRegistration] = useState(() => typeof window !== 'undefined' && window.location.pathname === '/vendor/register')
+
+  function showVendorLogin() {
+    window.history.replaceState({}, '', '/vendor/login')
+    setShowRegistration(false)
+  }
 
   useEffect(() => {
     if (!token) return
@@ -86,14 +93,15 @@ export function VendorApplication() {
     <header className="vendor-app-header"><a href="/vendor/login" className="vendor-app-brand"><BriefcaseBusiness size={21} /> PropaKeep <span>VENDOR NETWORK</span></a><a href="/">Property management</a></header>
     <section className="vendor-app-login-layout">
       <div className="vendor-app-intro"><p className="eyebrow">THE PROPAKEEP VENDOR NETWORK</p><h1>Good work<br /><em>starts here.</em></h1><p>One workspace for your business, customer enquiries, quotations, work orders and appointments.</p><div className="vendor-app-trust"><ShieldCheck size={17} /> Access is limited to your active vendor membership.</div></div>
-      <form className="vendor-app-login-card" onSubmit={signIn}>
+      {showRegistration ? <VendorRegistrationForm onBackToLogin={showVendorLogin} /> : <form className="vendor-app-login-card" onSubmit={signIn}>
         <p className="eyebrow">VENDOR ACCESS</p><h2>Welcome back</h2><p>Sign in to manage your vendor business.</p>
         <label>Email address<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required /></label>
         <label>Password<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required /></label>
         {error && <div className="vendor-app-error" role="alert">{error}</div>}
         <button type="submit" disabled={loading}>{loading ? 'Signing in…' : 'Sign in to vendor workspace'} <ArrowRight size={16} /></button>
-        <small>Need vendor access? Ask your business owner or a connected property manager to add you to the vendor business.</small>
-      </form>
+        <small>Need vendor access? Register your business or ask an existing business owner to add you.</small>
+        <button type="button" className="vendor-app-text-button" onClick={() => { window.history.replaceState({}, '', '/vendor/register'); setShowRegistration(true) }}>New to the network? Register your business</button>
+      </form>}
     </section>
     <footer className="vendor-app-footer"><ShieldCheck size={15} /> A separate workspace for vendor businesses</footer>
   </main>
