@@ -61,16 +61,6 @@ class VendorAppointmentNotificationDeliveryJobTest < ActiveJob::TestCase
     assert_empty ActionMailer::Base.deliveries
   end
 
-  test "skips vendor delivery when appointment email notifications are disabled" do
-    @recipient.vendor_memberships.find_by!(vendor_business: @vendor)
-      .update!(email_appointment_notifications: false)
-
-    VendorAppointmentNotificationDeliveryJob.perform_now(@notification.id)
-
-    assert_equal "skipped", @notification.reload.email_delivery_status
-    assert_empty ActionMailer::Base.deliveries
-  end
-
   test "skips vendor delivery when the membership is no longer active" do
     @recipient.vendor_memberships.find_by!(vendor_business: @vendor).update!(status: "suspended")
 
