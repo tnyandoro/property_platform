@@ -87,7 +87,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_response :bad_request, response.body
 
     get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
-      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 25 }, as: :json
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 25 }
     assert_response :bad_request
   end
 
