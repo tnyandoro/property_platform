@@ -108,13 +108,19 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
   test "rate limits public appointment requests from the same IP for a vendor" do
     5.times do |index|
-      appointment = valid_appointment.merge(starts_at: appointment_time("#{format("%02d", 9 + index)}:00").iso8601)
+      appointment = valid_appointment.merge(
+        customer_email: "ip-#{index}@example.com",
+        starts_at: appointment_time("#{format("%02d", 9 + index)}:00").iso8601
+      )
       post appointment_path, params: { appointment: appointment }, as: :json
       assert_response :created
     end
 
     post appointment_path,
-      params: { appointment: valid_appointment.merge(starts_at: appointment_time("15:00").iso8601) },
+      params: { appointment: valid_appointment.merge(
+        customer_email: "ip-limit@example.com",
+        starts_at: appointment_time("15:00").iso8601
+      ) },
       as: :json
 
     assert_response :too_many_requests
