@@ -13,10 +13,11 @@ class VendorAppointmentAvailableSlots
     zone = ActiveSupport::TimeZone[@vendor.time_zone]
     return [] unless zone
 
+    range_start = zone.local(@from_date.year, @from_date.month, @from_date.day).beginning_of_day
+    range_end = zone.local(@to_date.year, @to_date.month, @to_date.day).end_of_day
     booked = @vendor.vendor_appointments
       .where(status: %w[requested confirmed])
-      .where("starts_at < ? AND starts_at + (duration_minutes * interval '1 minute') > ?",
-        zone.local(@to_date.year, @to_date.month, @to_date.day).end_of_day, zone.local(@from_date.year, @from_date.month, @from_date.day).beginning_of_day)
+      .where(starts_at: (range_start - VendorAppointment::DURATIONS.max.minutes)...range_end)
       .pluck(:starts_at, :duration_minutes)
 
     (@from_date..@to_date).flat_map do |date|
