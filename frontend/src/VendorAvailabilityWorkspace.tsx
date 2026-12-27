@@ -184,6 +184,17 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
     completed: appointments.filter((appointment) => appointment.status === 'completed').length,
     cancelled: appointments.filter((appointment) => appointment.status === 'cancelled').length,
   }
+  const now = Date.now()
+  const appointmentOverview = {
+    upcoming: appointments.filter((appointment) => ['requested', 'confirmed'].includes(appointment.status) && new Date(appointment.starts_at).getTime() >= now).length,
+    awaitingResponse: appointmentCounts.requested,
+    completed: appointmentCounts.completed,
+    averageRating: (() => {
+      const rated = appointments.filter((appointment) => appointment.customer_rating != null)
+      return rated.length ? (rated.reduce((total, appointment) => total + Number(appointment.customer_rating), 0) / rated.length).toFixed(1) : '—'
+    })(),
+    ratingsCount: appointments.filter((appointment) => appointment.customer_rating != null).length,
+  }
   const filteredAppointments = appointments
     .filter((appointment) => appointmentStatusFilter === 'all' || appointment.status === appointmentStatusFilter)
     .filter((appointment) => {
@@ -229,6 +240,12 @@ export function VendorAvailabilityWorkspace({ vendors, onClose }: Props) {
         {exceptions.length === 0 ? <p className="vendor-availability-empty">No exceptions added.</p> : <ul className="vendor-availability-list">{exceptions.map((item) => <li key={item.id}><span><strong>{item.exception_on}</strong><small>{item.available ? `Special hours ${item.starts_at}–${item.ends_at}` : 'Unavailable'}{item.note ? ` · ${item.note}` : ''}</small></span><button className="secondary-button" type="button" onClick={() => void removeException(item.id)}>Remove</button></li>)}</ul>}</section>
       </div>
       <section className="vendor-availability-appointments"><div className="vendor-availability-section-heading"><h2><CalendarClock size={18} /> Appointment requests</h2><div className="vendor-availability-section-actions"><span>{filteredAppointments.length} of {appointments.length} shown</span>{["owner", "manager"].includes(vendors.find((vendor) => vendor.id === vendorId)?.role || "") && <><button className="secondary-button" type="button" onClick={exportAppointmentsCsv} disabled={loading || filteredAppointments.length === 0}><FileSpreadsheet size={14} /> Export filtered CSV</button><button className="secondary-button" type="button" onClick={() => void exportCalendar()} disabled={exportingCalendar || loading || !vendorId}><Download size={14} /> {exportingCalendar ? "Preparing…" : "Export calendar"}</button></>}</div></div>
+        <div className="vendor-appointment-overview" aria-label="Appointment overview">
+          <article><span>Upcoming</span><strong>{loading ? '—' : appointmentOverview.upcoming}</strong><small>Requested or confirmed future bookings</small></article>
+          <article><span>Awaiting response</span><strong>{loading ? '—' : appointmentOverview.awaitingResponse}</strong><small>Customer requests to review</small></article>
+          <article><span>Completed</span><strong>{loading ? '—' : appointmentOverview.completed}</strong><small>Appointments marked complete</small></article>
+          <article><span>Customer rating</span><strong>{loading ? '—' : appointmentOverview.averageRating}{!loading && appointmentOverview.ratingsCount > 0 ? ' / 5' : ''}</strong><small>{loading ? 'Loading feedback' : appointmentOverview.ratingsCount + ' customer ratings'}</small></article>
+        </div>
         {!loading && appointments.length > 0 && <div className="vendor-appointment-filters" role="group" aria-label="Filter appointments by status">{(['all', 'requested', 'confirmed', 'completed', 'cancelled'] as const).map((status) => <button key={status} type="button" className={appointmentStatusFilter === status ? 'active' : ''} aria-pressed={appointmentStatusFilter === status} onClick={() => setAppointmentStatusFilter(status)}>{status === 'all' ? 'All' : status.charAt(0).toUpperCase() + status.slice(1)} <span>{appointmentCounts[status]}</span></button>)}</div>}
         {!loading && appointments.length > 0 && <div className="vendor-appointment-search">
           <label htmlFor="vendor-appointment-search">Search appointments</label>
