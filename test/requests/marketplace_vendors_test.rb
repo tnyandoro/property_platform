@@ -53,6 +53,33 @@ class MarketplaceVendorsTest < ActionDispatch::IntegrationTest
     assert_equal 1, body.fetch("meta").fetch("total_count")
   end
 
+  test "returns a public profile for a verified vendor without exposing private contact details" do
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}", as: :json
+
+    assert_response :success, "Unexpected response: #{response.status} #{response.body}"
+    profile = response.parsed_body.fetch("data")
+    assert_equal @vendor.business_name, profile.fetch("name")
+    assert_equal @vendor.slug, profile.fetch("slug")
+    assert_equal @country.name, profile.dig("country", "name")
+    assert_equal @category.slug, profile.fetch("service_categories").first.fetch("slug")
+    assert_equal "Johannesburg", profile.fetch("service_areas").first.fetch("city")
+    assert_not profile.key?("contact_email")
+    assert_not profile.key?("contact_phone")
+    assert_equal [], profile.fetch("reviews")
+  end
+
+  test "does not expose profiles for unverified vendors" do
+    pending = create_vendor(
+      name: "Pending Profile Vendor",
+      slug: "pending-profile-#{SecureRandom.hex(4)}",
+      status: "pending"
+    )
+
+    get "/api/v1/marketplace/vendors/#{pending.slug}", as: :json
+
+    assert_response :not_found
+  end
+
   test "filters vendors by text category and service location" do
     query = URI.encode_www_form(
       q: "electrical",
