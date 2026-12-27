@@ -45,6 +45,10 @@ module Api
           DeliverVendorTeamInvitationJob.perform_later(
             invitation.id, VendorTeamInvitationTokenEncryptor.encrypt(raw_token)
           )
+          VendorTeamActivityEvent.record!(
+            vendor_business: @vendor_business, actor: current_user, event_type: "invitation_sent",
+            subject: invitation, metadata: { email: email, role: role }
+          )
           render json: { data: serialize(invitation) }, status: :created
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
@@ -68,6 +72,10 @@ module Api
             DeliverVendorTeamInvitationJob.perform_later(
               invitation.id, VendorTeamInvitationTokenEncryptor.encrypt(raw_token)
             )
+            VendorTeamActivityEvent.record!(
+              vendor_business: @vendor_business, actor: current_user, event_type: "invitation_resent",
+              subject: invitation, metadata: { email: invitation.email, role: invitation.role }
+            )
           end
           render json: { data: serialize(invitation) }
         rescue StandardError => error
@@ -83,6 +91,10 @@ module Api
             expire_if_due!(invitation)
             return invitation_not_pending unless invitation.status == "pending"
             invitation.update!(status: "revoked", revoked_by: current_user, revoked_at: Time.current)
+            VendorTeamActivityEvent.record!(
+              vendor_business: @vendor_business, actor: current_user, event_type: "invitation_revoked",
+              subject: invitation, metadata: { email: invitation.email, role: invitation.role }
+            )
           end
           render json: { data: serialize(invitation) }
         end
@@ -118,6 +130,10 @@ module Api
                 user: user, role: invitation.role, status: "active", added_by: invitation.invited_by
               )
               invitation.update!(status: "accepted", accepted_user: user, accepted_at: Time.current)
+              VendorTeamActivityEvent.record!(
+                vendor_business: invitation.vendor_business, actor: user, event_type: "invitation_accepted",
+                subject: invitation, metadata: { email: user.email, role: invitation.role }
+              )
             end
             render json: { message: "Your vendor team account is ready. You can now sign in.", email: user.email }, status: :created
           end
