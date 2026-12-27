@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_27_150000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1218,6 +1218,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_26_180000) do
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'verified'::character varying, 'rejected'::character varying, 'suspended'::character varying]::text[])", name: "vendor_businesses_status_check"
   end
   create_table "vendor_memberships", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.boolean "email_enquiry_notifications", default: true, null: false
     t.uuid "vendor_business_id", null: false
     t.uuid "user_id", null: false
     t.uuid "added_by_id"

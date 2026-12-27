@@ -17,7 +17,7 @@ class VendorEnquiryNotificationDeliveryJob < ApplicationJob
       return if %w[delivered skipped].include?(notification.email_delivery_status)
 
       recipient = notification.vendor_membership.user
-      unless notification.vendor_membership.active? && recipient&.email_verified_at.present? && recipient.email.present?
+      unless notification.vendor_membership.active? && notification.vendor_membership.email_enquiry_notifications? && recipient&.email_verified_at.present? && recipient.email.present?
         notification.update!(email_delivery_status: "skipped", email_delivery_error: nil)
         return
       end
