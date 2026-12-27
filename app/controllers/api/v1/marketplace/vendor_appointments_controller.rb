@@ -88,7 +88,10 @@ module Api
           return render_unauthorized unless current_user
           return render_forbidden unless @appointment.user_id == current_user.id
 
-          @appointment.cancel!
+          reason = params[:reason].to_s.strip
+          return render json: { error: "Cancellation reason must be 500 characters or fewer." }, status: :unprocessable_entity if reason.length > 500
+
+          @appointment.cancel!(reason: reason)
           render json: { data: serialize_appointment(@appointment, include_contact: false) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :conflict
