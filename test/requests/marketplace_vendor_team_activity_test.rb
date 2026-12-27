@@ -24,7 +24,7 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
 
     get activity_path, headers: bearer_headers(@owner_membership), as: :json
 
-    assert_response :success
+    assert_response :success, response.body
     item = response.parsed_body.fetch("data").first
     assert_equal event.id, item.fetch("id")
     assert_equal "member_added", item.fetch("event_type")
@@ -38,7 +38,7 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     get activity_path, params: { event_type: "invitation_sent" },
       headers: bearer_headers(@owner_membership), as: :json
 
-    assert_response :success
+    assert_response :success, response.body
     events = response.parsed_body.fetch("data")
     assert_equal 1, events.length
     assert_equal "invitation_sent", events.first.fetch("event_type")
@@ -50,7 +50,7 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     get activity_path, params: { query: "find-me" },
       headers: bearer_headers(@owner_membership), as: :json
 
-    assert_response :success
+    assert_response :success, response.body
     assert_equal "find-me@example.com", response.parsed_body.fetch("data").first.dig("metadata", "email")
   end
 
@@ -60,7 +60,7 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     get activity_path, params: { event_type: "unknown" },
       headers: bearer_headers(@owner_membership), as: :json
 
-    assert_response :success
+    assert_response :success, response.body
     assert_empty response.parsed_body.fetch("data")
   end
 
