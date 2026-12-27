@@ -51,7 +51,7 @@ class MarketplaceVendorNotificationPreferencesTest < ActionDispatch::Integration
     patch preferences_path, params: { email_enquiry_notifications: false },
       headers: bearer_headers_for(other, token_membership), as: :json
 
-    assert_response :forbidden
+    assert_response :unauthorized
   end
 
   private
