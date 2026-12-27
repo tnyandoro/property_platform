@@ -8,7 +8,12 @@ module Api
         def index
           return render_forbidden unless %w[owner manager].include?(@actor_membership.role)
 
+          start_date, end_date = activity_date_range
+          return if performed?
+
           events = filtered_events.includes(:actor).recent
+          events = events.where("occurred_at >= ?", start_date.beginning_of_day) if start_date
+          events = events.where("occurred_at <= ?", end_date.end_of_day) if end_date
           total_count = events.count
           current_page = [ params[:page].to_i, 1 ].max
           per_page = params[:per_page].present? ? params[:per_page].to_i.clamp(1, 100) : 25
@@ -27,6 +32,30 @@ module Api
         end
 
         private
+
+        def activity_date_range
+          start_date = parse_activity_date(:start_date)
+          end_date = parse_activity_date(:end_date)
+          return [ nil, nil ] if performed?
+
+          if (params[:start_date].present? && start_date.nil?) || (params[:end_date].present? && end_date.nil?)
+            render json: { error: "Dates must use YYYY-MM-DD format" }, status: :unprocessable_entity
+            return
+          end
+
+          if start_date && end_date && start_date > end_date
+            render json: { error: "Start date must be on or before end date" }, status: :unprocessable_entity
+            return
+          end
+
+          [ start_date, end_date ]
+        end
+
+        def parse_activity_date(parameter)
+          Date.iso8601(params[parameter]) if params[parameter].present?
+        rescue Date::Error
+          nil
+        end
 
         def filtered_events
           events = @vendor_business.vendor_team_activity_events

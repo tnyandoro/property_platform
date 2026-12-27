@@ -29,6 +29,8 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
   const [activityPagination, setActivityPagination] = useState<ActivityPagination>({ current_page: 1, per_page: 25, total_count: 0, total_pages: 0 })
   const [activityFilter, setActivityFilter] = useState('all')
   const [activitySearch, setActivitySearch] = useState('')
+  const [activityStartDate, setActivityStartDate] = useState('')
+  const [activityEndDate, setActivityEndDate] = useState('')
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState<'staff' | 'manager'>('staff')
   const [email, setEmail] = useState('')
@@ -38,10 +40,12 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
 
-  async function loadActivity(filter = activityFilter, search = activitySearch, page = activityPagination.current_page) {
+  async function loadActivity(filter = activityFilter, search = activitySearch, page = activityPagination.current_page, startDate = activityStartDate, endDate = activityEndDate) {
     const query = new URLSearchParams()
     if (filter !== 'all') query.set('event_type', filter)
     if (search.trim()) query.set('query', search.trim())
+    if (startDate) query.set('start_date', startDate)
+    if (endDate) query.set('end_date', endDate)
     query.set('page', String(page))
     query.set('per_page', '25')
     const suffix = `?${query.toString()}`
@@ -72,7 +76,7 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
     event.preventDefault()
     setError('')
     try {
-      await loadActivity(activityFilter, activitySearch, 1)
+      await loadActivity(activityFilter, activitySearch, 1, activityStartDate, activityEndDate)
     } catch (err) {
       setError((err as Error).message)
     }
@@ -196,9 +200,11 @@ export function VendorTeamWorkspace({ business, onClose }: Props) {
       <section className="vendor-coverage-section">
         <div className="vendor-coverage-heading"><h2>Recent team activity</h2><p>Changes to team access and invitations are recorded here.</p></div>
         <form className="vendor-profile-form" onSubmit={(event) => void applyActivityFilters(event)}>
-          <div className="vendor-profile-fields">
+          <div className="vendor-profile-fields vendor-team-activity-filters">
             <label>Search activity<input type="search" maxLength={100} value={activitySearch} onChange={(event) => setActivitySearch(event.target.value)} placeholder="Search email, actor or event" /></label>
             <label>Event type<select value={activityFilter} onChange={(event) => setActivityFilter(event.target.value)}>{activityTypes.map(([value, label]) => <option key={value} value={value}>{label}</option>)}</select></label>
+            <label>From date<input type="date" value={activityStartDate} max={activityEndDate || undefined} onChange={(event) => setActivityStartDate(event.target.value)} /></label>
+            <label>To date<input type="date" value={activityEndDate} min={activityStartDate || undefined} onChange={(event) => setActivityEndDate(event.target.value)} /></label>
           </div>
           <button className="primary-button" type="submit">Apply filters</button>
         </form>

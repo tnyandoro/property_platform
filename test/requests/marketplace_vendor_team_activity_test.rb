@@ -54,6 +54,35 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     assert_equal "find-me@example.com", response.parsed_body.fetch("data").first.dig("metadata", "email")
   end
 
+  test "owner can filter activity by inclusive date range" do
+    older = create_activity("member_added", "older@example.com")
+    older.update!(occurred_at: 3.days.ago)
+    recent = create_activity("invitation_sent", "recent@example.com")
+    recent.update!(occurred_at: 1.day.ago)
+
+    get "#{activity_path}?start_date=#{2.days.ago.to_date}&end_date=#{Date.current}",
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :success, response.body
+    events = response.parsed_body.fetch("data")
+    assert_equal [ recent.id ], events.map { |event| event.fetch("id") }
+  end
+
+  test "invalid activity date filters return unprocessable entity" do
+    get "#{activity_path}?start_date=not-a-date",
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "Dates must use YYYY-MM-DD format", response.parsed_body.fetch("error")
+  end
+
+  test "activity date range rejects a start date after its end date" do
+    get "#{activity_path}?start_date=#{Date.current}&end_date=#{1.day.ago.to_date}",
+      headers: bearer_headers(@owner_membership), as: :json
+
+    assert_response :unprocessable_entity
+  end
+
   test "unknown event type returns no activity" do
     create_activity("member_added", "added@example.com")
 
