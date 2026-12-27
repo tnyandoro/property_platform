@@ -16,6 +16,10 @@ Rails.application.routes.draw do
         resources :service_categories, only: :index
         resources :vendors, only: :index
         get "vendor_businesses/mine", to: "vendors#mine"
+        get "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#index"
+        post "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#create"
+        patch "vendor_businesses/:vendor_business_id/team/:id", to: "vendor_team_memberships#update"
+        delete "vendor_businesses/:vendor_business_id/team/:id", to: "vendor_team_memberships#destroy"
         get "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#show"
         patch "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#update"
         get "vendors/:vendor_slug/availability", to: "vendor_appointments#availability"
