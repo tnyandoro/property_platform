@@ -67,9 +67,8 @@ module Api
           page = positive_integer_param(:page, default: 1)
           per_page = positive_integer_param(:per_page, default: DEFAULT_PER_PAGE, maximum: MAX_PER_PAGE)
 
-          vendors = vendors.distinct
+          vendors = apply_sort(vendors).distinct
                            .includes(:country, :service_categories, :vendor_reviews, vendor_service_areas: :country)
-                           .order(:business_name, :id)
                            .limit(per_page)
                            .offset((page - 1) * per_page)
 
@@ -85,6 +84,23 @@ module Api
         end
 
         private
+
+        def apply_sort(scope)
+          case params[:sort].to_s
+          when "", "name"
+            scope.order(:business_name, :id)
+          when "rating"
+            scope.order(Arel.sql(
+              "(SELECT AVG(vendor_reviews.rating) FROM vendor_reviews "               "WHERE vendor_reviews.vendor_business_id = vendor_businesses.id) DESC NULLS LAST, "               "vendor_businesses.business_name ASC, vendor_businesses.id ASC"
+            ))
+          when "reviews"
+            scope.order(Arel.sql(
+              "(SELECT COUNT(*) FROM vendor_reviews "               "WHERE vendor_reviews.vendor_business_id = vendor_businesses.id) DESC, "               "vendor_businesses.business_name ASC, vendor_businesses.id ASC"
+            ))
+          else
+            raise ActionController::BadRequest, "sort must be one of: name, rating, reviews"
+          end
+        end
 
         def filter_by_query(scope)
           query = params[:q].to_s.strip
