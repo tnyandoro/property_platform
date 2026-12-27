@@ -31,7 +31,7 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
     assert_equal "pending", invitation.status
     assert_equal 1, ActionMailer::Base.deliveries.length
     mail = ActionMailer::Base.deliveries.last
-    assert_equal ["new.teammate@example.com"], mail.to
+    assert_equal [ "new.teammate@example.com" ], mail.to
     assert_match(/vendor\/accept-invitation\?token=/, mail.body.encoded)
   end
 
