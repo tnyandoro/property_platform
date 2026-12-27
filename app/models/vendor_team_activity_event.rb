@@ -4,7 +4,7 @@ class VendorTeamActivityEvent < ApplicationRecord
 
   EVENT_TYPES = %w[
     member_added member_reactivated member_role_changed member_access_revoked
-    invitation_sent invitation_resent invitation_revoked invitation_accepted
+    invitation_sent invitation_resent invitation_revoked invitation_accepted invitation_expired
   ].freeze
 
   validates :event_type, inclusion: { in: EVENT_TYPES }
