@@ -15,8 +15,6 @@ class CreatePropertyOwnerships < ActiveRecord::Migration[8.1]
 
     add_index :property_ownerships, [:organization_id, :party_id]
     add_index :property_ownerships, [:organization_id, :property_id]
-    add_index :property_ownerships, [:property_id, :start_date],
-              name: "index_property_ownerships_on_property_and_start_date"
     add_check_constraint :property_ownerships,
       "ownership_percentage > 0 AND ownership_percentage <= 100",
       name: "property_ownerships_ownership_percentage_range"
