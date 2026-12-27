@@ -18,6 +18,7 @@ import { CustomerSavedVendorsWorkspace } from './CustomerSavedVendorsWorkspace'
 import { EmailVerificationPage, PublicLandingPage, RegistrationPage } from './PublicPages'
 import { VendorApplication } from './VendorApplication'
 import { PublicVendorDirectoryPage } from './PublicVendorDirectoryPage'
+import { PublicVendorProfilePage } from './PublicVendorProfilePage'
 
 type Workspace = 'management' | 'tenant'
 type VendorWorkspaceEntry = { id: string; name: string; status: string; role: string; country: { iso_code: string; name: string }; currency: { id: string; code: string; symbol: string; decimal_places: number } }
@@ -169,6 +170,7 @@ function App() {
   if (/^\/marketplace\/quotes\/[^/]+\/respond$/.test(currentPath)) return <QuoteResponsePage />
   if (currentPath.startsWith('/marketplace/vendors/') && currentPath.endsWith('/book')) return <PublicVendorBookingPage />
   if (currentPath === '/marketplace/vendors') return <PublicVendorDirectoryPage />
+  if (/^\\/marketplace\\/vendors\\/[^/]+$/.test(currentPath)) return <PublicVendorProfilePage />
   if (currentPath === '/pricing') return <PricingPage isManagementUser={Boolean(user && user.workspace !== 'tenant')} />
 
   if (!user) {
