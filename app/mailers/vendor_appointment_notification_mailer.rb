@@ -45,7 +45,7 @@ class VendorAppointmentNotificationMailer < ApplicationMailer
       event_message, "", *details, "",
       "Sign in to PropaKeep to manage your appointments:",
       frontend_url, "", "This is an automated notification from PropaKeep."
-    ].join("\\n")
+    ].join("\n")
 
     mail(to: @notification.recipient_email, subject: "PropaKeep appointment: #{@notification.event_type}", body: body)
   end
