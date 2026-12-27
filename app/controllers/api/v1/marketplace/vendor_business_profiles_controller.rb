@@ -46,9 +46,9 @@ module Api
         end
 
         def profile_params
-          params.require(:vendor_business).permit(
+          params[:vendor_business]&.permit(
             :business_name, :legal_name, :description, :contact_email, :contact_phone, :website_url
-          )
+          ) || {}
         end
 
         def update_service_categories!
