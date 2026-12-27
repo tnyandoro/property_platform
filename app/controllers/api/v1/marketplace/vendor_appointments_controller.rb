@@ -7,7 +7,7 @@ module Api
         before_action :authenticate_optional_user!, only: :create
         before_action :set_public_vendor, only: %i[availability available_slots create]
         before_action :set_vendor_membership, except: %i[availability available_slots create customer_index export_customer_calendar customer_cancel customer_reschedule]
-        before_action :set_appointment, only: %i[respond customer_cancel customer_reschedule respond_reschedule]
+        before_action :set_appointment, only: %i[respond complete customer_cancel customer_reschedule respond_reschedule]
 
         def availability
           render json: {
@@ -190,6 +190,15 @@ module Api
           render json: { error: "Decision must be confirmed or declined." }, status: :unprocessable_entity
         rescue ActionController::ParameterMissing
           render json: { error: "decision is required." }, status: :bad_request
+        rescue ActiveRecord::RecordInvalid => error
+          render json: { errors: error.record.errors.full_messages }, status: :conflict
+        end
+
+        def complete
+          return render_forbidden unless manager?
+
+          @appointment.complete!
+          render json: { data: serialize_appointment(@appointment, include_contact: true) }
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :conflict
         end
