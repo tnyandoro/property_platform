@@ -363,6 +363,7 @@ module Api
             status: appointment.status,
             vendor_response: appointment.vendor_response,
             cancellation_reason: appointment.cancellation_reason,
+            cancellation_initiator: appointment.cancellation_initiator,
             customer_rating: appointment.customer_rating,
             customer_feedback: appointment.customer_feedback,
             vendor_feedback_response: appointment.vendor_feedback_response,
