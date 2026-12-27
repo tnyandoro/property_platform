@@ -59,6 +59,15 @@ class VendorEnquiryNotificationDeliveryJobTest < ActiveJob::TestCase
     assert_equal 1, ActionMailer::Base.deliveries.size
   end
 
+  test "skips delivery when the recipient disables enquiry email notifications" do
+    @membership.update!(email_enquiry_notifications: false)
+
+    VendorEnquiryNotificationDeliveryJob.perform_now(@notification.id)
+
+    assert_equal "skipped", @notification.reload.email_delivery_status
+    assert_empty ActionMailer::Base.deliveries
+  end
+
   test "skips delivery when the recipient email is not verified" do
     @recipient.update!(email_verified_at: nil)
 
