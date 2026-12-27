@@ -1,9 +1,36 @@
+require "csv"
+
 module Api
   module V1
     module Marketplace
       class VendorTeamActivityController < Api::V1::ApplicationController
         skip_before_action :require_management_workspace!
         before_action :set_actor_membership
+
+        def export_csv
+          return render_forbidden unless %w[owner manager].include?(@actor_membership.role)
+
+          start_date, end_date = activity_date_range
+          return if performed?
+
+          events = filtered_events.includes(:actor).recent
+          events = events.where("occurred_at >= ?", start_date.beginning_of_day) if start_date
+          events = events.where("occurred_at <= ?", end_date.end_of_day) if end_date
+
+          csv = CSV.generate do |output|
+            output << %w[id event_type actor subject_type subject_id occurred_at metadata]
+            events.find_each do |event|
+              output << [
+                event.id, csv_safe(event.event_type), csv_safe(actor_name(event)),
+                csv_safe(event.subject_type), event.subject_id, event.occurred_at.iso8601,
+                csv_safe(event.metadata.to_json)
+              ]
+            end
+          end
+
+          send_data csv, filename: "#{@vendor_business.slug}-team-activity.csv",
+            type: "text/csv; charset=utf-8", disposition: "attachment"
+        end
 
         def index
           return render_forbidden unless %w[owner manager].include?(@actor_membership.role)
@@ -93,8 +120,17 @@ module Api
           @vendor_business = @actor_membership.vendor_business
         end
 
+        def actor_name(event)
+          event.actor && [ event.actor.first_name, event.actor.last_name ].compact.join(" ")
+        end
+
+        def csv_safe(value)
+          text = value.to_s
+          text.match?(/\A[=+\-@\t\r]/) ? "'#{text}" : text
+        end
+
         def serialize(event)
-          actor_name = event.actor && [ event.actor.first_name, event.actor.last_name ].compact.join(" ")
+          actor_name = actor_name(event)
           {
             id: event.id,
             event_type: event.event_type,
