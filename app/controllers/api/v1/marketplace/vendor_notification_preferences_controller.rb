@@ -3,7 +3,6 @@ module Api
     module Marketplace
       class VendorNotificationPreferencesController < Api::V1::ApplicationController
         skip_before_action :require_management_workspace!
-
         before_action :set_vendor_membership
 
         def update
