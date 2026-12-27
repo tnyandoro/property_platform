@@ -13,6 +13,7 @@ class VendorAppointment < ApplicationRecord
   validates :subject, length: { maximum: 180 }
   validates :message, length: { maximum: 3000 }
   validates :cancellation_reason, length: { maximum: 500 }, allow_blank: true
+  validates :cancellation_initiator, inclusion: { in: %w[customer vendor] }, allow_nil: true
   validates :status, inclusion: { in: STATUSES }
   validates :duration_minutes, inclusion: { in: DURATIONS }
   validate :appointment_must_fit_availability, on: %i[create reschedule]
@@ -73,12 +74,14 @@ class VendorAppointment < ApplicationRecord
     end
   end
 
-  def cancel!(reason: nil)
+  def cancel!(reason: nil, cancelled_by: "customer")
+    raise ArgumentError, "Invalid cancellation initiator" unless %w[customer vendor].include?(cancelled_by)
     raise ActiveRecord::RecordInvalid, self unless %w[requested confirmed].include?(status)
 
     update!(
       status: "cancelled",
       cancellation_reason: reason.to_s.strip.presence,
+      cancellation_initiator: cancelled_by,
       responded_at: responded_at || Time.current,
       reschedule_requested_starts_at: nil,
       reschedule_requested_duration_minutes: nil,
@@ -205,7 +208,7 @@ class VendorAppointment < ApplicationRecord
   end
 
   def notify_vendor_of_customer_cancellation
-    return unless saved_change_to_status&.last == "cancelled"
+    return unless saved_change_to_status&.last == "cancelled" && cancellation_initiator == "customer"
 
     vendor_business.vendor_memberships.active.where(role: %w[owner manager]).includes(:user).find_each do |membership|
       recipient = membership.user

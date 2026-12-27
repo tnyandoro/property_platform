@@ -188,6 +188,47 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     assert_equal "customer@example.com", notification.recipient_email
   end
 
+  test "a vendor owner can cancel an appointment and notify the customer with a reason" do
+    appointment = create_appointment
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/cancel",
+      params: { reason: "Technician unavailable due to an emergency." },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :success, response.body
+    data = response.parsed_body.fetch("data")
+    assert_equal "cancelled", data.fetch("status")
+    assert_equal "Technician unavailable due to an emergency.", data.fetch("cancellation_reason")
+    assert_equal "vendor", appointment.reload.cancellation_initiator
+    notification = appointment.vendor_appointment_notifications.find_by!(event_type: "cancelled")
+    assert_equal "customer", notification.recipient_type
+    assert_equal "customer@example.com", notification.recipient_email
+    assert_not appointment.vendor_appointment_notifications.exists?(event_type: "customer_cancelled")
+  end
+
+  test "a vendor cannot cancel an appointment with an oversized reason" do
+    appointment = create_appointment
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/cancel",
+      params: { reason: "x" * 501 },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_equal "requested", appointment.reload.status
+    assert_nil appointment.cancellation_initiator
+  end
+
+  test "a user without vendor management access cannot cancel an appointment" do
+    appointment = create_appointment
+
+    post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/cancel",
+      params: { reason: "No longer available." },
+      headers: bearer_headers(access_token(@outsider)), as: :json
+
+    assert_response :forbidden
+    assert_equal "requested", appointment.reload.status
+  end
+
   test "a customer can submit one rating and written feedback for a completed appointment" do
     appointment = create_appointment(user: @customer)
     appointment.update!(status: "completed", responded_at: Time.current)
