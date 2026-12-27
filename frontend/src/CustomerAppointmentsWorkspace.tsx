@@ -85,7 +85,7 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
       ]
       const escapeCell = (value: unknown) => {
         let text = value == null ? '' : String(value)
-        if (/^[=+@\\-\\t\\r]/.test(text)) text = `'${text}`
+        if (/^[=+@\-\t\r]/.test(text)) text = `'${text}`
         return `"${text.replace(/"/g, '""')}"`
       }
       const rows = appointments.map((appointment) => [
@@ -103,8 +103,8 @@ export function CustomerAppointmentsWorkspace({ onClose }: Props) {
         appointment.customer_feedback,
         appointment.created_at,
       ])
-      const csv = [columns, ...rows].map((row) => row.map(escapeCell).join(',')).join('\\r\\n')
-      const blob = new Blob(['\\uFEFF', csv], { type: 'text/csv;charset=utf-8;' })
+      const csv = [columns, ...rows].map((row) => row.map(escapeCell).join(',')).join('\r\n')
+      const blob = new Blob(['\uFEFF', csv], { type: 'text/csv;charset=utf-8;' })
       const url = URL.createObjectURL(blob)
       const link = document.createElement('a')
       link.href = url
