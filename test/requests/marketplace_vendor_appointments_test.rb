@@ -35,11 +35,60 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability", as: :json
 
-    assert_response :success
+    assert_response :success, response.body
     data = response.parsed_body.fetch("data")
     assert_equal "Africa/Johannesburg", data.fetch("time_zone")
     assert_equal [ @date.wday ], data.fetch("weekly_rules").map { |rule| rule.fetch("weekday") }
     assert_equal "Closed for the day", data.fetch("exceptions").sole.fetch("note")
+  end
+
+  test "public slot search excludes occupied times and returns vendor-local timestamps" do
+    assert_recognizes(
+      { controller: "api/v1/marketplace/vendor_appointments", action: "available_slots", vendor_slug: @vendor.slug },
+      { path: "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots", method: :get }
+    )
+    create_appointment(time: "10:00")
+
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }
+
+    assert_response :success, response.body
+    data = response.parsed_body.fetch("data")
+    assert_equal "Africa/Johannesburg", data.fetch("time_zone")
+    starts = data.fetch("slots").map { |value| Time.iso8601(value).in_time_zone("Africa/Johannesburg").strftime("%H:%M") }
+    assert_includes starts, "09:00"
+    assert_not_includes starts, "09:30"
+    assert_not_includes starts, "10:00"
+    assert_includes starts, "11:00"
+  end
+
+  test "public slot search respects closed and special-hours exceptions" do
+    @vendor.vendor_availability_exceptions.create!(exception_on: @date, available: false, note: "Closed")
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }
+    assert_response :success, response.body
+    assert_empty response.parsed_body.dig("data", "slots")
+
+    @vendor.vendor_availability_exceptions.find_by!(exception_on: @date).update!(
+      available: true, starts_at: "13:00", ends_at: "15:00"
+    )
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 60 }
+    assert_response :success
+    starts = response.parsed_body.dig("data", "slots").map do |value|
+      Time.iso8601(value).in_time_zone("Africa/Johannesburg").strftime("%H:%M")
+    end
+    assert_equal %w[13:00 13:30 14:00], starts
+  end
+
+  test "public slot search rejects unsupported durations and oversized date ranges" do
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: 20.days.from_now.to_date.iso8601, duration_minutes: 60 }
+    assert_response :bad_request, response.body
+
+    get "/api/v1/marketplace/vendors/#{@vendor.slug}/availability/slots",
+      params: { from: @date.iso8601, to: @date.iso8601, duration_minutes: 25 }
+    assert_response :bad_request
   end
 
   test "allows a customer to request an appointment inside vendor availability" do
@@ -85,7 +134,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
       params: { decision: "confirmed", response: "Please bring the site plans." },
       headers: bearer_headers(access_token(@owner)), as: :json
 
-    assert_response :success
+    assert_response :success, response.body
     data = response.parsed_body.fetch("data")
     assert_equal "confirmed", data.fetch("status")
     assert_equal "customer@example.com", data.dig("customer", "email")
@@ -140,7 +189,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
       params: { reschedule: { starts_at: appointment_time("13:00").iso8601, duration_minutes: 90 } },
       headers: bearer_headers(access_token(@customer)), as: :json
 
-    assert_response :success
+    assert_response :success, response.body
     data = response.parsed_body.fetch("data")
     assert_equal appointment_time("10:00"), Time.iso8601(data.fetch("starts_at"))
     assert_equal appointment_time("13:00"), Time.iso8601(data.dig("reschedule_request", "starts_at"))
@@ -256,7 +305,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
   test "an owner can manage weekly hours and calendar exceptions" do
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/rules",
-      params: { rule: { weekday: 2, starts_at: "08:00", ends_at: "12:00", active: true } },
+      params: { rule: { weekday: (@date.wday + 1) % 7, starts_at: "08:00", ends_at: "12:00", active: true } },
       headers: bearer_headers(access_token(@owner)), as: :json
 
     assert_response :created
@@ -360,7 +409,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
   end
 
   def appointment_time(time)
-    Time.zone.parse("#{@date} #{time}")
+    ActiveSupport::TimeZone[@vendor.time_zone].parse("#{@date} #{time}")
   end
 
   def valid_appointment

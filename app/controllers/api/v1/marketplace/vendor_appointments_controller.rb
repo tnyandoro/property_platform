@@ -3,10 +3,10 @@ module Api
     module Marketplace
       class VendorAppointmentsController < Api::V1::ApplicationController
         skip_before_action :require_management_workspace!
-        skip_before_action :authenticate_user!, only: %i[availability create]
+        skip_before_action :authenticate_user!, only: %i[availability available_slots create]
         before_action :authenticate_optional_user!, only: :create
-        before_action :set_public_vendor, only: %i[availability create]
-        before_action :set_vendor_membership, except: %i[availability create customer_index export_customer_calendar customer_cancel customer_reschedule]
+        before_action :set_public_vendor, only: %i[availability available_slots create]
+        before_action :set_vendor_membership, except: %i[availability available_slots create customer_index export_customer_calendar customer_cancel customer_reschedule]
         before_action :set_appointment, only: %i[respond customer_cancel customer_reschedule respond_reschedule]
 
         def availability
@@ -17,6 +17,23 @@ module Api
               exceptions: serialize_exceptions(@vendor.vendor_availability_exceptions.where(exception_on: Date.current..30.days.from_now.to_date).order(:exception_on))
             }
           }
+        end
+
+        def available_slots
+          from_date = params[:from].present? ? Date.iso8601(params[:from]) : Date.current
+          to_date = params[:to].present? ? Date.iso8601(params[:to]) : from_date
+          duration = params[:duration_minutes].present? ? params[:duration_minutes].to_i : 60
+          unless (to_date - from_date).to_i.between?(0, VendorAppointmentAvailableSlots::MAX_RANGE_DAYS - 1) &&
+              VendorAppointment::DURATIONS.include?(duration)
+            return render json: { error: "Choose a date range of up to 14 days and a supported appointment duration." }, status: :bad_request
+          end
+
+          slots = VendorAppointmentAvailableSlots.new(
+            vendor: @vendor, from_date: from_date, to_date: to_date, duration_minutes: duration
+          ).call
+          render json: { data: { time_zone: @vendor.time_zone, slots: slots } }
+        rescue Date::Error
+          render json: { error: "Dates must use YYYY-MM-DD format." }, status: :bad_request
         end
 
         def create
