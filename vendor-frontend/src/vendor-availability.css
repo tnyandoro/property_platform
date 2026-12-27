@@ -1,0 +1,119 @@
+.vendor-availability-overlay{position:fixed;inset:0;z-index:1004;overflow:auto;padding:28px;background:#f4f0e8;color:#26322d}.vendor-availability-shell{width:min(1120px,100%);margin:0 auto}.vendor-availability-header{display:flex;justify-content:space-between;gap:24px;padding-bottom:22px;margin-bottom:22px;border-bottom:1px solid #ded8cc}.vendor-availability-header h1{margin:0;font-size:clamp(27px,4vw,40px);letter-spacing:-.06em}.vendor-availability-header p:last-child{margin:8px 0 0;color:#78857c;font-size:12px}.vendor-availability-select{display:grid;gap:7px;width:min(360px,100%);margin-bottom:20px;font-size:11px;font-weight:700}.vendor-availability-select select,.vendor-availability-form input,.vendor-availability-form select,.vendor-availability-booking-actions input,.public-vendor-booking-form input,.public-vendor-booking-form select,.public-vendor-booking-form textarea{width:100%;min-height:40px;padding:9px 11px;border:1px solid #dcd6ca;border-radius:5px;background:#fffefa;color:#26322d;font:inherit;font-size:12px}.vendor-availability-columns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.vendor-availability-panel{padding:18px;border:1px solid #e4ded3;background:#faf8f3}.vendor-availability-panel h2,.vendor-availability-section-heading h2{display:flex;align-items:center;gap:8px;margin:0 0 15px;font-size:16px}.vendor-availability-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;align-items:end}.vendor-availability-form label,.public-vendor-booking-form label{display:grid;gap:6px;font-size:11px;font-weight:700;color:#52635a}.vendor-availability-form label:first-child{grid-column:1/-1}.vendor-availability-form .vendor-availability-check{display:flex;align-items:center;gap:8px}.vendor-availability-form .vendor-availability-check input{width:auto;min-height:auto}.vendor-availability-form .primary-button{min-height:38px}.vendor-availability-list{display:grid;gap:8px;margin:16px 0 0;padding:0;list-style:none}.vendor-availability-list li{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #e7e1d6}.vendor-availability-list li span{display:grid;gap:4px}.vendor-availability-list strong{font-size:11px}.vendor-availability-list small{color:#78857c;font-size:10px}.vendor-availability-list button{flex:none}.vendor-availability-empty{padding:14px 0;color:#78857c;font-size:12px}.vendor-availability-appointments{margin-top:24px}.vendor-availability-section-heading{display:flex;align-items:center;justify-content:space-between}.vendor-availability-section-heading h2{margin:0}.vendor-availability-section-heading>span{font-size:11px;color:#78857c}.vendor-availability-bookings{display:grid;gap:10px;margin-top:14px}.vendor-availability-booking{display:flex;justify-content:space-between;gap:20px;padding:16px;border:1px solid #e4ded3;background:#fffefa}.vendor-availability-booking>div:first-child{display:grid;gap:6px}.vendor-availability-booking strong{font-size:13px}.vendor-availability-booking span,.vendor-availability-booking p{margin:0;color:#68766d;font-size:11px}.vendor-availability-booking-actions{display:flex;align-items:center;gap:7px;min-width:min(420px,48%)}.vendor-availability-booking-actions input{min-width:100px}.appointment-status{width:max-content;padding:4px 7px;border-radius:4px;background:#eee8dc;color:#78613f;font-size:10px;font-weight:700;text-transform:capitalize}.appointment-status.confirmed{background:#e4f0e7;color:#28734b}.appointment-status.declined,.appointment-status.cancelled{background:#f5e5e1;color:#a34f3f}.public-vendor-booking{min-height:100vh;padding:30px;background:#f4f0e8;color:#26322d}.public-vendor-booking>a{color:#26322d;font-weight:800;text-decoration:none}.public-vendor-booking>section{width:min(620px,100%);margin:55px auto;padding:28px;background:#fffefa;border:1px solid #e4ded3}.public-vendor-booking h1{margin:0;font-size:34px;letter-spacing:-.05em}.public-vendor-booking>section>p:not(.eyebrow){color:#78857c;font-size:12px;line-height:1.6}.public-vendor-hours{display:grid;gap:6px;margin:20px 0;padding:14px;background:#f7f4ed;font-size:11px}.public-vendor-hours span{color:#68766d}.public-vendor-booking-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px;margin-top:18px}.public-vendor-booking-form label:nth-last-child(2){grid-column:1/-1}.public-vendor-booking-form button{grid-column:1/-1;min-height:42px}.public-vendor-booking-form textarea{resize:vertical}@media(max-width:760px){.vendor-availability-overlay{padding:16px}.vendor-availability-columns{grid-template-columns:1fr}.vendor-availability-booking{display:grid}.vendor-availability-booking-actions{min-width:0;flex-wrap:wrap}.vendor-availability-booking-actions input{flex:1}.public-vendor-booking{padding:16px}.public-vendor-booking>section{margin:30px auto;padding:20px}}@media(max-width:460px){.public-vendor-booking-form{grid-template-columns:1fr}.public-vendor-booking-form label:nth-last-child(2){grid-column:auto}.vendor-availability-form{grid-template-columns:1fr}.vendor-availability-form label:first-child{grid-column:auto}}
+.vendor-reschedule-request{display:grid;gap:8px;margin-top:12px;padding:12px;border:1px solid #d8d2c7;background:#f7f4ed}.vendor-reschedule-request strong{font-size:12px}.vendor-reschedule-request>span{font-size:11px;color:#78857c}
+
+.vendor-availability-section-actions{display:flex;align-items:center;gap:10px}.vendor-availability-section-actions>span{font-size:11px;color:#78857c}.vendor-availability-section-actions button{display:inline-flex;align-items:center;gap:7px;padding:9px 12px;border:1px solid #c9d2c2;border-radius:4px;background:#fff;color:#344b3c;font-size:10px;font-weight:700;cursor:pointer}.vendor-availability-section-actions button:disabled{opacity:.55;cursor:not-allowed}@media(max-width:520px){.vendor-availability-section-heading{align-items:flex-start;gap:12px;flex-direction:column}.vendor-availability-section-actions{width:100%;justify-content:space-between}}
+
+.vendor-customer-feedback{display:grid;gap:8px;margin-top:10px;padding:12px;border:1px solid #e1d9c9;background:#f7f4ed}.vendor-customer-feedback>strong,.vendor-feedback-response>strong{font-size:12px}.vendor-customer-feedback p,.vendor-feedback-response p{margin:4px 0 0;color:#68766d;font-size:11px;line-height:1.5}.vendor-customer-feedback form{display:grid;gap:8px;max-width:520px}.vendor-customer-feedback label{display:grid;gap:6px;color:#52635a;font-size:11px;font-weight:700}.vendor-customer-feedback textarea{width:100%;min-height:76px;padding:9px 11px;border:1px solid #dcd6ca;border-radius:5px;background:#fffefa;color:#26322d;font:inherit;font-size:12px;resize:vertical}.vendor-customer-feedback button{justify-self:start}.vendor-feedback-response{padding:9px;background:#fffefa}
+
+.vendor-availability-cancel-area{display:grid;justify-items:start;gap:8px;margin-top:10px}.vendor-availability-cancel-area form{display:grid;gap:8px;width:min(460px,100%)}.vendor-availability-cancel-area label{display:grid;gap:6px;color:#52635a;font-size:11px;font-weight:700}.vendor-availability-cancel-area input{width:100%;min-height:38px;padding:8px 10px;border:1px solid #dcd6ca;border-radius:5px;background:#fffefa;color:#26322d;font:inherit;font-size:12px}.vendor-cancellation-detail{padding:8px 10px;border-left:3px solid #b76b5a;background:#f8eee9;color:#765044!important}.vendor-cancellation-detail strong{font-size:11px}.danger-button{min-height:36px;padding:8px 12px;border:1px solid #a34f3f;border-radius:4px;background:#a34f3f;color:#fff;font-size:11px;font-weight:700;cursor:pointer}
+
+.vendor-appointment-filters{display:flex;flex-wrap:wrap;gap:7px;margin:0 0 14px}.vendor-appointment-filters button{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #d8d2c7;border-radius:4px;background:#faf8f3;color:#52635a;font-size:10px;font-weight:700;cursor:pointer}.vendor-appointment-filters button.active{border-color:#526b57;background:#e6ede3;color:#304b37}.vendor-appointment-filters button span{display:inline-grid;min-width:18px;height:18px;place-items:center;border-radius:99px;background:rgba(82,99,90,.12);font-size:9px}.vendor-appointment-filters button:focus-visible{outline:2px solid #526b57;outline-offset:2px}
+
+
+.vendor-appointment-date-filters {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin: 0.75rem 0 1rem;
+}
+.vendor-appointment-date-filters label {
+  display: grid;
+  gap: 0.3rem;
+  color: var(--text-muted, #64748b);
+  font-size: 0.82rem;
+}
+.vendor-appointment-date-filters input,
+.vendor-appointment-date-filters select {
+  min-height: 2.4rem;
+  padding: 0.4rem 0.6rem;
+  border: 1px solid var(--border, #dbe2ea);
+  border-radius: 0.5rem;
+  background: var(--surface, #fff);
+  color: inherit;
+  font: inherit;
+}
+.vendor-appointment-date-filters button:focus-visible,
+.vendor-appointment-date-filters input:focus-visible,
+.vendor-appointment-date-filters select:focus-visible {
+  outline: 2px solid var(--primary, #2563eb);
+  outline-offset: 2px;
+}
+@media (max-width: 640px) {
+  .vendor-appointment-date-filters > label {
+    flex: 1 1 9rem;
+  }
+}
+
+
+.vendor-appointment-search {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65rem;
+  margin: 0.75rem 0;
+}
+.vendor-appointment-search label {
+  color: #52635a;
+  font-size: 11px;
+  font-weight: 700;
+}
+.vendor-appointment-search input {
+  flex: 1 1 240px;
+  min-width: 0;
+  min-height: 38px;
+  padding: 8px 10px;
+  border: 1px solid #dcd6ca;
+  border-radius: 5px;
+  background: #fffefa;
+  color: #26322d;
+  font: inherit;
+  font-size: 12px;
+}
+.vendor-appointment-search input:focus-visible {
+  outline: 2px solid #526b57;
+  outline-offset: 2px;
+}
+
+
+.vendor-appointment-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid #e4ded3;background:#fffefa}.vendor-appointment-pagination>span{color:#68766d;font-size:11px}.vendor-appointment-pagination>div{display:flex;gap:8px}.vendor-appointment-pagination button:disabled{opacity:.45;cursor:not-allowed}.vendor-appointment-pagination button:focus-visible{outline:2px solid #526b57;outline-offset:2px}@media(max-width:460px){.vendor-appointment-pagination{align-items:flex-start;flex-direction:column}.vendor-appointment-pagination>div{width:100%}.vendor-appointment-pagination button{flex:1}}
+
+
+.vendor-appointment-overview{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:14px 0 18px}
+.vendor-appointment-overview article{display:grid;gap:6px;min-width:0;padding:14px;border:1px solid #e4ded3;background:#fffefa}
+.vendor-appointment-overview article>span{color:#68766d;font-size:10px;font-weight:700}
+.vendor-appointment-overview article>strong{color:#26322d;font-size:25px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.vendor-appointment-overview article>small{color:#78857c;font-size:10px;line-height:1.4}
+@media(max-width:760px){.vendor-appointment-overview{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:380px){.vendor-appointment-overview{grid-template-columns:1fr}}
+
+
+.vendor-appointment-calendar{margin:16px 0 18px;padding:14px;border:1px solid #e4ded3;background:#fffefa}
+.vendor-appointment-calendar-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px}
+.vendor-appointment-calendar-heading>div:first-child{display:grid;gap:3px}
+.vendor-appointment-calendar-heading h3{margin:0;color:#26322d;font-size:14px}
+.vendor-appointment-calendar-heading span{color:#78857c;font-size:11px}
+.vendor-appointment-calendar-heading>div:last-child{display:flex;flex-wrap:wrap;gap:6px}
+.vendor-appointment-calendar-heading button{min-height:32px;padding:6px 9px;border:1px solid #d8d2c7;border-radius:4px;background:#faf8f3;color:#52635a;font-size:10px;font-weight:700;cursor:pointer}
+.vendor-appointment-calendar-heading button:focus-visible{outline:2px solid #526b57;outline-offset:2px}
+.vendor-appointment-calendar-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));border-top:1px solid #e8e2d8;border-left:1px solid #e8e2d8}
+.vendor-appointment-calendar-weekday{padding:8px 5px;text-align:center;background:#f7f4ed;color:#68766d;font-size:10px;font-weight:700;border-right:1px solid #e8e2d8;border-bottom:1px solid #e8e2d8}
+.vendor-appointment-calendar-day{display:flex;flex-direction:column;gap:4px;min-width:0;min-height:92px;padding:6px;border-right:1px solid #e8e2d8;border-bottom:1px solid #e8e2d8;background:#fffefa}
+.vendor-appointment-calendar-day.outside-month{background:#f8f6f1;color:#a4aaa3}
+.vendor-appointment-calendar-day.today{box-shadow:inset 0 0 0 2px #758c70}
+.vendor-appointment-calendar-date{align-self:flex-start;display:grid;place-items:center;min-width:22px;height:22px;font-size:10px;font-weight:700}
+.vendor-appointment-calendar-event{overflow:hidden;padding:4px 5px;border-radius:3px;background:#e8eee5;color:#39523d;font-size:9px;line-height:1.35;text-overflow:ellipsis;white-space:nowrap}
+.vendor-appointment-calendar-event time{font-weight:800}
+.vendor-appointment-calendar-event.requested{background:#f4ead8;color:#795b2b}
+.vendor-appointment-calendar-event.cancelled,.vendor-appointment-calendar-event.declined{background:#f5e5e1;color:#a34f3f}
+.vendor-appointment-calendar-more{color:#68766d;font-size:9px;font-weight:700}
+@media(max-width:640px){.vendor-appointment-calendar{padding:8px}.vendor-appointment-calendar-day{min-height:70px;padding:4px 3px}.vendor-appointment-calendar-weekday{font-size:9px}.vendor-appointment-calendar-event{padding:3px;font-size:8px}.vendor-appointment-calendar-event time{display:none}.vendor-appointment-calendar-heading{align-items:flex-start;flex-direction:column}}
+@media(max-width:390px){.vendor-appointment-calendar-day{min-height:56px}.vendor-appointment-calendar-event{max-height:30px;white-space:normal}}
+
+
+.vendor-appointment-calendar-date{border:0;border-radius:4px;background:transparent;color:inherit;font:inherit;cursor:pointer}
+.vendor-appointment-calendar-date:hover,.vendor-appointment-calendar-date:focus-visible{background:#e6ede3;color:#304b37;outline:2px solid #758c70;outline-offset:1px}
+.vendor-appointment-calendar-day.selected{background:#edf2e9;box-shadow:inset 0 0 0 2px #526b57}
+.vendor-appointment-day-selection{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:10px 0;padding:10px 12px;border:1px solid #c9d2c2;background:#edf2e9;color:#304b37;font-size:11px}
+.vendor-appointment-day-selection button{flex:none}
+@media(max-width:460px){.vendor-appointment-day-selection{align-items:flex-start;flex-direction:column}}
