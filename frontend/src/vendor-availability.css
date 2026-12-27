@@ -74,3 +74,6 @@
   outline: 2px solid #526b57;
   outline-offset: 2px;
 }
+
+
+.vendor-appointment-pagination{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid #e4ded3;background:#fffefa}.vendor-appointment-pagination>span{color:#68766d;font-size:11px}.vendor-appointment-pagination>div{display:flex;gap:8px}.vendor-appointment-pagination button:disabled{opacity:.45;cursor:not-allowed}.vendor-appointment-pagination button:focus-visible{outline:2px solid #526b57;outline-offset:2px}@media(max-width:460px){.vendor-appointment-pagination{align-items:flex-start;flex-direction:column}.vendor-appointment-pagination>div{width:100%}.vendor-appointment-pagination button{flex:1}}
