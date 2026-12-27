@@ -35,7 +35,7 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
     create_activity("member_added", "added@example.com")
     create_activity("invitation_sent", "invited@example.com")
 
-    get activity_path, params: { event_type: "invitation_sent" },
+    get "#{activity_path}?event_type=invitation_sent",
       headers: bearer_headers(@owner_membership), as: :json
 
     assert_response :success, response.body
@@ -47,7 +47,7 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
   test "owner can search activity by email or actor name" do
     create_activity("member_added", "find-me@example.com")
 
-    get activity_path, params: { query: "find-me" },
+    get "#{activity_path}?query=find-me",
       headers: bearer_headers(@owner_membership), as: :json
 
     assert_response :success, response.body
@@ -57,7 +57,7 @@ class MarketplaceVendorTeamActivityTest < ActionDispatch::IntegrationTest
   test "unknown event type returns no activity" do
     create_activity("member_added", "added@example.com")
 
-    get activity_path, params: { event_type: "unknown" },
+    get "#{activity_path}?event_type=unknown",
       headers: bearer_headers(@owner_membership), as: :json
 
     assert_response :success, response.body
