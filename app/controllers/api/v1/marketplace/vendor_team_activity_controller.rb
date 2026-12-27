@@ -10,7 +10,7 @@ module Api
 
           events = filtered_events.includes(:actor).recent
           total_count = events.count
-          current_page = [params[:page].to_i, 1].max
+          current_page = [ params[:page].to_i, 1 ].max
           per_page = params[:per_page].present? ? params[:per_page].to_i.clamp(1, 100) : 25
           total_pages = (total_count.to_f / per_page).ceil
 
@@ -43,8 +43,8 @@ module Api
               term: term
             ).select(:id)
             events = events.where(
-              "vendor_team_activity_events.event_type ILIKE :term OR " \
-              "vendor_team_activity_events.metadata::text ILIKE :term OR " \
+              "vendor_team_activity_events.event_type ILIKE :term OR " \\
+              "vendor_team_activity_events.metadata::text ILIKE :term OR " \\
               "vendor_team_activity_events.actor_id IN (:actor_ids)",
               term: term, actor_ids: matching_actors
             )
