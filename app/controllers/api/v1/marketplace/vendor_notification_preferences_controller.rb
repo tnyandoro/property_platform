@@ -3,22 +3,23 @@ module Api
     module Marketplace
       class VendorNotificationPreferencesController < Api::V1::ApplicationController
         skip_before_action :require_management_workspace!
-
         before_action :set_vendor_membership
 
         def update
-          unless params.key?(:email_enquiry_notifications) &&
-              [ true, false ].include?(params[:email_enquiry_notifications])
+          preference_keys = %i[email_enquiry_notifications email_appointment_notifications]
+          supplied_keys = preference_keys.select { |key| params.key?(key) }
+          unless supplied_keys.one? && [ true, false ].include?(params[supplied_keys.first])
             return render json: {
-              error: "email_enquiry_notifications must be true or false."
+              error: "Provide exactly one supported notification preference as true or false."
             }, status: :unprocessable_entity
           end
 
-          @vendor_membership.update!(email_enquiry_notifications: params[:email_enquiry_notifications])
+          @vendor_membership.update!(supplied_keys.first => params[supplied_keys.first])
           render json: {
             data: {
               vendor_business_id: @vendor_membership.vendor_business_id,
-              email_enquiry_notifications: @vendor_membership.email_enquiry_notifications
+              email_enquiry_notifications: @vendor_membership.email_enquiry_notifications,
+              email_appointment_notifications: @vendor_membership.email_appointment_notifications
             }
           }
         end
