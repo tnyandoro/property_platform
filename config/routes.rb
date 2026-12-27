@@ -10,6 +10,7 @@ Rails.application.routes.draw do
       post "login", to: "sessions#create"
       post "registrations", to: "registrations#create"
       namespace :marketplace do
+        post "vendor/login", to: "vendor_sessions#create"
         resources :service_categories, only: :index
         resources :vendors, only: :index
         get "vendor_businesses/mine", to: "vendors#mine"
