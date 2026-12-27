@@ -34,6 +34,7 @@ class CompletePropertyRegistryStructure < ActiveRecord::Migration[8.1]
     add_reference :rooms, :building, type: :uuid, foreign_key: true
     add_column :rooms, :floor_area, :decimal, precision: 10, scale: 2
     add_column :rooms, :status, :string, null: false, default: "active"
+    add_column :rooms, :condition, :string
 
     execute <<~SQL
       UPDATE rooms
@@ -61,6 +62,7 @@ class CompletePropertyRegistryStructure < ActiveRecord::Migration[8.1]
     remove_index :rooms, [:unit_id, :room_name]
     remove_index :rooms, :status
     remove_index :rooms, [:organization_id, :property_id]
+    remove_column :rooms, :condition
     remove_column :rooms, :status
     remove_column :rooms, :floor_area
     remove_reference :rooms, :building, foreign_key: true
