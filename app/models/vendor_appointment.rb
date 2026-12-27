@@ -12,6 +12,7 @@ class VendorAppointment < ApplicationRecord
   validates :customer_phone, length: { maximum: 40 }
   validates :subject, length: { maximum: 180 }
   validates :message, length: { maximum: 3000 }
+  validates :cancellation_reason, length: { maximum: 500 }, allow_blank: true
   validates :status, inclusion: { in: STATUSES }
   validates :duration_minutes, inclusion: { in: DURATIONS }
   validate :appointment_must_fit_availability, on: %i[create reschedule]
