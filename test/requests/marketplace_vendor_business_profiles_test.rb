@@ -116,6 +116,19 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
     assert_empty @vendor.vendor_service_areas
   end
 
+  test "rejects an operating area without a city suburb or postal code atomically" do
+    patch profile_path,
+      params: {
+        vendor_business: { business_name: "Should roll back" },
+        service_areas: [ { region: "Gauteng" } ]
+      },
+      headers: bearer_headers(access_token(@owner)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_not_equal "Should roll back", @vendor.reload.business_name
+    assert_empty @vendor.vendor_service_areas
+  end
+
   test "does not let staff change service categories or operating areas" do
     patch profile_path,
       params: {
