@@ -1,7 +1,7 @@
 frontend_origin = ENV["FRONTEND_URL"].presence || "https://property-platform.vercel.app"
 frontend_origin = frontend_origin.delete_suffix("/")
 vendor_frontend_origin = ENV["VENDOR_FRONTEND_URL"].presence&.delete_suffix("/")
-local_origins = Rails.env.development? ? ["http://localhost:5173", "http://127.0.0.1:5173"] : []
+local_origins = Rails.env.development? ? ["http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:5174", "http://127.0.0.1:5174"] : []
 
 Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
@@ -9,7 +9,7 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
       "https://property-platform.vercel.app",
       frontend_origin,
       *[vendor_frontend_origin].compact,
-      *local_origins + (Rails.env.development? ? ["http://localhost:5174", "http://127.0.0.1:5174"] : []),
+      *local_origins,
       %r{\Ahttps://property-platform-[a-z0-9-]+-tnyandoro-5563s-projects\.vercel\.app\z}
     )
 
