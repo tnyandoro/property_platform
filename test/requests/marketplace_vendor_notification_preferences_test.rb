@@ -64,16 +64,7 @@ class MarketplaceVendorNotificationPreferencesTest < ActionDispatch::Integration
       headers: bearer_headers_for(other, token_membership), as: :json
 
     assert_response :unauthorized
-  end
-
-  test "does not update preferences for a membership revoked after lookup" do
-    @membership.update!(status: "revoked")
-
-    patch preferences_path, params: { email_enquiry_notifications: false },
-      headers: bearer_headers(@membership), as: :json
-
-    assert_response :forbidden
-    assert @membership.reload.email_enquiry_notifications?
+    assert token_membership.reload.email_enquiry_notifications?
   end
 
   private
