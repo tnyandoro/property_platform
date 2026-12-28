@@ -1,0 +1,11 @@
+Hello,
+
+<%= @invitation.invited_by.first_name %> has invited you to join <%= @invitation.vendor_business.business_name %> on the PropaKeep vendor network as a <%= @invitation.role %>.
+
+To create your account and accept the invitation, open this secure link:
+
+<%= @acceptance_url %>
+
+This invitation expires on <%= @invitation.expires_at.to_fs(:long) %>. If you were not expecting this invitation, you can ignore this email.
+
+PropaKeep Vendor Network

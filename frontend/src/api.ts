@@ -16,14 +16,36 @@ export async function responseError(response: Response): Promise<string> {
   return body.error || body.errors?.join(', ') || 'Request failed'
 }
 
+function authorizationHeaders(): HeadersInit {
+  const isVendorWorkspace = typeof window !== 'undefined' && window.location?.pathname?.startsWith('/vendor')
+  const token = isVendorWorkspace
+    ? localStorage.getItem('vendor_access_token')
+    : localStorage.getItem('property_platform_token')
+  return token ? { Authorization: `Bearer ${token}` } : {}
+}
+
+export async function downloadCalendar(path: string, filename: string): Promise<void> {
+  const response = await fetch(apiUrl(path), { headers: authorizationHeaders() })
+  if (!response.ok) throw new Error(await responseError(response))
+
+  const blob = await response.blob()
+  const url = URL.createObjectURL(blob)
+  const link = document.createElement('a')
+  link.href = url
+  link.download = filename
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
+}
+
 export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
-  const token = localStorage.getItem('property_platform_token')
   const isFormData = options.body instanceof FormData
   const response = await fetch(apiUrl(path), {
     ...options,
     headers: {
       ...(!isFormData ? { 'Content-Type': 'application/json' } : {}),
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...authorizationHeaders(),
       ...options.headers,
     },
   })

@@ -14,18 +14,26 @@ require "action_view/railtie"
 require "action_cable/engine"
 require "rails/test_unit/railtie"
 
-# Require the gems listed in Gemfile, including any gems
+# Require the gems listed in Gemfile, including any
 # you've limited to :test, :development, or :production.
 Bundler.require(*Rails.groups)
 
 module PropertyPlatform
   class Application < Rails::Application
+    # Dotenv loads the repository's .env file during boot. That file may contain
+    # a hosted DATABASE_URL intended for deployment. Never let it override the
+    # explicit local PostgreSQL databases configured for development and test.
+    config.before_configuration do
+      environment = ENV.fetch("RAILS_ENV", ENV.fetch("RACK_ENV", "development"))
+      ENV.delete("DATABASE_URL") unless environment == "production"
+    end
+
     # Initialize configuration defaults for originally generated Rails version.
     config.load_defaults 8.1
     config.time_zone = ENV.fetch("APP_TIME_ZONE", "UTC")
 
     # Please, add to the `ignore` list any other `lib` subdirectories that do
-    # not contain `.rb` files, or that should not be reloaded or eager loaded.
+    # not contain .rb files, or should not be reloaded or eager loaded.
     # Common ones are `templates`, `generators`, or `middleware`, for example.
     config.autoload_lib(ignore: %w[assets tasks])
 
