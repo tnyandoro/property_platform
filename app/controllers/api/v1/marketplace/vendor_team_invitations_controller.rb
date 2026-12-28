@@ -126,8 +126,14 @@ module Api
                 email_verified_at: Time.current, skip_initial_organization_membership: true
               )
               user.save!
-              invitation.vendor_business.vendor_memberships.create!(
-                user: user, role: invitation.role, status: "active", added_by: invitation.invited_by
+              VendorMemberships::Manage.create!(
+                vendor_business: invitation.vendor_business,
+                actor: invitation.invited_by,
+                attributes: {
+                  user: user,
+                  role: invitation.role,
+                  status: "active"
+                }
               )
               invitation.update!(status: "accepted", accepted_user: user, accepted_at: Time.current)
               VendorTeamActivityEvent.record!(

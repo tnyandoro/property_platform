@@ -14,7 +14,19 @@ module Api
             }, status: :unprocessable_entity
           end
 
-          @vendor_membership.update!(supplied_keys.first => params[supplied_keys.first])
+          updated = @vendor_membership.with_lock do
+            if @vendor_membership.active?
+              @vendor_membership.update!(supplied_keys.first => params[supplied_keys.first])
+              true
+            else
+              false
+            end
+          end
+
+          unless updated
+            return render json: { error: "Not authorized" }, status: :forbidden
+          end
+
           render json: {
             data: {
               vendor_business_id: @vendor_membership.vendor_business_id,

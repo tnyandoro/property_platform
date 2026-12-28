@@ -257,6 +257,61 @@ class VendorMembershipTest < ActiveSupport::TestCase
     end
   end
 
+  test "adds a new membership through the management service" do
+    @vendor_business.vendor_memberships.create!(user: @owner, role: "owner")
+
+    membership = VendorMemberships::Manage.add_or_reactivate!(
+      vendor_business: @vendor_business,
+      actor: @owner,
+      attributes: { user: @staff, role: "staff" }
+    )
+
+    assert membership.persisted?
+    assert membership.active?
+    assert_equal "staff", membership.role
+    assert_equal @owner, membership.added_by
+  end
+
+  test "reactivates an existing inactive membership" do
+    @vendor_business.vendor_memberships.create!(user: @owner, role: "owner")
+
+    membership = @vendor_business.vendor_memberships.create!(
+      user: @staff, role: "staff", status: "revoked"
+    )
+
+    result = VendorMemberships::Manage.add_or_reactivate!(
+      vendor_business: @vendor_business,
+      actor: @owner,
+      attributes: { user: @staff, role: "manager" }
+    )
+
+    assert_equal membership.id, result.id
+    assert result.active?
+    assert_equal "manager", result.role
+    assert_equal @owner, result.added_by
+    assert_equal 1, @vendor_business.vendor_memberships.where(user: @staff).count
+  end
+
+  test "rejects adding a user who already has active membership" do
+    @vendor_business.vendor_memberships.create!(user: @owner, role: "owner")
+
+    existing = @vendor_business.vendor_memberships.create!(
+      user: @staff, role: "staff"
+    )
+
+    error = assert_raises(ActiveRecord::RecordInvalid) do
+      VendorMemberships::Manage.add_or_reactivate!(
+        vendor_business: @vendor_business,
+        actor: @owner,
+        attributes: { user: @staff, role: "manager" }
+      )
+    end
+
+    assert_includes error.record.errors.full_messages,
+                    "This account already has active access."
+    assert_equal "staff", existing.reload.role
+  end
+
   private
 
   def create_user(prefix)

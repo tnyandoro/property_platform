@@ -75,7 +75,11 @@ class VendorRegistration
         status: "pending"
       )
 
-      membership = vendor_business.vendor_memberships.create!(user: user, role: "owner", status: "active")
+      membership = VendorMemberships::Manage.create!(
+        vendor_business: vendor_business,
+        actor: nil,
+        attributes: { user: user, role: "owner", status: "active" }
+      )
       result = Result.new(user: user, vendor_business: vendor_business, membership: membership)
     end
 

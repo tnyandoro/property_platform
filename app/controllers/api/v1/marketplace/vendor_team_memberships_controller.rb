@@ -39,25 +39,22 @@ module Api
             }, status: :unprocessable_entity
           end
 
-          membership = @vendor_business.vendor_memberships.find_by(user: user)
-          if membership&.active?
-            return render json: { errors: [ "This account already has active access." ] },
-              status: :unprocessable_entity
-          end
+          membership = nil
 
-          event_type = membership ? "member_reactivated" : "member_added"
           ActiveRecord::Base.transaction do
-            if membership
-              membership.update!(role: role, status: "active", added_by: current_user)
-            else
-              membership = @vendor_business.vendor_memberships.create!(
-                user: user, role: role, status: "active", added_by: current_user
+            membership = VendorMemberships::Manage.add_or_reactivate!(
+              vendor_business: @vendor_business,
+              actor: current_user,
+              attributes: { user: user, role: role }
+            ) do |managed_membership, event_type|
+              VendorTeamActivityEvent.record!(
+                vendor_business: @vendor_business,
+                actor: current_user,
+                event_type: event_type,
+                subject: managed_membership,
+                metadata: { email: user.email, role: role }
               )
             end
-            VendorTeamActivityEvent.record!(
-              vendor_business: @vendor_business, actor: current_user, event_type: event_type,
-              subject: membership, metadata: { email: user.email, role: role }
-            )
           end
 
           render json: { data: serialize(membership) }, status: :created
@@ -69,9 +66,6 @@ module Api
           return render_forbidden unless owner?
 
           membership = @vendor_business.vendor_memberships.find(params[:id])
-          return render_forbidden if membership.owner?
-          return render json: { errors: [ "Only active memberships can be changed." ] },
-            status: :unprocessable_entity unless membership.active?
 
           role = params.require(:role).to_s
           unless %w[manager staff].include?(role)
@@ -79,15 +73,33 @@ module Api
               status: :unprocessable_entity
           end
 
-          ActiveRecord::Base.transaction do
-            previous_role = membership.role
-            membership.update!(role: role)
+          VendorMemberships::Manage.update!(membership: membership) do |locked_membership, previous_attributes|
+            raise VendorMemberships::Manage::ForbiddenError if locked_membership.owner?
+
+            raise VendorMemberships::Manage::InvalidStateError unless locked_membership.active?
+
+            previous_role = previous_attributes.fetch("role")
+            locked_membership.update!(role: role)
+
             VendorTeamActivityEvent.record!(
-              vendor_business: @vendor_business, actor: current_user, event_type: "member_role_changed",
-              subject: membership, metadata: { email: membership.user.email, from_role: previous_role, to_role: role }
+              vendor_business: @vendor_business,
+              actor: current_user,
+              event_type: "member_role_changed",
+              subject: locked_membership,
+              metadata: {
+                email: locked_membership.user.email,
+                from_role: previous_role,
+                to_role: role
+              }
             )
           end
+
           render json: { data: serialize(membership) }
+        rescue VendorMemberships::Manage::ForbiddenError
+          render_forbidden
+        rescue VendorMemberships::Manage::InvalidStateError
+          render json: { errors: [ "Only active memberships can be changed." ] },
+            status: :unprocessable_entity
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
         end
@@ -96,17 +108,28 @@ module Api
           return render_forbidden unless manager?
 
           membership = @vendor_business.vendor_memberships.find(params[:id])
-          return render_forbidden if membership.owner?
-          return render_forbidden if !owner? && membership.role != "staff"
 
-          ActiveRecord::Base.transaction do
-            membership.update!(status: "revoked")
+          VendorMemberships::Manage.revoke!(membership: membership) do |locked_membership, previous_attributes|
+            raise VendorMemberships::Manage::ForbiddenError if previous_attributes.fetch("role") == "owner"
+            raise VendorMemberships::Manage::ForbiddenError if !owner? && previous_attributes.fetch("role") != "staff"
+
+            locked_membership.update!(status: "revoked")
+
             VendorTeamActivityEvent.record!(
-              vendor_business: @vendor_business, actor: current_user, event_type: "member_access_revoked",
-              subject: membership, metadata: { email: membership.user.email, role: membership.role }
+              vendor_business: @vendor_business,
+              actor: current_user,
+              event_type: "member_access_revoked",
+              subject: locked_membership,
+              metadata: {
+                email: locked_membership.user.email,
+                role: previous_attributes.fetch("role")
+              }
             )
           end
+
           render json: { data: serialize(membership) }
+        rescue VendorMemberships::Manage::ForbiddenError
+          render_forbidden
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
         end

@@ -2337,6 +2337,2222 @@
             "branch": 72.22
           }
         }
+      },
+      {
+        "created_at": "2026-12-27T20:45:47Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 76.06,
+          "branch": 15.47
+        },
+        "groups": {},
+        "files": {
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 80.95,
+            "branch": 50.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T20:46:01Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 76.06,
+          "branch": 15.47
+        },
+        "groups": {},
+        "files": {
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 80.95,
+            "branch": 50.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T20:47:06Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 76.92,
+          "branch": 19.04
+        },
+        "groups": {},
+        "files": {
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 95.23,
+            "branch": 100.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T20:48:15Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 76.98,
+          "branch": 19.04
+        },
+        "groups": {},
+        "files": {
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 95.45,
+            "branch": 100.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T20:53:14Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 77.11,
+          "branch": 21.59
+        },
+        "groups": {},
+        "files": {
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 95.83,
+            "branch": 90.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T20:54:30Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 76.67,
+          "branch": 26.66
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_memberships_controller.rb": {
+            "line": 91.17,
+            "branch": 68.75
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 42.63,
+            "branch": 16.43
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 84.84,
+            "branch": 75.0
+          },
+          "app/models/vendor_team_activity_event.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 75.0,
+            "branch": 90.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T22:11:17Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 77.96,
+          "branch": 27.86
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_memberships_controller.rb": {
+            "line": 91.17,
+            "branch": 68.75
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 42.63,
+            "branch": 16.43
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/vendor_team_activity_event.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 92.85,
+            "branch": 75.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T22:14:14Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 77.86,
+          "branch": 28.85
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_memberships_controller.rb": {
+            "line": 89.85,
+            "branch": 68.75
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 42.63,
+            "branch": 16.43
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/vendor_team_activity_event.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 92.85,
+            "branch": 87.5
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T22:16:32Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 77.86,
+          "branch": 28.85
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_memberships_controller.rb": {
+            "line": 89.85,
+            "branch": 68.75
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 42.63,
+            "branch": 16.43
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/vendor_team_activity_event.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 92.85,
+            "branch": 87.5
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T22:17:57Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 78.12,
+          "branch": 29.35
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_memberships_controller.rb": {
+            "line": 89.85,
+            "branch": 68.75
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 42.63,
+            "branch": 16.43
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/vendor_team_activity_event.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T22:18:27Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 78.12,
+          "branch": 29.35
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_memberships_controller.rb": {
+            "line": 89.85,
+            "branch": 68.75
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 42.63,
+            "branch": 16.43
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/vendor_team_activity_event.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T22:28:00Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 78.1,
+          "branch": 29.35
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_memberships_controller.rb": {
+            "line": 88.73,
+            "branch": 68.75
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 42.63,
+            "branch": 16.43
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/vendor_team_activity_event.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 100.0,
+            "branch": 93.75
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T22:31:05Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 79.21,
+          "branch": 32.1
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_activity_controller.rb": {
+            "line": 100.0,
+            "branch": 81.57
+          },
+          "app/controllers/api/v1/marketplace/vendor_team_invitations_controller.rb": {
+            "line": 87.78,
+            "branch": 55.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 42.63,
+            "branch": 16.43
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/deliver_vendor_team_invitation_job.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "app/mailers/application_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/mailers/vendor_team_invitation_mailer.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 84.84,
+            "branch": 75.0
+          },
+          "app/models/vendor_team_activity_event.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/vendor_team_invitation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/password_reset_rate_limiter.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 33.33,
+            "branch": 0.0
+          },
+          "app/services/vendor_team_invitation_token_encryptor.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-27T22:35:22Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 72.42,
+          "branch": 16.29
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_registrations_controller.rb": {
+            "line": 84.84,
+            "branch": 50.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 20.15,
+            "branch": 0.0
+          },
+          "app/jobs/application_job.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/jobs/deliver_email_verification_job.rb": {
+            "line": 42.1,
+            "branch": 0.0
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/audit_log.rb": {
+            "line": 87.5,
+            "branch": 100.0
+          },
+          "app/models/concerns/auditable.rb": {
+            "line": 90.9,
+            "branch": 50.0
+          },
+          "app/models/concerns/tenant_scoped.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization_membership.rb": {
+            "line": 85.71,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 68.75,
+            "branch": 12.5
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 78.78,
+            "branch": 25.0
+          },
+          "app/services/email_verification_token_encryptor.rb": {
+            "line": 90.9,
+            "branch": 100.0
+          },
+          "app/services/password_reset_rate_limiter.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/services/vendor_memberships/manage.rb": {
+            "line": 33.33,
+            "branch": 0.0
+          },
+          "app/services/vendor_registration.rb": {
+            "line": 94.36,
+            "branch": 61.9
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-28T07:05:45Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 75.55,
+          "branch": 16.35
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_notification_preferences_controller.rb": {
+            "line": 94.73,
+            "branch": 66.66
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 43.41,
+            "branch": 17.8
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 84.84,
+            "branch": 75.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-28T07:23:11Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 75.47,
+          "branch": 17.17
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_notification_preferences_controller.rb": {
+            "line": 88.0,
+            "branch": 60.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 43.41,
+            "branch": 17.8
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 84.84,
+            "branch": 75.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-28T07:26:47Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 75.47,
+          "branch": 17.17
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_notification_preferences_controller.rb": {
+            "line": 88.0,
+            "branch": 60.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 43.41,
+            "branch": 17.8
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 84.84,
+            "branch": 75.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-28T07:28:56Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 75.47,
+          "branch": 17.17
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_notification_preferences_controller.rb": {
+            "line": 88.0,
+            "branch": 60.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 43.41,
+            "branch": 17.8
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 84.84,
+            "branch": 75.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
+      },
+      {
+        "created_at": "2026-12-28T07:30:07Z",
+        "branch": "feature/vendor-network-foundation",
+        "commit": "5bc46a647c5d313bedeff7e18735975d4b89886e",
+        "totals": {
+          "line": 75.62,
+          "branch": 17.79
+        },
+        "groups": {},
+        "files": {
+          "app/controllers/api/v1/application_controller.rb": {
+            "line": 61.11,
+            "branch": 0.0
+          },
+          "app/controllers/api/v1/marketplace/vendor_notification_preferences_controller.rb": {
+            "line": 88.0,
+            "branch": 60.0
+          },
+          "app/controllers/application_controller.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/controllers/concerns/authentication.rb": {
+            "line": 43.41,
+            "branch": 17.8
+          },
+          "app/mailers/resend_delivery_method.rb": {
+            "line": 32.35,
+            "branch": 0.0
+          },
+          "app/models/access_token_revocation.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/application_record.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/country.rb": {
+            "line": 84.61,
+            "branch": 0.0
+          },
+          "app/models/currency.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/current.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/organization.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "app/models/user.rb": {
+            "line": 66.66,
+            "branch": 6.25
+          },
+          "app/models/vendor_business.rb": {
+            "line": 90.0,
+            "branch": 37.5
+          },
+          "app/models/vendor_membership.rb": {
+            "line": 87.87,
+            "branch": 100.0
+          },
+          "config/application.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/environment.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/environments/test.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/cloudinary.rb": {
+            "line": 45.45,
+            "branch": 100.0
+          },
+          "config/initializers/cors.rb": {
+            "line": 100.0,
+            "branch": 50.0
+          },
+          "config/initializers/filter_parameter_logging.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/inflections.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/resend_delivery.rb": {
+            "line": 66.66,
+            "branch": 100.0
+          },
+          "config/initializers/resend_email_delivery.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/initializers/vips.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "config/routes.rb": {
+            "line": 100.0,
+            "branch": 100.0
+          },
+          "lib/resend_email_delivery.rb": {
+            "line": 28.94,
+            "branch": 0.0
+          }
+        }
       }
     ]
   }
