@@ -207,22 +207,31 @@ class VendorMembershipTest < ActiveSupport::TestCase
     assert_equal @owner, membership.added_by
   end
 
-  test "serializes membership changes through the vendor business lock" do
-    membership = @vendor_business.vendor_memberships.create!(
+  test "managed membership changes preserve at least one active owner" do
+    first_owner = @vendor_business.vendor_memberships.create!(
       user: @owner,
       role: "owner"
     )
-    @vendor_business.vendor_memberships.create!(
+    second_owner = @vendor_business.vendor_memberships.create!(
       user: @manager,
       role: "owner"
     )
 
     VendorMemberships::Manage.update!(
-      membership: membership,
+      membership: first_owner,
       attributes: { status: "suspended" }
     )
 
-    assert_equal "suspended", membership.reload.status
+    assert_raises(ActiveRecord::RecordInvalid) do
+      VendorMemberships::Manage.update!(
+        membership: second_owner,
+        attributes: { status: "suspended" }
+      )
+    end
+
+    assert_equal "suspended", first_owner.reload.status
+    assert second_owner.reload.owner?
+    assert_equal 1, @vendor_business.vendor_memberships.active.owners.count
   end
 
   test "database rejects unsupported roles" do
@@ -310,6 +319,83 @@ class VendorMembershipTest < ActiveSupport::TestCase
     assert_includes error.record.errors.full_messages,
                     "This account already has active access."
     assert_equal "staff", existing.reload.role
+  end
+
+  test "rejects adding a member when the actor was demoted after loading membership" do
+    actor_membership = @vendor_business.vendor_memberships.create!(
+      user: @owner, role: "owner"
+    )
+    @vendor_business.vendor_memberships.create!(
+      user: @manager, role: "owner"
+    )
+
+    stale_actor_membership = VendorMembership.find(actor_membership.id)
+    actor_membership.update!(role: "manager")
+
+    assert_raises(VendorMemberships::Manage::ForbiddenError) do
+      VendorMemberships::Manage.add_or_reactivate!(
+        vendor_business: @vendor_business,
+        actor: @owner,
+        attributes: { user: @staff, role: "staff" },
+        required_role: :owner
+      )
+    end
+
+    assert_equal "owner", stale_actor_membership.role
+    assert_not @vendor_business.vendor_memberships.exists?(user: @staff)
+  end
+
+  test "rejects changing a role when the actor was demoted after loading membership" do
+    actor_membership = @vendor_business.vendor_memberships.create!(
+      user: @owner, role: "owner"
+    )
+    @vendor_business.vendor_memberships.create!(
+      user: @manager, role: "owner"
+    )
+    target = @vendor_business.vendor_memberships.create!(
+      user: @staff, role: "staff"
+    )
+
+    stale_actor_membership = VendorMembership.find(actor_membership.id)
+    actor_membership.update!(role: "manager")
+
+    assert_raises(VendorMemberships::Manage::ForbiddenError) do
+      VendorMemberships::Manage.update!(
+        membership: target,
+        actor: @owner,
+        required_role: :owner,
+        attributes: { role: "manager" }
+      )
+    end
+
+    assert_equal "owner", stale_actor_membership.role
+    assert_equal "staff", target.reload.role
+  end
+
+  test "rejects revoking access when the actor was demoted after loading membership" do
+    @vendor_business.vendor_memberships.create!(
+      user: @owner, role: "owner"
+    )
+    actor_membership = @vendor_business.vendor_memberships.create!(
+      user: @manager, role: "manager"
+    )
+    target = @vendor_business.vendor_memberships.create!(
+      user: @staff, role: "staff"
+    )
+
+    stale_actor_membership = VendorMembership.find(actor_membership.id)
+    actor_membership.update!(role: "staff")
+
+    assert_raises(VendorMemberships::Manage::ForbiddenError) do
+      VendorMemberships::Manage.revoke!(
+        membership: target,
+        actor: @manager,
+        required_role: :manager
+      )
+    end
+
+    assert_equal "manager", stale_actor_membership.role
+    assert_equal "active", target.reload.status
   end
 
   private

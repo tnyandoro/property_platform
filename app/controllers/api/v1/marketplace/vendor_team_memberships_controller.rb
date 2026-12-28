@@ -45,8 +45,13 @@ module Api
             membership = VendorMemberships::Manage.add_or_reactivate!(
               vendor_business: @vendor_business,
               actor: current_user,
-              attributes: { user: user, role: role }
-            ) do |managed_membership, event_type|
+              attributes: { user: user, role: role },
+              required_role: :manager
+            ) do |managed_membership, event_type, actor_membership|
+              if actor_membership.role != "owner" && role != "staff"
+                raise VendorMemberships::Manage::ForbiddenError
+              end
+
               VendorTeamActivityEvent.record!(
                 vendor_business: @vendor_business,
                 actor: current_user,
@@ -58,6 +63,8 @@ module Api
           end
 
           render json: { data: serialize(membership) }, status: :created
+        rescue VendorMemberships::Manage::ForbiddenError
+          render_forbidden
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
         end
@@ -73,7 +80,11 @@ module Api
               status: :unprocessable_entity
           end
 
-          VendorMemberships::Manage.update!(membership: membership) do |locked_membership, previous_attributes|
+          VendorMemberships::Manage.update!(
+            membership: membership,
+            actor: current_user,
+            required_role: :owner
+          ) do |locked_membership, previous_attributes, _actor_membership|
             raise VendorMemberships::Manage::ForbiddenError if locked_membership.owner?
 
             raise VendorMemberships::Manage::InvalidStateError unless locked_membership.active?
@@ -109,9 +120,16 @@ module Api
 
           membership = @vendor_business.vendor_memberships.find(params[:id])
 
-          VendorMemberships::Manage.revoke!(membership: membership) do |locked_membership, previous_attributes|
+          VendorMemberships::Manage.revoke!(
+            membership: membership,
+            actor: current_user,
+            required_role: :manager
+          ) do |locked_membership, previous_attributes, actor_membership|
             raise VendorMemberships::Manage::ForbiddenError if previous_attributes.fetch("role") == "owner"
-            raise VendorMemberships::Manage::ForbiddenError if !owner? && previous_attributes.fetch("role") != "staff"
+
+            if actor_membership.role != "owner" && previous_attributes.fetch("role") != "staff"
+              raise VendorMemberships::Manage::ForbiddenError
+            end
 
             locked_membership.update!(status: "revoked")
 
