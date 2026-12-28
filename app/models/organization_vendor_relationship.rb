@@ -6,7 +6,12 @@ class OrganizationVendorRelationship < ApplicationRecord
   STATUSES = %w[pending active suspended terminated].freeze
 
   validates :status, inclusion: { in: STATUSES }
-  validates :vendor_business_id, uniqueness: { scope: :organization_id }
+  validates :vendor_business_id,
+            uniqueness: {
+              scope: :organization_id,
+              conditions: -> { where.not(status: "terminated") }
+            },
+            unless: :terminated?
 
   validate :lifecycle_metadata_must_match_status
 
@@ -36,8 +41,8 @@ class OrganizationVendorRelationship < ApplicationRecord
   def lifecycle_metadata_must_match_status
     if status == "pending" && activated_at.present?
       errors.add(:activated_at, "must be absent while the relationship is pending")
-    elsif status != "pending" && activated_at.blank?
-      errors.add(:activated_at, "must be present once the relationship leaves pending")
+    elsif %w[active suspended].include?(status) && activated_at.blank?
+      errors.add(:activated_at, "must be present for active or suspended relationships")
     end
 
     if status == "terminated" && terminated_at.blank?
