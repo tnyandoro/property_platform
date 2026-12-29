@@ -1,5 +1,3 @@
-require "digest"
-
 module Api
   module V1
     class RegistrationsController < ApplicationController
@@ -23,22 +21,10 @@ module Api
         end
 
         result = OrganizationRegistration.call(**attributes)
-        raw_token = SecureRandom.urlsafe_base64(32)
-        encrypted_token = EmailVerificationTokenEncryptor.encrypt(raw_token)
-
-        result.user.update!(
-          email_verification_token_digest: Digest::SHA256.hexdigest(raw_token),
-          email_verification_sent_at: Time.current
-        )
-
-        begin
-          DeliverEmailVerificationJob.perform_later(result.user.id, encrypted_token)
-        rescue StandardError => error
-          Rails.logger.error("Email verification enqueue failed: #{error.class}")
-        end
+        delivery = EmailVerificationDelivery.call(user: result.user)
 
         render json: {
-          message: "Registration received. Check your email for verification instructions.",
+          message: registration_message(delivery),
           email: result.user.email,
           organization: {
             id: result.organization.id,
@@ -68,6 +54,14 @@ module Api
       end
 
       private
+
+      def registration_message(delivery)
+        if delivery.enqueued?
+          "Registration received. Check your email for verification instructions."
+        else
+          "Registration received, but verification email delivery could not be scheduled. Please request a new verification email."
+        end
+      end
 
       def registration_params
         organization = params.require(:organization).permit(:name)
