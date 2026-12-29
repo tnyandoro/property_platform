@@ -123,7 +123,13 @@ class VendorVerificationDocumentStorage
   end
 
   def self.destroy(document)
-    destroy_asset(document.asset_public_id, document.resource_type)
+    response = destroy_asset(document.asset_public_id, document.resource_type)
+    result = response_value(response, "result")
+    raise Error, "The private verification document could not be deleted." unless %w[ok not_found].include?(result.to_s)
+
+    response
+  rescue CloudinaryException
+    raise Error, "The private verification document could not be deleted."
   end
 
   def self.destroy_asset(public_id, resource_type)
