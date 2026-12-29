@@ -11,8 +11,10 @@ class VendorVerificationDocument < ApplicationRecord
   belongs_to :vendor_verification_application
   belongs_to :uploaded_by, class_name: "User"
 
-  validates :document_type, presence: true
+  validates :document_type, presence: true, length: { maximum: 60 },
+    format: { with: /\\A[a-z][a-z0-9_]*\\z/ }
   validates :storage_provider, inclusion: { in: %w[cloudinary] }
+  validates :asset_id, presence: true, uniqueness: true
   validates :asset_public_id, presence: true, uniqueness: true
   validates :resource_type, inclusion: { in: RESOURCE_TYPES }
   validates :original_filename, presence: true
