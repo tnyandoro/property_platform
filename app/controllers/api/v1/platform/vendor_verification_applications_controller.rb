@@ -18,6 +18,18 @@ module Api
           render json: { data: serialize(@application) }
         end
 
+        def history
+          business = VendorBusiness.find(params[:vendor_business_id])
+          applications = business.vendor_verification_applications
+            .includes(:submitted_by, :vendor_verification_documents, :vendor_verification_review)
+            .recent.limit(100)
+
+          render json: {
+            vendor_business_id: business.id,
+            data: applications.map { |application| serialize(application) }
+          }
+        end
+
         def approve
           application = VendorVerificationDecision.call(
             application_id: @application.id,
