@@ -19,10 +19,8 @@ class VendorVerificationDocumentStorage
     raise Error, "The verification document is empty." if file.size.to_i <= 0
 
     file.tempfile.rewind
-    detected_type = Marcel::MimeType.for(file.tempfile, name: file.original_filename.to_s)
-    resource_type, extension = CONTENT_TYPES.fetch(detected_type) do
-      raise Error, "Only PDF, JPEG, and PNG verification documents are accepted."
-    end
+    detected_type = detect_content_type(file)
+    resource_type, extension = CONTENT_TYPES.fetch(detected_type)
 
     safe_filename = sanitize_filename(file.original_filename)
     public_id = [
@@ -136,6 +134,18 @@ class VendorVerificationDocumentStorage
       invalidate: true
     )
   end
+
+  def self.detect_content_type(file)
+    signature = file.tempfile.read(8).to_s.b
+    file.tempfile.rewind
+
+    return "application/pdf" if signature.start_with?("%PDF-")
+    return "image/jpeg" if signature.start_with?("\\xFF\\xD8\\xFF".b)
+    return "image/png" if signature.start_with?("\\x89PNG\\r\\n\\x1A\\n".b)
+
+    raise Error, "Only genuine PDF, JPEG, and PNG verification documents are accepted."
+  end
+  private_class_method :detect_content_type
 
   def self.read_upload(file)
     file.tempfile.rewind
