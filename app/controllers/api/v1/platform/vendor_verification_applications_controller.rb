@@ -9,7 +9,7 @@ module Api
         def index
           applications = VendorVerificationApplication.submitted
             .includes(:vendor_business, :submitted_by, :vendor_verification_documents)
-            .recent
+            .recent.limit(100)
 
           render json: { data: applications.map { |application| serialize(application) } }
         end
