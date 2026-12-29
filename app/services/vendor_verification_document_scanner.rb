@@ -51,7 +51,7 @@ class VendorVerificationDocumentScanner
     return "rejected" if response.include?("FOUND")
 
     raise ScanError, "ClamAV returned an unrecognised scan response"
-  rescue Timeout::Error, SocketError, SystemCallError => error
+  rescue Timeout::Error, SocketError, SystemCallError, IOError, EOFError => error
     raise Unavailable, "ClamAV is unavailable: #{error.class}"
   end
   private_class_method :scan_with_clamav
