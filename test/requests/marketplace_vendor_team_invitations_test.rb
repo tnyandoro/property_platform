@@ -184,6 +184,18 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
     assert_equal "revoked", invitation.status
     refute User.exists?(email: invitation.email)
 
+    suspended_manager = create_user("suspended-manager")
+    suspended_membership = @business.vendor_memberships.create!(user: suspended_manager, role: "manager")
+    token = create_invitation("suspended-inviter@example.com", invited_by: suspended_manager)
+    suspended_membership.update!(status: "suspended")
+
+    post accept_path, params: { token: token, user: valid_user_attributes }, as: :json
+
+    assert_response :gone
+    invitation = VendorTeamInvitation.find_by!(email: "suspended-inviter@example.com")
+    assert_equal "revoked", invitation.status
+    refute User.exists?(email: invitation.email)
+
     second_manager = create_user("demoted-manager")
     second_membership = @business.vendor_memberships.create!(user: second_manager, role: "manager")
     token = create_invitation("demoted-inviter@example.com", invited_by: second_manager)
