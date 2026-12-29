@@ -55,22 +55,28 @@ module Api
           invitation = nil
 
           ActiveRecord::Base.transaction do
-            invitation = @vendor_business.vendor_team_invitations.create!(
-              invited_by: current_user,
-              email: email,
-              role: role,
-              token_digest: Digest::SHA256.hexdigest(raw_token),
-              status: "pending",
-              expires_at: 7.days.from_now
-            )
+            @vendor_business.with_lock do
+              @actor_membership.reload
+              return render_forbidden unless manager? && (role != "manager" || owner?)
+              return render_forbidden unless %w[pending verified].include?(@vendor_business.status)
 
-            VendorTeamActivityEvent.record!(
-              vendor_business: @vendor_business,
-              actor: current_user,
-              event_type: "invitation_sent",
-              subject: invitation,
-              metadata: { email: email, role: role }
-            )
+              invitation = @vendor_business.vendor_team_invitations.create!(
+                invited_by: current_user,
+                email: email,
+                role: role,
+                token_digest: Digest::SHA256.hexdigest(raw_token),
+                status: "pending",
+                expires_at: 7.days.from_now
+              )
+
+              VendorTeamActivityEvent.record!(
+                vendor_business: @vendor_business,
+                actor: current_user,
+                event_type: "invitation_sent",
+                subject: invitation,
+                metadata: { email: email, role: role }
+              )
+            end
           end
 
           enqueue_delivery!(invitation, raw_token)
@@ -109,7 +115,11 @@ module Api
 
           raw_token = SecureRandom.urlsafe_base64(32)
 
-          invitation.with_lock do
+          @vendor_business.with_lock do
+            @actor_membership.reload
+            return render_forbidden unless manager?
+
+            invitation.lock!
             expire_if_due!(invitation)
 
             return invitation_not_pending unless invitation.status == "pending"
@@ -153,7 +163,11 @@ module Api
           invitation = scoped_invitation
           return unless invitation
 
-          invitation.with_lock do
+          @vendor_business.with_lock do
+            @actor_membership.reload
+            return render_forbidden unless manager?
+
+            invitation.lock!
             expire_if_due!(invitation)
 
             return invitation_not_pending unless invitation.status == "pending"
@@ -185,15 +199,20 @@ module Api
           token = params[:token].to_s
           return invalid_invitation if token.blank? || token.length > 256
 
-          invitation = VendorTeamInvitation.find_by(
-            token_digest: Digest::SHA256.hexdigest(token)
-          )
+          token_digest = Digest::SHA256.hexdigest(token)
+          invitation_reference = VendorTeamInvitation.find_by(token_digest: token_digest)
+          return invalid_invitation unless invitation_reference
 
-          return invalid_invitation unless invitation
+          business = invitation_reference.vendor_business
+          business.with_lock do
+            invitation = business.vendor_team_invitations.lock.find_by(
+              id: invitation_reference.id,
+              token_digest: token_digest
+            )
+            return invalid_invitation unless invitation
+            return invitation_unavailable unless %w[pending verified].include?(business.status)
 
-          invitation.with_lock do
-            if invitation.expires_at <= Time.current &&
-               invitation.status == "pending"
+            if invitation.expires_at <= Time.current && invitation.status == "pending"
               invitation.update!(
                 status: "expired",
                 expired_at: Time.current
@@ -206,6 +225,18 @@ module Api
 
             return invalid_invitation unless invitation.valid_for_acceptance?
 
+            inviter_membership = business.vendor_memberships.active.find_by(
+              user_id: invitation.invited_by_id
+            )
+
+            unless inviter_authorized_for_invitation?(inviter_membership, invitation.role)
+              invitation.update!(
+                status: "revoked",
+                revoked_at: Time.current
+              )
+              return invitation_unavailable
+            end
+
             if User.where("LOWER(email) = ?", invitation.email).exists?
               return render json: {
                 error: "An account already exists for this email. Sign in and ask the business owner to add your account."
@@ -213,48 +244,44 @@ module Api
             end
 
             attributes = params.require(:user)
-            user = nil
+            user = User.new(
+              email: invitation.email,
+              first_name: attributes[:first_name],
+              last_name: attributes[:last_name],
+              password: attributes[:password],
+              password_confirmation: attributes[:password_confirmation],
+              email_verified_at: Time.current,
+              skip_initial_organization_membership: true
+            )
 
-            ActiveRecord::Base.transaction do
-              user = User.new(
-                email: invitation.email,
-                first_name: attributes[:first_name],
-                last_name: attributes[:last_name],
-                password: attributes[:password],
-                password_confirmation: attributes[:password_confirmation],
-                email_verified_at: Time.current,
-                skip_initial_organization_membership: true
-              )
+            user.save!
 
-              user.save!
+            VendorMemberships::Manage.create!(
+              vendor_business: business,
+              actor: invitation.invited_by,
+              attributes: {
+                user: user,
+                role: invitation.role,
+                status: "active"
+              }
+            )
 
-              VendorMemberships::Manage.create!(
-                vendor_business: invitation.vendor_business,
-                actor: invitation.invited_by,
-                attributes: {
-                  user: user,
-                  role: invitation.role,
-                  status: "active"
-                }
-              )
+            invitation.update!(
+              status: "accepted",
+              accepted_user: user,
+              accepted_at: Time.current
+            )
 
-              invitation.update!(
-                status: "accepted",
-                accepted_user: user,
-                accepted_at: Time.current
-              )
-
-              VendorTeamActivityEvent.record!(
-                vendor_business: invitation.vendor_business,
-                actor: user,
-                event_type: "invitation_accepted",
-                subject: invitation,
-                metadata: {
-                  email: user.email,
-                  role: invitation.role
-                }
-              )
-            end
+            VendorTeamActivityEvent.record!(
+              vendor_business: business,
+              actor: user,
+              event_type: "invitation_accepted",
+              subject: invitation,
+              metadata: {
+                email: user.email,
+                role: invitation.role
+              }
+            )
 
             render json: {
               message: "Your vendor team account is ready. You can now sign in.",
@@ -274,11 +301,30 @@ module Api
         private
 
         def owner?
-          @actor_membership.role == "owner"
+          @actor_membership&.active? && @actor_membership.role == "owner"
         end
 
         def manager?
-          %w[owner manager].include?(@actor_membership.role)
+          @actor_membership&.active? && %w[owner manager].include?(@actor_membership.role)
+        end
+
+        def inviter_authorized_for_invitation?(membership, role)
+          return false unless membership&.active?
+
+          case role
+          when "manager"
+            membership.role == "owner"
+          when "staff"
+            %w[owner manager].include?(membership.role)
+          else
+            false
+          end
+        end
+
+        def invitation_unavailable
+          render json: {
+            error: "This invitation is no longer available."
+          }, status: :gone
         end
 
         def scoped_invitation

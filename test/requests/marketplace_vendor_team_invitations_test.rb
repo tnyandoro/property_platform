@@ -170,6 +170,49 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
     assert_equal "rate_limited", response.parsed_body.fetch("code")
   end
 
+  test "invitation cannot be accepted after its inviter loses authority" do
+    manager = create_user("inviting-manager")
+    membership = @business.vendor_memberships.create!(user: manager, role: "manager")
+
+    token = create_invitation("revoked-inviter@example.com", invited_by: manager)
+    membership.update!(status: "revoked")
+
+    post accept_path, params: { token: token, user: valid_user_attributes }, as: :json
+
+    assert_response :gone
+    invitation = VendorTeamInvitation.find_by!(email: "revoked-inviter@example.com")
+    assert_equal "revoked", invitation.status
+    refute User.exists?(email: invitation.email)
+
+    second_manager = create_user("demoted-manager")
+    second_membership = @business.vendor_memberships.create!(user: second_manager, role: "manager")
+    token = create_invitation("demoted-inviter@example.com", invited_by: second_manager)
+    second_membership.update!(role: "staff")
+
+    post accept_path, params: { token: token, user: valid_user_attributes }, as: :json
+
+    assert_response :gone
+    invitation = VendorTeamInvitation.find_by!(email: "demoted-inviter@example.com")
+    assert_equal "revoked", invitation.status
+    refute User.exists?(email: invitation.email)
+  end
+
+  test "invitation cannot be accepted while the vendor business is suspended or closed" do
+    token = create_invitation
+    @business.update!(status: "suspended")
+
+    post accept_path, params: { token: token, user: valid_user_attributes }, as: :json
+
+    assert_response :gone
+    refute User.exists?(email: "new.teammate@example.com")
+
+    @business.update!(status: "closed", verified_at: Time.current, closed_at: Time.current)
+    post accept_path, params: { token: token, user: valid_user_attributes }, as: :json
+
+    assert_response :gone
+    refute User.exists?(email: "new.teammate@example.com")
+  end
+
   private
 
   def invitations_path
@@ -180,10 +223,10 @@ class MarketplaceVendorTeamInvitationsTest < ActionDispatch::IntegrationTest
     "/api/v1/marketplace/vendor/team_invitations/accept"
   end
 
-  def create_invitation(email = "new.teammate@example.com")
+  def create_invitation(email = "new.teammate@example.com", invited_by: @owner)
     raw_token = SecureRandom.urlsafe_base64(32)
     VendorTeamInvitation.create!(
-      vendor_business: @business, invited_by: @owner, email: email,
+      vendor_business: @business, invited_by: invited_by, email: email,
       role: "staff", token_digest: Digest::SHA256.hexdigest(raw_token),
       status: "pending", expires_at: 7.days.from_now
     )
