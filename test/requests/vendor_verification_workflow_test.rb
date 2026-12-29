@@ -179,6 +179,8 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal 2, @business.vendor_verification_applications.count
     assert_equal "rejected", @application.reload.status
     assert_equal "Please provide current registration evidence.", review.reload.notes
+    assert_not review.update(notes: "Tampered review notes")
+    assert_equal "Please provide current registration evidence.", review.reload.notes
   end
 
   test "platform administrator can approve a submitted application" do
