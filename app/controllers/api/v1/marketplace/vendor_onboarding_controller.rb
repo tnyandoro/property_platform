@@ -19,6 +19,7 @@ module Api
               business = membership.vendor_business
               application = business.vendor_verification_applications
                 .includes(:vendor_verification_review, :vendor_verification_documents).recent.first
+              can_manage_verification = %w[owner manager].include?(membership.role)
               categories_count = business.service_categories.active.count
               service_areas_count = business.vendor_service_areas.count
               profile = profile_readiness(business, categories_count, service_areas_count)
@@ -29,16 +30,7 @@ module Api
                 status: business.status,
                 registered_at: business.created_at,
                 reviewed_at: business.verified_at,
-                verification: application && {
-                  application_id: application.id,
-                  application_status: application.status,
-                  submitted_at: application.submitted_at,
-                  decided_at: application.decided_at,
-                  rejection_reason: application.vendor_verification_review&.decision == "rejected" ?
-                    application.vendor_verification_review.notes : nil,
-                  documents_count: application.vendor_verification_documents.size,
-                  documents_scanned: application.vendor_verification_documents.all? { |document| document.scan_status == "clean" }
-                },
+                verification: verification_summary(application, can_manage_verification),
                 profile: profile,
                 readiness: {
                   completed_steps: profile.values.count(true),
@@ -56,6 +48,22 @@ module Api
         end
 
         private
+
+        def verification_summary(application, can_manage)
+          return unless application
+
+          review = application.vendor_verification_review
+          {
+            application_id: application.id,
+            application_status: application.status,
+            submitted_at: application.submitted_at,
+            decided_at: application.decided_at,
+            rejection_reason: can_manage && review&.decision == "rejected" ? review.notes : nil,
+            documents_count: can_manage ? application.vendor_verification_documents.size : nil,
+            documents_scanned: can_manage ?
+              application.vendor_verification_documents.all? { |document| document.scan_status == "clean" } : nil
+          }
+        end
 
         def profile_readiness(business, categories_count, service_areas_count)
           {
