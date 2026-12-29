@@ -25,6 +25,11 @@ class VendorVerificationDecision
         raise Error, "Only submitted applications for pending businesses can be reviewed."
       end
 
+      documents = application.vendor_verification_documents
+      unless documents.exists? && documents.all? { |document| document.scan_status == "clean" }
+        raise Error, "Only applications with security-scanned documents can be reviewed."
+      end
+
       now = Time.current
       application.create_vendor_verification_review!(
         reviewed_by: reviewer,
