@@ -93,7 +93,7 @@ class EmailVerificationsTest < ActionDispatch::IntegrationTest
     old_digest = user.email_verification_token_digest
     failed_job = Struct.new(:successfully_enqueued?).new(false)
 
-    DeliverEmailVerificationJob.stub(:perform_later, failed_job) do
+    with_stubbed_method(DeliverEmailVerificationJob, :perform_later, ->(*_args) { failed_job }) do
       post "/api/v1/email/verification/resend",
         params: { email: user.email },
         as: :json
