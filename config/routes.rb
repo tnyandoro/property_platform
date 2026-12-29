@@ -33,6 +33,8 @@ Rails.application.routes.draw do
         post "vendor/team_invitations/accept", to: "vendor_team_invitations#accept"
         get "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#show"
         patch "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#update"
+        get "vendor_businesses/:vendor_business_id/verification", to: "vendor_verifications#show"
+        post "vendor_businesses/:vendor_business_id/verification/submit", to: "vendor_verifications#submit"
         get "vendors/:vendor_slug/availability", to: "vendor_appointments#availability"
         get "vendors/:vendor_slug/availability/slots", to: "vendor_appointments#available_slots"
         post "vendors/:vendor_slug/appointments", to: "vendor_appointments#create"
@@ -83,6 +85,12 @@ Rails.application.routes.draw do
       end
       namespace :platform do
         resources :vendor_account_closure_requests, only: %i[index show] do
+          member do
+            post :approve
+            post :reject
+          end
+        end
+        resources :vendor_verification_applications, only: %i[index show] do
           member do
             post :approve
             post :reject
