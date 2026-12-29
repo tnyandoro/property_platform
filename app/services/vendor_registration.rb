@@ -14,7 +14,8 @@ class VendorRegistration
   def initialize(first_name:, last_name:, email:, password:, password_confirmation:,
                  business_name:, business_type:, country_iso_code:, contact_email:,
                  contact_phone:, legal_name: nil, registration_number: nil,
-                 registration_country_iso_code: nil, website_url: nil, description: nil)
+                 registration_country_iso_code: nil, website_url: nil, description: nil,
+                 email_verification_token_digest: nil, email_verification_sent_at: nil)
     @first_name = first_name.to_s.strip
     @last_name = last_name.to_s.strip
     @email = email.to_s.strip.downcase
@@ -30,6 +31,8 @@ class VendorRegistration
     @registration_country_iso_code = registration_country_iso_code.to_s.strip.upcase.presence
     @website_url = website_url.to_s.strip.presence
     @description = description.to_s.strip.presence
+    @email_verification_token_digest = email_verification_token_digest
+    @email_verification_sent_at = email_verification_sent_at
   end
 
   def call
@@ -57,7 +60,9 @@ class VendorRegistration
         password: @password,
         password_confirmation: @password_confirmation,
         organization_role: "member",
-        skip_initial_organization_membership: true
+        skip_initial_organization_membership: true,
+        email_verification_token_digest: @email_verification_token_digest,
+        email_verification_sent_at: @email_verification_sent_at
       )
 
       vendor_business = VendorBusiness.create!(
