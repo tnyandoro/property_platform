@@ -10,15 +10,17 @@ module Api
         def show
           return render_forbidden unless manager?
 
-          application = @vendor_business.vendor_verification_applications
+          history = @vendor_business.vendor_verification_applications
             .includes(:vendor_verification_documents, :vendor_verification_review)
-            .recent.first
+            .recent.limit(50)
+          application = history.first
 
           render json: {
             data: {
               vendor_business_id: @vendor_business.id,
               business_status: @vendor_business.status,
-              application: application && serialize_application(application)
+              application: application && serialize_application(application),
+              history: history.map { |item| serialize_application(item) }
             }
           }
         end
