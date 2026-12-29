@@ -15,13 +15,14 @@ class VendorVerificationDocumentStorage
   }.freeze
 
   def self.upload(file:, vendor_business:, application:)
+    raise Error, "The verification document exceeds the 15 MB limit." if file.size.to_i > MAX_DOWNLOAD_BYTES
+    raise Error, "The verification document is empty." if file.size.to_i <= 0
+
+    file.tempfile.rewind
     detected_type = Marcel::MimeType.for(file.tempfile, name: file.original_filename.to_s)
     resource_type, extension = CONTENT_TYPES.fetch(detected_type) do
       raise Error, "Only PDF, JPEG, and PNG verification documents are accepted."
     end
-
-    raise Error, "The verification document exceeds the 15 MB limit." if file.size.to_i > MAX_DOWNLOAD_BYTES
-    raise Error, "The verification document is empty." if file.size.to_i <= 0
 
     safe_filename = sanitize_filename(file.original_filename)
     public_id = [
@@ -67,7 +68,7 @@ class VendorVerificationDocumentStorage
       byte_size: stored_bytes,
       checksum: Digest::SHA256.hexdigest(read_upload(file))
     }
-  rescue Cloudinary::Api::Error => error
+  rescue CloudinaryException => error
     raise Error, "The verification document could not be stored securely: #{error.message}"
   ensure
     file.tempfile.rewind if file&.tempfile&.respond_to?(:rewind)
@@ -100,13 +101,24 @@ class VendorVerificationDocumentStorage
     http.open_timeout = 5
     http.read_timeout = 20
 
-    response = http.get(uri.request_uri)
-    raise Error, "The private verification document could not be retrieved." unless response.is_a?(Net::HTTPSuccess)
-    if response.body.to_s.bytesize > MAX_DOWNLOAD_BYTES
-      raise Error, "The retrieved verification document exceeds the permitted size."
+    bytes = +"".b
+    response = http.request_get(uri.request_uri) do |remote_response|
+      unless remote_response.is_a?(Net::HTTPSuccess)
+        raise Error, "The private verification document could not be retrieved."
+      end
+      if remote_response["content-length"].to_i > MAX_DOWNLOAD_BYTES
+        raise Error, "The retrieved verification document exceeds the permitted size."
+      end
+
+      remote_response.read_body do |chunk|
+        bytes << chunk
+        if bytes.bytesize > MAX_DOWNLOAD_BYTES
+          raise Error, "The retrieved verification document exceeds the permitted size."
+        end
+      end
     end
 
-    StringIO.new(response.body)
+    StringIO.new(bytes)
   rescue URI::InvalidURIError, OpenSSL::SSL::SSLError, Net::OpenTimeout, Net::ReadTimeout,
          SocketError, SystemCallError => error
     raise Error, "The private verification document could not be retrieved: #{error.class}"
@@ -134,7 +146,7 @@ class VendorVerificationDocumentStorage
   private_class_method :read_upload
 
   def self.sanitize_filename(filename)
-    File.basename(filename.to_s).gsub(/[\u0000-\u001F\u007F]/, "_").first(180).presence || "verification-document"
+    File.basename(filename.to_s.tr("\\\\", "/")).gsub(/[\u0000-\u001F\u007F]/, "_").first(180).presence || "verification-document"
   end
   private_class_method :sanitize_filename
 
