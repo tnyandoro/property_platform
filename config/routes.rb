@@ -17,6 +17,9 @@ Rails.application.routes.draw do
         resources :vendors, only: %i[index show]
         get "vendor_businesses/mine", to: "vendors#mine"
         patch "vendor_businesses/:vendor_business_id/notification_preferences", to: "vendor_notification_preferences#update"
+        get "vendor_businesses/:vendor_business_id/closure_request", to: "vendor_account_closure_requests#show"
+        post "vendor_businesses/:vendor_business_id/closure_request", to: "vendor_account_closure_requests#create"
+        post "vendor_businesses/:vendor_business_id/closure_request/:id/withdraw", to: "vendor_account_closure_requests#withdraw"
         get "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#index"
         post "vendor_businesses/:vendor_business_id/team", to: "vendor_team_memberships#create"
         patch "vendor_businesses/:vendor_business_id/team/:id", to: "vendor_team_memberships#update"
