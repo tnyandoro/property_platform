@@ -1,5 +1,3 @@
-require "digest"
-
 module Api
   module V1
     module Marketplace
@@ -18,22 +16,10 @@ module Api
           end
 
           result = VendorRegistration.call(**attributes)
-          raw_token = SecureRandom.urlsafe_base64(32)
-          encrypted_token = EmailVerificationTokenEncryptor.encrypt(raw_token)
-
-          result.user.update!(
-            email_verification_token_digest: Digest::SHA256.hexdigest(raw_token),
-            email_verification_sent_at: Time.current
-          )
-
-          begin
-            DeliverEmailVerificationJob.perform_later(result.user.id, encrypted_token)
-          rescue StandardError => error
-            Rails.logger.error("Vendor email verification enqueue failed: #{error.class}")
-          end
+          delivery = EmailVerificationDelivery.call(user: result.user)
 
           render json: {
-            message: "Vendor registration received. Check your email for verification instructions.",
+            message: registration_message(delivery),
             email: result.user.email,
             vendor_business: {
               id: result.vendor_business.id,
@@ -55,6 +41,14 @@ module Api
         end
 
         private
+
+        def registration_message(delivery)
+          if delivery.enqueued?
+            "Vendor registration received. Check your email for verification instructions."
+          else
+            "Vendor registration received, but verification email delivery could not be scheduled. Please request a new verification email."
+          end
+        end
 
         def registration_params
           params.require(:owner).permit(:first_name, :last_name, :email, :password, :password_confirmation)
