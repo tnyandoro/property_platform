@@ -94,7 +94,7 @@ class MarketplaceVendorRegistrationsTest < ActionDispatch::IntegrationTest
   test "creates the vendor account but reports when verification delivery cannot be scheduled" do
     failed_job = Struct.new(:successfully_enqueued?).new(false)
 
-    DeliverEmailVerificationJob.stub(:perform_later, failed_job) do
+    with_stubbed_method(DeliverEmailVerificationJob, :perform_later, ->(*_args) { failed_job }) do
       post "/api/v1/marketplace/vendor/registrations", params: @params, as: :json
     end
 
