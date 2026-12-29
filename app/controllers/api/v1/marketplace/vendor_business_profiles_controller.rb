@@ -15,10 +15,26 @@ module Api
         def update
           return render_forbidden unless manager?
 
-          ActiveRecord::Base.transaction do
-            @vendor_business.update!(profile_params)
-            update_service_categories! if params[:service_category_ids].present? || params.key?(:service_category_ids)
-            replace_service_areas! if params[:service_areas].present? || params.key?(:service_areas)
+          submission_in_progress = false
+          @vendor_business.with_lock do
+            submission_in_progress = @vendor_business.vendor_verification_applications.submitted.exists?
+
+            unless submission_in_progress
+              if @vendor_business.status == "rejected" &&
+                  @vendor_business.vendor_verification_applications.draft.none?
+                @vendor_business.vendor_verification_applications.create!(status: "draft")
+              end
+
+              @vendor_business.update!(profile_params)
+              update_service_categories! if params[:service_category_ids].present? || params.key?(:service_category_ids)
+              replace_service_areas! if params[:service_areas].present? || params.key?(:service_areas)
+            end
+          end
+
+          if submission_in_progress
+            return render json: {
+              error: "The submitted verification application is locked while it is under review."
+            }, status: :conflict
           end
 
           render json: { data: serialize_profile }
