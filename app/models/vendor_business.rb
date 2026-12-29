@@ -11,6 +11,7 @@ class VendorBusiness < ApplicationRecord
   has_many :vendor_availability_rules, dependent: :destroy
   has_many :vendor_availability_exceptions, dependent: :destroy
   has_many :vendor_account_closure_requests, dependent: :restrict_with_error
+  has_many :vendor_verification_applications, dependent: :restrict_with_error
   has_many :members, through: :vendor_memberships, source: :user
   has_many :organization_vendor_relationships, dependent: :restrict_with_error
   has_many :organizations, through: :organization_vendor_relationships

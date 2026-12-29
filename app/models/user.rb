@@ -15,6 +15,9 @@ class User < ApplicationRecord
   has_many :party_accounts, dependent: :restrict_with_error
   has_many :tenant_profiles, through: :party_accounts
   has_many :platform_administrator_grants, dependent: :restrict_with_error
+  has_many :submitted_vendor_verification_applications, class_name: "VendorVerificationApplication", foreign_key: :submitted_by_id, dependent: :restrict_with_error
+  has_many :uploaded_vendor_verification_documents, class_name: "VendorVerificationDocument", foreign_key: :uploaded_by_id, dependent: :restrict_with_error
+  has_many :vendor_verification_reviews, foreign_key: :reviewed_by_id, dependent: :restrict_with_error
 
   ORGANIZATION_ROLES = %w[member administrator].freeze
   OWNER_CAPABILITIES = %w[view_owner_portfolio propose_lease_renewals].freeze

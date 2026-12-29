@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_201128) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1245,8 +1245,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
     t.index ["withdrawn_by_id"], name: "index_vendor_account_closure_requests_on_withdrawn_by_id"
     t.check_constraint "length(btrim(reason)) >= 10", name: "vendor_account_closure_requests_reason_check"
     t.check_constraint "status::text <> 'rejected'::text OR review_notes IS NOT NULL AND length(btrim(review_notes)) >= 10", name: "vendor_account_closure_requests_rejection_notes_check"
-    t.check_constraint "status::text = 'pending'::text AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL OR (status::text = ANY (ARRAY['approved'::character varying, 'rejected'::character varying]::text[])) AND reviewed_by_id IS NOT NULL AND reviewed_at IS NOT NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL OR status::text = 'withdrawn'::text AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NOT NULL AND withdrawn_at IS NOT NULL", name: "vendor_account_closure_requests_lifecycle_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'approved'::character varying, 'rejected'::character varying, 'withdrawn'::character varying]::text[])", name: "vendor_account_closure_requests_status_check"
+    t.check_constraint "status::text = 'pending'::text AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL OR (status::text = ANY (ARRAY['approved'::character varying::text, 'rejected'::character varying::text])) AND reviewed_by_id IS NOT NULL AND reviewed_at IS NOT NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL OR status::text = 'withdrawn'::text AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NOT NULL AND withdrawn_at IS NOT NULL", name: "vendor_account_closure_requests_lifecycle_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'withdrawn'::character varying::text])", name: "vendor_account_closure_requests_status_check"
   end
 
   create_table "vendor_appointment_notifications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1354,12 +1354,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
     t.index ["registration_country_id", "registration_number"], name: "idx_vendor_businesses_registration_identity", unique: true, where: "(registration_number IS NOT NULL)"
     t.index ["registration_country_id"], name: "index_vendor_businesses_on_registration_country_id"
     t.index ["slug"], name: "index_vendor_businesses_on_slug", unique: true
-    t.check_constraint "(status::text = ANY (ARRAY['verified'::character varying, 'closed'::character varying]::text[])) AND verified_at IS NOT NULL OR (status::text <> ALL (ARRAY['verified'::character varying, 'closed'::character varying]::text[])) AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
+    t.check_constraint "(status::text = ANY (ARRAY['verified'::character varying::text, 'closed'::character varying::text])) AND verified_at IS NOT NULL OR (status::text <> ALL (ARRAY['verified'::character varying::text, 'closed'::character varying::text])) AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
     t.check_constraint "business_type::text = ANY (ARRAY['company'::character varying::text, 'sole_trader'::character varying::text, 'partnership'::character varying::text, 'informal'::character varying::text])", name: "vendor_businesses_business_type_check"
     t.check_constraint "registration_number IS NULL AND registration_country_id IS NULL OR registration_number IS NOT NULL AND registration_country_id IS NOT NULL", name: "vendor_businesses_registration_details_check"
     t.check_constraint "slug::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text", name: "vendor_businesses_slug_format"
     t.check_constraint "status::text = 'closed'::text AND closed_at IS NOT NULL OR status::text <> 'closed'::text AND closed_at IS NULL", name: "vendor_businesses_closure_metadata_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying, 'verified'::character varying, 'rejected'::character varying, 'suspended'::character varying, 'closed'::character varying]::text[])", name: "vendor_businesses_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'verified'::character varying::text, 'rejected'::character varying::text, 'suspended'::character varying::text, 'closed'::character varying::text])", name: "vendor_businesses_status_check"
   end
 
   create_table "vendor_enquiries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1555,6 +1555,60 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
     t.index ["vendor_business_id"], name: "index_vendor_team_invitations_on_vendor_business_id"
     t.check_constraint "role::text = ANY (ARRAY['manager'::character varying::text, 'staff'::character varying::text])", name: "vendor_team_invitations_role_check"
     t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'accepted'::character varying::text, 'revoked'::character varying::text, 'expired'::character varying::text])", name: "vendor_team_invitations_status_check"
+  end
+
+  create_table "vendor_verification_applications", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "submitted_by_id"
+    t.string "status", default: "draft", null: false
+    t.jsonb "profile_snapshot", default: {}, null: false
+    t.datetime "submitted_at"
+    t.datetime "decided_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["status", "created_at"], name: "idx_vendor_verification_applications_status_created"
+    t.index ["submitted_by_id"], name: "index_vendor_verification_applications_on_submitted_by_id"
+    t.index ["vendor_business_id"], name: "idx_vendor_verification_one_active_application", unique: true, where: "((status)::text = ANY ((ARRAY['draft'::character varying, 'submitted'::character varying])::text[]))"
+    t.check_constraint "status::text = 'draft'::text AND submitted_at IS NULL AND decided_at IS NULL OR status::text = 'submitted'::text AND submitted_at IS NOT NULL AND decided_at IS NULL OR (status::text = ANY (ARRAY['approved'::character varying, 'rejected'::character varying]::text[])) AND submitted_at IS NOT NULL AND decided_at IS NOT NULL", name: "vendor_verification_applications_lifecycle_check"
+    t.check_constraint "status::text = ANY (ARRAY['draft'::character varying, 'submitted'::character varying, 'approved'::character varying, 'rejected'::character varying]::text[])", name: "vendor_verification_applications_status_check"
+  end
+
+  create_table "vendor_verification_documents", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_verification_application_id", null: false
+    t.uuid "uploaded_by_id", null: false
+    t.string "document_type", null: false
+    t.string "storage_provider", default: "cloudinary", null: false
+    t.string "asset_public_id", null: false
+    t.string "resource_type", null: false
+    t.string "original_filename", null: false
+    t.string "content_type", null: false
+    t.bigint "byte_size", null: false
+    t.string "checksum"
+    t.string "scan_status", default: "pending", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["asset_public_id"], name: "index_vendor_verification_documents_on_asset_public_id", unique: true
+    t.index ["uploaded_by_id"], name: "index_vendor_verification_documents_on_uploaded_by_id"
+    t.index ["vendor_verification_application_id"], name: "idx_vendor_verification_documents_application"
+    t.check_constraint "byte_size > 0 AND byte_size <= 15728640", name: "vendor_verification_documents_byte_size_check"
+    t.check_constraint "content_type::text = ANY (ARRAY['application/pdf'::character varying, 'image/jpeg'::character varying, 'image/png'::character varying]::text[])", name: "vendor_verification_documents_content_type_check"
+    t.check_constraint "resource_type::text = ANY (ARRAY['image'::character varying, 'raw'::character varying]::text[])", name: "vendor_verification_documents_resource_type_check"
+    t.check_constraint "scan_status::text = ANY (ARRAY['pending'::character varying, 'clean'::character varying, 'rejected'::character varying]::text[])", name: "vendor_verification_documents_scan_status_check"
+    t.check_constraint "storage_provider::text = 'cloudinary'::text", name: "vendor_verification_documents_storage_provider_check"
+  end
+
+  create_table "vendor_verification_reviews", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_verification_application_id", null: false
+    t.uuid "reviewed_by_id", null: false
+    t.string "decision", null: false
+    t.text "notes"
+    t.datetime "reviewed_at", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["reviewed_by_id"], name: "index_vendor_verification_reviews_on_reviewed_by_id"
+    t.index ["vendor_verification_application_id"], name: "idx_vendor_verification_reviews_one_decision", unique: true
+    t.check_constraint "decision::text <> 'rejected'::text OR notes IS NOT NULL AND length(btrim(notes)) >= 10", name: "vendor_verification_reviews_rejection_notes_check"
+    t.check_constraint "decision::text = ANY (ARRAY['approved'::character varying, 'rejected'::character varying]::text[])", name: "vendor_verification_reviews_decision_check"
   end
 
   create_table "vendor_work_order_customer_responses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1799,6 +1853,12 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   add_foreign_key "vendor_team_invitations", "users", column: "invited_by_id", on_delete: :restrict
   add_foreign_key "vendor_team_invitations", "users", column: "revoked_by_id", on_delete: :restrict
   add_foreign_key "vendor_team_invitations", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_verification_applications", "users", column: "submitted_by_id", on_delete: :restrict
+  add_foreign_key "vendor_verification_applications", "vendor_businesses", on_delete: :restrict
+  add_foreign_key "vendor_verification_documents", "users", column: "uploaded_by_id", on_delete: :restrict
+  add_foreign_key "vendor_verification_documents", "vendor_verification_applications", on_delete: :restrict
+  add_foreign_key "vendor_verification_reviews", "users", column: "reviewed_by_id", on_delete: :restrict
+  add_foreign_key "vendor_verification_reviews", "vendor_verification_applications", on_delete: :restrict
   add_foreign_key "vendor_work_order_customer_responses", "users", on_delete: :restrict
   add_foreign_key "vendor_work_order_customer_responses", "vendor_work_orders", on_delete: :restrict
   add_foreign_key "vendor_work_orders", "vendor_businesses", on_delete: :restrict
