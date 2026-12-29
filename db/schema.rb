@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_201000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -599,6 +599,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_201000) do
     t.uuid "verified_by_id"
     t.datetime "rejected_at"
     t.datetime "verified_at"
+    t.datetime "closed_at"
     t.date "overdue_notified_for"
     t.index ["approved_by_id"], name: "index_maintenance_requests_on_approved_by_id"
     t.index ["assigned_to_id"], name: "index_maintenance_requests_on_assigned_to_id"
@@ -1309,6 +1310,29 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_201000) do
     t.check_constraint "weekday >= 0 AND weekday <= 6", name: "vendor_availability_rules_weekday_check"
   end
 
+  create_table "vendor_account_closure_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
+    t.uuid "vendor_business_id", null: false
+    t.uuid "requested_by_id", null: false
+    t.uuid "reviewed_by_id"
+    t.uuid "withdrawn_by_id"
+    t.string "status", default: "pending", null: false
+    t.text "reason", null: false
+    t.text "review_notes"
+    t.datetime "reviewed_at"
+    t.datetime "withdrawn_at"
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["requested_by_id"], name: "index_vendor_account_closure_requests_on_requested_by_id"
+    t.index ["reviewed_by_id"], name: "index_vendor_account_closure_requests_on_reviewed_by_id"
+    t.index ["status", "created_at"], name: "idx_vendor_closure_requests_status_created"
+    t.index ["vendor_business_id"], name: "idx_vendor_closure_requests_one_pending", unique: true, where: "(status::text = 'pending'::text)"
+    t.index ["withdrawn_by_id"], name: "index_vendor_account_closure_requests_on_withdrawn_by_id"
+    t.check_constraint "length(btrim(reason)) >= 10", name: "vendor_account_closure_requests_reason_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'approved'::character varying::text, 'rejected'::character varying::text, 'withdrawn'::character varying::text])", name: "vendor_account_closure_requests_status_check"
+    t.check_constraint "status::text <> 'rejected'::text OR review_notes IS NOT NULL AND length(btrim(review_notes)) >= 10", name: "vendor_account_closure_requests_rejection_notes_check"
+    t.check_constraint "status::text = 'pending'::text AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL OR status::text = ANY (ARRAY['approved'::character varying::text, 'rejected'::character varying::text]) AND reviewed_by_id IS NOT NULL AND reviewed_at IS NOT NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL OR status::text = 'withdrawn'::text AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NOT NULL AND withdrawn_at IS NOT NULL", name: "vendor_account_closure_requests_lifecycle_check"
+  end
+
   create_table "vendor_businesses", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.string "business_name", null: false
     t.string "legal_name"
@@ -1333,8 +1357,9 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_201000) do
     t.check_constraint "business_type::text = ANY (ARRAY['company'::character varying::text, 'sole_trader'::character varying::text, 'partnership'::character varying::text, 'informal'::character varying::text])", name: "vendor_businesses_business_type_check"
     t.check_constraint "registration_number IS NULL AND registration_country_id IS NULL OR registration_number IS NOT NULL AND registration_country_id IS NOT NULL", name: "vendor_businesses_registration_details_check"
     t.check_constraint "slug::text ~ '^[a-z0-9]+(-[a-z0-9]+)*$'::text", name: "vendor_businesses_slug_format"
-    t.check_constraint "status::text = 'verified'::text AND verified_at IS NOT NULL OR status::text <> 'verified'::text AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
-    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'verified'::character varying::text, 'rejected'::character varying::text, 'suspended'::character varying::text])", name: "vendor_businesses_status_check"
+    t.check_constraint "status::text = 'closed'::text AND closed_at IS NOT NULL OR status::text <> 'closed'::text AND closed_at IS NULL", name: "vendor_businesses_closure_metadata_check"
+    t.check_constraint "status::text = ANY (ARRAY['pending'::character varying::text, 'verified'::character varying::text, 'rejected'::character varying::text, 'suspended'::character varying::text, 'closed'::character varying::text])", name: "vendor_businesses_status_check"
+    t.check_constraint "status::text = ANY (ARRAY['verified'::character varying::text, 'closed'::character varying::text]) AND verified_at IS NOT NULL OR NOT (status::text = ANY (ARRAY['verified'::character varying::text, 'closed'::character varying::text])) AND verified_at IS NULL", name: "vendor_businesses_verification_metadata_check"
   end
 
   create_table "vendor_enquiries", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
@@ -1739,6 +1764,10 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_201000) do
   add_foreign_key "vendor_appointments", "vendor_businesses", on_delete: :restrict
   add_foreign_key "vendor_availability_exceptions", "vendor_businesses", on_delete: :cascade
   add_foreign_key "vendor_availability_rules", "vendor_businesses", on_delete: :cascade
+  add_foreign_key "vendor_account_closure_requests", "users", column: "requested_by_id", on_delete: :restrict
+  add_foreign_key "vendor_account_closure_requests", "users", column: "reviewed_by_id", on_delete: :restrict
+  add_foreign_key "vendor_account_closure_requests", "users", column: "withdrawn_by_id", on_delete: :restrict
+  add_foreign_key "vendor_account_closure_requests", "vendor_businesses", on_delete: :restrict
   add_foreign_key "vendor_businesses", "countries", column: "registration_country_id", on_delete: :restrict
   add_foreign_key "vendor_businesses", "countries", on_delete: :restrict
   add_foreign_key "vendor_enquiries", "organizations", on_delete: :restrict
