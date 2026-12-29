@@ -1,5 +1,6 @@
 require "test_helper"
 require "tempfile"
+require "stringio"
 
 class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
   setup do
@@ -104,6 +105,21 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal document.id, response.parsed_body.dig("data", "id")
     assert_not_includes response.body, document.asset_public_id
     assert_not_includes response.body, document.asset_id
+  end
+
+  test "documents remain pending when no malware scanner is configured" do
+    document = create_document(@application, scan_status: "pending")
+    previous_host = ENV.delete("CLAMAV_HOST")
+
+    with_stubbed_method(VendorVerificationDocumentStorage, :download, ->(_document) { StringIO.new("%PDF-test") }) do
+      assert_raises(VendorVerificationDocumentScanner::Unavailable) do
+        VendorVerificationDocumentScanner.call(document)
+      end
+    end
+
+    assert_equal "pending", document.reload.scan_status
+  ensure
+    ENV["CLAMAV_HOST"] = previous_host if previous_host
   end
 
   test "submission requires profile completion and a clean scanned document" do
