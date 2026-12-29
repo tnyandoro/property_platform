@@ -20,8 +20,16 @@ module Api
           }, status: :service_unavailable
         end
 
-        result = OrganizationRegistration.call(**attributes)
-        delivery = EmailVerificationDelivery.call(user: result.user)
+        prepared_delivery = EmailVerificationDelivery.prepare
+        result = OrganizationRegistration.call(
+          **attributes,
+          email_verification_token_digest: prepared_delivery.digest,
+          email_verification_sent_at: prepared_delivery.sent_at
+        )
+        delivery = EmailVerificationDelivery.enqueue(
+          user: result.user,
+          encrypted_token: prepared_delivery.encrypted_token
+        )
 
         render json: {
           message: registration_message(delivery),
