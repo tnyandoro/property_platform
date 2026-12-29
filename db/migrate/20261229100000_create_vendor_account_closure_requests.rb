@@ -45,7 +45,11 @@ class CreateVendorAccountClosureRequests < ActiveRecord::Migration[8.1]
       "length(btrim(reason)) >= 10",
       name: "vendor_account_closure_requests_reason_check"
     add_check_constraint :vendor_account_closure_requests,
-      "(status = 'pending' AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL) OR "       "(status IN ('approved', 'rejected') AND reviewed_by_id IS NOT NULL AND reviewed_at IS NOT NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL) OR "       "(status = 'withdrawn' AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NOT NULL AND withdrawn_at IS NOT NULL)",
+      <<~SQL.squish,
+        (status = 'pending' AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL)
+        OR (status IN ('approved', 'rejected') AND reviewed_by_id IS NOT NULL AND reviewed_at IS NOT NULL AND withdrawn_by_id IS NULL AND withdrawn_at IS NULL)
+        OR (status = 'withdrawn' AND reviewed_by_id IS NULL AND reviewed_at IS NULL AND withdrawn_by_id IS NOT NULL AND withdrawn_at IS NOT NULL)
+      SQL
       name: "vendor_account_closure_requests_lifecycle_check"
     add_check_constraint :vendor_account_closure_requests,
       "status <> 'rejected' OR (review_notes IS NOT NULL AND length(btrim(review_notes)) >= 10)",
