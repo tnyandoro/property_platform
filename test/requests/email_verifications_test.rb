@@ -88,6 +88,22 @@ class EmailVerificationsTest < ActionDispatch::IntegrationTest
     assert user.email_verification_sent_at.present?
   end
 
+  test "resend keeps a generic response when the delivery job cannot be enqueued" do
+    user, = create_unverified_user
+    old_digest = user.email_verification_token_digest
+    failed_job = Struct.new(:successfully_enqueued?).new(false)
+
+    DeliverEmailVerificationJob.stub(:perform_later, failed_job) do
+      post "/api/v1/email/verification/resend",
+        params: { email: user.email },
+        as: :json
+    end
+
+    assert_response :success
+    assert_match(/If an unverified account exists/, response.parsed_body.fetch("message"))
+    assert_not_equal old_digest, user.reload.email_verification_token_digest
+  end
+
   private
 
   def create_unverified_user
