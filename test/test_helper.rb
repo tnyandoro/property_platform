@@ -10,12 +10,19 @@ end
 
 require_relative "../config/environment"
 require "rails/test_help"
-require "minitest/mock"
 
 class ActiveSupport::TestCase
   parallelize(workers: 1)
 
   include ActiveJob::TestHelper
+
+  def with_stubbed_method(object, method_name, replacement)
+    original_method = object.method(method_name)
+    object.define_singleton_method(method_name, replacement)
+    yield
+  ensure
+    object.define_singleton_method(method_name, original_method) if original_method
+  end
 end
 
 # Legacy tests predate mandatory management email verification. Verify test
