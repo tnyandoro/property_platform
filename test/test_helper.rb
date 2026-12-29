@@ -10,9 +10,12 @@ end
 
 require_relative "../config/environment"
 require "rails/test_help"
+require "minitest/mock"
 
 class ActiveSupport::TestCase
   parallelize(workers: 1)
+
+  include ActiveJob::TestHelper
 end
 
 # Legacy tests predate mandatory management email verification. Verify test
