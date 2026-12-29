@@ -35,6 +35,9 @@ Rails.application.routes.draw do
         patch "vendor_businesses/:vendor_business_id/profile", to: "vendor_business_profiles#update"
         get "vendor_businesses/:vendor_business_id/verification", to: "vendor_verifications#show"
         post "vendor_businesses/:vendor_business_id/verification/submit", to: "vendor_verifications#submit"
+        post "vendor_businesses/:vendor_business_id/verification/documents", to: "vendor_verifications#create_document"
+        delete "vendor_businesses/:vendor_business_id/verification/applications/:application_id/documents/:id", to: "vendor_verifications#destroy_document"
+        get "vendor_businesses/:vendor_business_id/verification/applications/:application_id/documents/:id/download", to: "vendor_verifications#download_document"
         get "vendors/:vendor_slug/availability", to: "vendor_appointments#availability"
         get "vendors/:vendor_slug/availability/slots", to: "vendor_appointments#available_slots"
         post "vendors/:vendor_slug/appointments", to: "vendor_appointments#create"
@@ -96,6 +99,7 @@ Rails.application.routes.draw do
             post :reject
           end
         end
+        get "vendor_verification_documents/:id/download", to: "vendor_verification_documents#download"
       end
 
       post "email/verification/confirm", to: "email_verifications#confirm"
