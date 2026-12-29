@@ -124,7 +124,6 @@ class VendorVerificationDocumentStorage
       invalidate: true
     )
   end
-  private_class_method :destroy_asset
 
   def self.read_upload(file)
     file.tempfile.rewind
