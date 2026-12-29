@@ -1,4 +1,5 @@
 require "test_helper"
+require "tempfile"
 
 class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
   setup do
@@ -63,6 +64,46 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     post submit_path, headers: headers, as: :json
     assert_response :forbidden
     assert_equal "draft", @application.reload.status
+  end
+
+  test "uploads verification documents as authenticated private assets and queues scanning" do
+    Tempfile.create(["business-registration", ".pdf"]) do |tempfile|
+      tempfile.binmode
+      tempfile.write("%PDF-1.7\\nTest verification document")
+      tempfile.flush
+      upload = ActionDispatch::Http::UploadedFile.new(
+        tempfile: tempfile,
+        filename: "business-registration.pdf",
+        type: "application/pdf"
+      )
+
+      with_stubbed_method(Cloudinary::Uploader, :upload, lambda { |io, options|
+        @cloudinary_upload_options = options
+        {
+          "asset_id" => SecureRandom.hex(16),
+          "public_id" => options.fetch(:public_id),
+          "resource_type" => options.fetch(:resource_type),
+          "type" => options.fetch(:type),
+          "bytes" => io.size
+        }
+      }) do
+        with_stubbed_method(ScanVendorVerificationDocumentJob, :perform_later, ->(id) { @queued_document_id = id }) do
+          post "#{verification_path}/documents",
+            params: { document_type: "business_registration", file: upload },
+            headers: bearer_headers(vendor_access_token(@owner))
+        end
+      end
+    end
+
+    assert_response :created
+    assert_equal "authenticated", @cloudinary_upload_options.fetch(:type)
+    assert_equal "raw", @cloudinary_upload_options.fetch(:resource_type)
+    document = @application.vendor_verification_documents.sole
+    assert_equal "pending", document.scan_status
+    assert_equal document.id, @queued_document_id
+    assert_equal document.id, response.parsed_body.dig("data", "id")
+    assert_not_includes response.body, document.asset_public_id
+    assert_not_includes response.body, document.asset_id
   end
 
   test "submission requires profile completion and a clean scanned document" do
