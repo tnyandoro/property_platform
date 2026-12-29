@@ -91,6 +91,22 @@ class MarketplaceVendorRegistrationsTest < ActionDispatch::IntegrationTest
     assert_response :unprocessable_entity
   end
 
+  test "creates the vendor account but reports when verification delivery cannot be scheduled" do
+    failed_job = Struct.new(:successfully_enqueued?).new(false)
+
+    DeliverEmailVerificationJob.stub(:perform_later, failed_job) do
+      post "/api/v1/marketplace/vendor/registrations", params: @params, as: :json
+    end
+
+    assert_response :created
+    assert_match(/verification email delivery could not be scheduled/,
+      response.parsed_body.fetch("message"))
+
+    user = User.find_by!(email: @email)
+    assert user.email_verification_token_digest.present?
+    assert user.email_verification_sent_at.present?
+  end
+
   private
 
   def unique_code(length)
