@@ -40,6 +40,9 @@ class MarketplaceVendorRegistrationsTest < ActionDispatch::IntegrationTest
     assert_equal "owner", membership.role
     assert_equal "active", membership.status
     assert_equal "pending", membership.vendor_business.status
+    application = membership.vendor_business.vendor_verification_applications.sole
+    assert_equal "draft", application.status
+    assert_empty application.vendor_verification_documents
     assert_nil user.legacy_organization
   end
 
