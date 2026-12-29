@@ -55,9 +55,12 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     assert_nil data.dig("application", "documents").first
   end
 
-  test "staff cannot submit a verification application" do
-    post submit_path, headers: bearer_headers(vendor_access_token(@staff)), as: :json
+  test "staff cannot view or submit private verification details" do
+    headers = bearer_headers(vendor_access_token(@staff))
+    get verification_path, headers: headers, as: :json
+    assert_response :forbidden
 
+    post submit_path, headers: headers, as: :json
     assert_response :forbidden
     assert_equal "draft", @application.reload.status
   end
@@ -108,13 +111,19 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     assert_response :success
     assert_equal "rejected", @application.reload.status
     assert_equal "rejected", @business.reload.status
+
+    post "/api/v1/marketplace/vendor/login",
+      params: { email: @owner.email, password: "password123" }, as: :json
+    assert_response :created
+    resubmission_token = response.parsed_body.fetch("token")
+
     review = @application.vendor_verification_review
     assert_equal "rejected", review.decision
     assert_equal @admin.id, review.reviewed_by_id
 
     patch profile_path,
       params: { vendor_business: { description: "Updated electrical services profile." } },
-      headers: bearer_headers(vendor_access_token(@owner)), as: :json
+      headers: bearer_headers(resubmission_token), as: :json
 
     assert_response :success
     new_application = @business.vendor_verification_applications.draft.sole
