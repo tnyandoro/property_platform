@@ -8,6 +8,8 @@ module Api
         before_action :set_current_vendor_membership
 
         def show
+          return render_forbidden unless manager?
+
           application = @vendor_business.vendor_verification_applications
             .includes(:vendor_verification_documents, :vendor_verification_review)
             .recent.first
