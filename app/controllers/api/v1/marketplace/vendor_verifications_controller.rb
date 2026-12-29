@@ -131,7 +131,8 @@ module Api
             content_type: document.content_type,
             byte_size: document.byte_size,
             scan_status: document.scan_status,
-            created_at: document.created_at
+            created_at: document.created_at,
+            download_path: "/api/v1/marketplace/vendor_businesses/#{@vendor_business.id}/verification/applications/#{document.vendor_verification_application_id}/documents/#{document.id}/download"
           }
         end
 
@@ -151,7 +152,8 @@ module Api
                 content_type: document.content_type,
                 byte_size: document.byte_size,
                 scan_status: document.scan_status,
-                created_at: document.created_at
+                created_at: document.created_at,
+                download_path: "/api/v1/marketplace/vendor_businesses/#{@vendor_business.id}/verification/applications/#{application.id}/documents/#{document.id}/download"
               }
             end,
             review: review && {
