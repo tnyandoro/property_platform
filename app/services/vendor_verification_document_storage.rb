@@ -146,8 +146,8 @@ class VendorVerificationDocumentStorage
     file.tempfile.rewind
 
     return "application/pdf" if signature.start_with?("%PDF-")
-    return "image/jpeg" if signature.start_with?("\\xFF\\xD8\\xFF".b)
-    return "image/png" if signature.start_with?("\\x89PNG\\r\\n\\x1A\\n".b)
+    return "image/jpeg" if signature.start_with?("\xFF\xD8\xFF".b)
+    return "image/png" if signature.start_with?("\x89PNG\r\n\x1A\n".b)
 
     raise Error, "Only genuine PDF, JPEG, and PNG verification documents are accepted."
   end
