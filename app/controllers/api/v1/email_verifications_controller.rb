@@ -54,23 +54,7 @@ module Api
         end
 
         if user && user.email_verified_at.nil? && email_delivery_configured?
-          raw_token = SecureRandom.urlsafe_base64(32)
-          encrypted_token = EmailVerificationTokenEncryptor.encrypt(raw_token)
-
-          user.with_lock do
-            if user.email_verified_at.nil?
-              user.update!(
-                email_verification_token_digest: Digest::SHA256.hexdigest(raw_token),
-                email_verification_sent_at: Time.current
-              )
-
-              begin
-                DeliverEmailVerificationJob.perform_later(user.id, encrypted_token)
-              rescue StandardError => error
-                Rails.logger.error("Email verification enqueue failed: #{error.class}")
-              end
-            end
-          end
+          EmailVerificationDelivery.call(user: user)
         end
 
         render json: {
