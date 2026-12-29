@@ -1,4 +1,6 @@
-class OrganizationVendorRelationship < ApplicationRecord
+class OrganizationVendorRelationship < include VendorBusinessActivityGuard
+
+pplicationRecord
   belongs_to :organization
   belongs_to :vendor_business
   belongs_to :created_by, class_name: "User"

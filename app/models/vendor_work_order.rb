@@ -1,4 +1,6 @@
-class VendorWorkOrder < ApplicationRecord
+class VendorWorkOrder < include VendorBusinessActivityGuard
+
+pplicationRecord
   belongs_to :vendor_quote
   belongs_to :vendor_enquiry
   belongs_to :vendor_business

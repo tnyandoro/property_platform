@@ -1,4 +1,6 @@
-class VendorTeamInvitation < ApplicationRecord
+class VendorTeamInvitation < include VendorBusinessActivityGuard
+
+pplicationRecord
   STATUSES = %w[pending accepted revoked expired].freeze
   ROLES = %w[manager staff].freeze
 

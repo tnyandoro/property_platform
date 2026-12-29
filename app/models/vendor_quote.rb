@@ -19,13 +19,16 @@ class VendorQuote < ApplicationRecord
   scope :active, -> { where(status: %w[draft sent]) }
 
   def send_to_customer!
-    raise ActiveRecord::RecordInvalid, self unless draft?
-    raise ActiveRecord::RecordInvalid, self if expires_at.blank? || expires_at <= Time.current
+    vendor_enquiry.vendor_business.with_lock do
+      raise ActiveRecord::RecordInvalid, self if vendor_enquiry.vendor_business.status == "closed"
+      raise ActiveRecord::RecordInvalid, self unless draft?
+      raise ActiveRecord::RecordInvalid, self if expires_at.blank? || expires_at <= Time.current
 
-    update!(status: "sent", sent_at: Time.current)
-    VendorQuoteDeliveryJob.perform_later(id)
-    VendorQuoteExpiryJob.set(wait_until: expires_at).perform_later(id)
-    vendor_enquiry.update!(status: "quoted") unless vendor_enquiry.status == "quoted"
+      update!(status: "sent", sent_at: Time.current)
+      VendorQuoteDeliveryJob.perform_later(id)
+      VendorQuoteExpiryJob.set(wait_until: expires_at).perform_later(id)
+      vendor_enquiry.update!(status: "quoted") unless vendor_enquiry.status == "quoted"
+    end
   end
 
   def withdraw!
@@ -45,18 +48,22 @@ class VendorQuote < ApplicationRecord
     raise ActiveRecord::RecordInvalid, self unless status == "sent"
     raise ActiveRecord::RecordInvalid, self if expires_at.blank? || expires_at <= Time.current
 
-    transaction do
-      update!(status: decision, responded_at: Time.current, response_note: note)
-      if decision == "accepted"
-        vendor_enquiry.update!(status: "won")
-        VendorWorkOrder.create!(
-          vendor_quote: self,
-          vendor_enquiry: vendor_enquiry,
-          vendor_business: vendor_enquiry.vendor_business,
-          vendor_membership: vendor_membership
-        )
-      else
-        vendor_enquiry.update!(status: "in_progress")
+    vendor_enquiry.vendor_business.with_lock do
+      raise ActiveRecord::RecordInvalid, self if vendor_enquiry.vendor_business.status == "closed"
+
+      transaction do
+        update!(status: decision, responded_at: Time.current, response_note: note)
+        if decision == "accepted"
+          vendor_enquiry.update!(status: "won")
+          VendorWorkOrder.create!(
+            vendor_quote: self,
+            vendor_enquiry: vendor_enquiry,
+            vendor_business: vendor_enquiry.vendor_business,
+            vendor_membership: vendor_membership
+          )
+        else
+          vendor_enquiry.update!(status: "in_progress")
+        end
       end
     end
   end
