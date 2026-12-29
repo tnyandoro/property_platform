@@ -26,16 +26,16 @@ class VendorVerificationDecision
       end
 
       now = Time.current
-      application.update!(status: decision, decided_at: now)
-      business.update!(
-        status: decision == "approved" ? "verified" : "rejected",
-        verified_at: decision == "approved" ? now : nil
-      )
       application.create_vendor_verification_review!(
         reviewed_by: reviewer,
         decision: decision,
         notes: normalized_notes,
         reviewed_at: now
+      )
+      application.update!(status: decision, decided_at: now)
+      business.update!(
+        status: decision == "approved" ? "verified" : "rejected",
+        verified_at: decision == "approved" ? now : nil
       )
     end
 
