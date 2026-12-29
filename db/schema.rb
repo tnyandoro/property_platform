@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_29_201128) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_213000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1579,6 +1579,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_201128) do
     t.string "document_type", null: false
     t.string "storage_provider", default: "cloudinary", null: false
     t.string "asset_public_id", null: false
+    t.string "asset_id", null: false
     t.string "resource_type", null: false
     t.string "original_filename", null: false
     t.string "content_type", null: false
@@ -1587,6 +1588,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_29_201128) do
     t.string "scan_status", default: "pending", null: false
     t.datetime "created_at", null: false
     t.datetime "updated_at", null: false
+    t.index ["asset_id"], name: "index_vendor_verification_documents_on_asset_id", unique: true
     t.index ["asset_public_id"], name: "index_vendor_verification_documents_on_asset_public_id", unique: true
     t.index ["uploaded_by_id"], name: "index_vendor_verification_documents_on_uploaded_by_id"
     t.index ["vendor_verification_application_id"], name: "idx_vendor_verification_documents_application"
