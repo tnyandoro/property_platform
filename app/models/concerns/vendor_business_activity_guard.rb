@@ -2,24 +2,22 @@ module VendorBusinessActivityGuard
   extend ActiveSupport::Concern
 
   included do
-    around_create :with_open_vendor_business_lock
+    before_create :lock_open_vendor_business
   end
 
   private
 
-  # The parent row lock is acquired inside the create transaction and remains
-  # held until the dependent record has been inserted and the transaction ends.
-  # Closure approval takes the same lock before checking obligations.
-  def with_open_vendor_business_lock
-    return yield if vendor_business.blank?
+  # Active Record wraps create callbacks and the INSERT in one transaction.
+  # Acquiring the parent row lock here keeps it held until that transaction
+  # commits, matching the lock used by closure approval.
+  def lock_open_vendor_business
+    return if vendor_business.blank?
 
-    vendor_business.with_lock do
-      if vendor_business.status == "closed"
-        errors.add(:vendor_business, "is closed and cannot accept new activity")
-        throw(:abort)
-      end
+    vendor_business.lock!
 
-      yield
-    end
+    return unless vendor_business.status == "closed"
+
+    errors.add(:vendor_business, "is closed and cannot accept new activity")
+    throw(:abort)
   end
 end
