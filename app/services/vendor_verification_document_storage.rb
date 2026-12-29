@@ -53,7 +53,11 @@ class VendorVerificationDocumentStorage
     unless asset_id.present? && stored_public_id == public_id &&
         stored_resource_type == resource_type && stored_type == "authenticated" &&
         stored_bytes.positive? && stored_bytes <= MAX_DOWNLOAD_BYTES
-      destroy_asset(public_id, resource_type)
+      destroy_asset(
+        stored_public_id.presence || public_id,
+        stored_resource_type.presence || resource_type,
+        delivery_type: stored_type.presence || "upload"
+      )
       raise Error, "Private document storage did not confirm the expected asset settings."
     end
 
@@ -132,11 +136,11 @@ class VendorVerificationDocumentStorage
     raise Error, "The private verification document could not be deleted."
   end
 
-  def self.destroy_asset(public_id, resource_type)
+  def self.destroy_asset(public_id, resource_type, delivery_type: "authenticated")
     Cloudinary::Uploader.destroy(
       public_id,
       resource_type: resource_type,
-      type: "authenticated",
+      type: delivery_type,
       invalidate: true
     )
   end
