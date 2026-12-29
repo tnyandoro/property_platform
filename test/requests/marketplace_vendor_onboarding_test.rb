@@ -38,7 +38,7 @@ class MarketplaceVendorOnboardingTest < ActionDispatch::IntegrationTest
     business = body.fetch("businesses").sole
     assert_equal @business.id, business.fetch("id")
     assert_equal "pending", business.fetch("status")
-    assert_includes business.fetch("next_steps"), "Wait for the PropaKeep team to review your business"
+    assert_includes business.fetch("next_steps"), "Complete and submit your verification application"
     assert_equal 0, business.dig("readiness", "completed_steps")
     assert_equal 5, business.dig("readiness", "total_steps")
     assert_equal 0, business.dig("readiness", "percentage")
