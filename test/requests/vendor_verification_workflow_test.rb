@@ -167,7 +167,7 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     other_business.vendor_memberships.create!(user: @outsider, role: "owner")
 
     get "/api/v1/marketplace/vendor_businesses/#{other_business.id}/verification",
-      headers: bearer_headers(vendor_access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@outsider, other_business)), as: :json
 
     assert_response :forbidden
   end
@@ -216,12 +216,12 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     )
   end
 
-  def vendor_access_token(user)
-    membership = @business.vendor_memberships.find_by!(user: user)
+  def vendor_access_token(user, business = @business)
+    membership = business.vendor_memberships.find_by!(user: user)
     token_for(
       user,
       workspace: "vendor",
-      vendor_business_id: @business.id,
+      vendor_business_id: business.id,
       vendor_membership_id: membership.id
     )
   end
