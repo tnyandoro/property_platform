@@ -100,6 +100,7 @@ Rails.application.routes.draw do
           end
         end
         get "vendor_verification_documents/:id/download", to: "vendor_verification_documents#download"
+        get "vendor_businesses/:vendor_business_id/verification_history", to: "vendor_verification_applications#history"
       end
 
       post "email/verification/confirm", to: "email_verifications#confirm"
