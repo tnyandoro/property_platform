@@ -80,6 +80,11 @@ class VendorRegistration
         status: "pending"
       )
 
+      VendorVerificationApplication.create!(
+        vendor_business: vendor_business,
+        status: "draft"
+      )
+
       membership = VendorMemberships::Manage.create!(
         vendor_business: vendor_business,
         actor: nil,
