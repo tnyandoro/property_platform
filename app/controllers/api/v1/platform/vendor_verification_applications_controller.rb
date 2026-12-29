@@ -90,7 +90,8 @@ module Api
                 content_type: document.content_type,
                 byte_size: document.byte_size,
                 scan_status: document.scan_status,
-                created_at: document.created_at
+                created_at: document.created_at,
+                download_path: "/api/v1/platform/vendor_verification_documents/#{document.id}/download"
               }
             end,
             review: review && {
