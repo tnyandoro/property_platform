@@ -179,6 +179,12 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     assert_equal 2, @business.vendor_verification_applications.count
     assert_equal "rejected", @application.reload.status
     assert_equal "Please provide current registration evidence.", review.reload.notes
+
+    get verification_path, headers: bearer_headers(resubmission_token), as: :json
+    assert_response :success
+    history = response.parsed_body.dig("data", "history")
+    assert_equal %w[submitted rejected], history.map { |item| item.fetch("status") }
+
     assert_not review.update(notes: "Tampered review notes")
     assert_equal "Please provide current registration evidence.", review.reload.notes
   end
