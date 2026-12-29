@@ -2,8 +2,9 @@ module Api
   module V1
     module Marketplace
       class VendorBusinessProfilesController < Api::V1::ApplicationController
+        include VendorWorkspaceAuthorization
         skip_before_action :require_management_workspace!
-        before_action :set_vendor_membership
+        before_action :set_current_vendor_membership
 
         def show
           return render_forbidden unless manager?
@@ -30,16 +31,6 @@ module Api
         end
 
         private
-
-        def set_vendor_membership
-          return render json: { error: "Authentication required" }, status: :unauthorized unless current_user
-
-          @vendor_membership = current_user.vendor_memberships.active
-            .includes(:vendor_business).find_by(vendor_business_id: params[:vendor_business_id])
-          return render_forbidden unless @vendor_membership
-
-          @vendor_business = @vendor_membership.vendor_business
-        end
 
         def manager?
           %w[owner manager].include?(@vendor_membership.role)

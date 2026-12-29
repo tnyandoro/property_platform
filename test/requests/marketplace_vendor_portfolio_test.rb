@@ -36,7 +36,7 @@ class MarketplaceVendorPortfolioTest < ActionDispatch::IntegrationTest
   end
 
   test "owner and manager can create and publish a portfolio item" do
-    authenticate_as(@manager)
+    authenticate_as_vendor(@manager)
     assert_difference("VendorPortfolioItem.count", 1) do
       post management_portfolio_path,
         params: { title: "Commercial rewiring", description: "Completed office project",
@@ -53,7 +53,7 @@ class MarketplaceVendorPortfolioTest < ActionDispatch::IntegrationTest
   end
 
   test "staff cannot create portfolio items" do
-    authenticate_as(@staff)
+    authenticate_as_vendor(@staff)
     assert_no_difference("VendorPortfolioItem.count") do
       post management_portfolio_path,
         params: { title: "Unauthorised", file: image_upload },
@@ -70,7 +70,7 @@ class MarketplaceVendorPortfolioTest < ActionDispatch::IntegrationTest
   end
 
   test "rejects unsupported uploads" do
-    authenticate_as(@owner)
+    authenticate_as_vendor(@owner)
     upload = Rack::Test::UploadedFile.new(
       StringIO.new("not an image"), "text/plain", original_filename: "notes.txt"
     )
@@ -83,7 +83,7 @@ class MarketplaceVendorPortfolioTest < ActionDispatch::IntegrationTest
 
   test "manager can unpublish and delete an item" do
     item = create_item(@owner, title: "Completed roof", published: true)
-    authenticate_as(@manager)
+    authenticate_as_vendor(@manager)
 
     patch item_path(item), params: { published: "false" }, headers: @auth_headers, as: :json
     assert_response :success
@@ -122,6 +122,18 @@ class MarketplaceVendorPortfolioTest < ActionDispatch::IntegrationTest
       first_name: prefix.capitalize, last_name: "User", password: "password123",
       email_verified_at: Time.current, organization_role: "member"
     )
+  end
+
+  def authenticate_as_vendor(user)
+    post "/api/v1/marketplace/vendor/login",
+      params: {
+        email: user.email,
+        password: "password123",
+        vendor_business_id: @vendor.id
+      },
+      as: :json
+    assert_response :created
+    @auth_headers = { "Authorization" => "Bearer #{response.parsed_body.fetch('token')}" }
   end
 
   def authenticate_as(user)

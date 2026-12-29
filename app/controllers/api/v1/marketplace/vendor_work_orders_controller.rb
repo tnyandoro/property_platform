@@ -2,8 +2,9 @@ module Api
   module V1
     module Marketplace
       class VendorWorkOrdersController < Api::V1::ApplicationController
+        include VendorWorkspaceAuthorization
         skip_before_action :require_management_workspace!
-        before_action :set_vendor_membership
+        before_action :set_current_vendor_membership
         before_action :set_work_order, only: %i[update start complete cancel]
 
         def index
@@ -53,14 +54,6 @@ module Api
         end
 
         private
-
-        def set_vendor_membership
-          return render json: { error: "Authentication required" }, status: :unauthorized unless current_user
-
-          @vendor_membership = current_user.vendor_memberships.active
-            .includes(:vendor_business).find_by(vendor_business_id: params[:vendor_business_id])
-          render_forbidden unless @vendor_membership
-        end
 
         def set_work_order
           @work_order = @vendor_membership.vendor_business.vendor_work_orders.find(params[:id])

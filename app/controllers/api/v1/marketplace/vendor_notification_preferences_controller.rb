@@ -2,8 +2,9 @@ module Api
   module V1
     module Marketplace
       class VendorNotificationPreferencesController < Api::V1::ApplicationController
+        include VendorWorkspaceAuthorization
         skip_before_action :require_management_workspace!
-        before_action :set_vendor_membership
+        before_action :set_current_vendor_membership
 
         def update
           preference_keys = %i[email_enquiry_notifications email_appointment_notifications]
@@ -38,16 +39,6 @@ module Api
 
         private
 
-        def set_vendor_membership
-          return render json: { error: "Authentication required" }, status: :unauthorized unless current_user
-
-          @vendor_membership = current_user.vendor_memberships.active.find_by(
-            vendor_business_id: params[:vendor_business_id]
-          )
-          return if @vendor_membership
-
-          render json: { error: "Not authorized" }, status: :forbidden
-        end
       end
     end
   end

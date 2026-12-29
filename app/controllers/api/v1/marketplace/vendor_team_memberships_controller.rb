@@ -1,9 +1,12 @@
+
 module Api
   module V1
     module Marketplace
       class VendorTeamMembershipsController < Api::V1::ApplicationController
+        include VendorWorkspaceAuthorization
+
         skip_before_action :require_management_workspace!
-        before_action :set_vendor_membership
+        before_action :set_current_vendor_membership
 
         def index
           return render_forbidden unless manager?
@@ -17,6 +20,7 @@ module Api
 
           email = params.require(:email).to_s.strip.downcase
           user = User.find_by(email: email)
+
           unless user&.email_verified_at.present?
             return render json: {
               error: "An existing verified PropaKeep account is required."
@@ -28,6 +32,7 @@ module Api
           end
 
           role = params[:role].presence || "staff"
+
           if role == "manager" && !owner?
             return render json: { errors: [ "Only an owner can assign manager access." ] },
               status: :forbidden
@@ -86,7 +91,6 @@ module Api
             required_role: :owner
           ) do |locked_membership, previous_attributes, _actor_membership|
             raise VendorMemberships::Manage::ForbiddenError if locked_membership.owner?
-
             raise VendorMemberships::Manage::InvalidStateError unless locked_membership.active?
 
             previous_role = previous_attributes.fetch("role")
@@ -153,19 +157,6 @@ module Api
         end
 
         private
-
-        def set_vendor_membership
-          unless current_user
-            return render json: { error: "Authentication required" }, status: :unauthorized
-          end
-
-          @actor_membership = current_user.vendor_memberships.active.find_by(
-            vendor_business_id: params[:vendor_business_id]
-          )
-          return render_forbidden unless @actor_membership
-
-          @vendor_business = @actor_membership.vendor_business
-        end
 
         def owner?
           @actor_membership.role == "owner"

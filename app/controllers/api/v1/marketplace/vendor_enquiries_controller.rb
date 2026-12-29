@@ -2,12 +2,13 @@ module Api
   module V1
     module Marketplace
       class VendorEnquiriesController < Api::V1::ApplicationController
+        include VendorWorkspaceAuthorization
         skip_before_action :authenticate_user!, only: :create
         skip_before_action :require_management_workspace!
 
         before_action :authenticate_optional_user!, only: :create
         before_action :set_vendor, only: :create
-        before_action :set_vendor_membership, only: %i[index update]
+        before_action :set_current_vendor_membership, only: %i[index update]
 
         STATUSES = VendorEnquiry::STATUSES
 
@@ -91,16 +92,6 @@ module Api
 
         def set_vendor
           @vendor = VendorBusiness.active.find_by!(slug: params[:vendor_slug])
-        end
-
-        def set_vendor_membership
-          return render json: { error: "Authentication required" }, status: :unauthorized unless current_user
-
-          @vendor_membership = current_user.vendor_memberships.active.includes(:vendor_business)
-            .find_by(vendor_business_id: params[:vendor_business_id])
-          return if @vendor_membership
-
-          render_forbidden
         end
 
         def enquiry_params

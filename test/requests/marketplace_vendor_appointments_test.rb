@@ -175,7 +175,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post vendor_appointment_response_path(appointment),
       params: { decision: "confirmed", response: "Please bring the site plans." },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :success, response.body
     data = response.parsed_body.fetch("data")
@@ -193,7 +193,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/cancel",
       params: { reason: "Technician unavailable due to an emergency." },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :success, response.body
     data = response.parsed_body.fetch("data")
@@ -211,7 +211,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/cancel",
       params: { reason: "x" * 501 },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :unprocessable_entity
     assert_equal "requested", appointment.reload.status
@@ -277,7 +277,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/feedback_response",
       params: { feedback_response: { response: "Thank you for choosing our team." } },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :success, response.body
     data = response.parsed_body.fetch("data")
@@ -295,7 +295,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/feedback_response",
       params: { feedback_response: { response: "Thank you." } },
-      headers: bearer_headers(access_token(staff)), as: :json
+      headers: bearer_headers(vendor_access_token(staff)), as: :json
 
     assert_response :forbidden
     assert_nil appointment.reload.vendor_feedback_response
@@ -305,7 +305,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     appointment = create_appointment(user: @customer)
     appointment.update!(status: "completed", responded_at: Time.current)
     path = "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/feedback_response"
-    headers = bearer_headers(access_token(@owner))
+    headers = bearer_headers(vendor_access_token(@owner))
     params = { feedback_response: { response: "Thank you for the feedback." } }
 
     post path, params:, headers:, as: :json
@@ -324,7 +324,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     travel_to appointment.starts_at + appointment.duration_minutes.minutes + 1.minute do
       post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/complete",
-        headers: bearer_headers(access_token(@owner)), as: :json
+        headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
       assert_response :success, response.body
       assert_equal "completed", response.parsed_body.dig("data", "status")
@@ -338,7 +338,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     appointment.respond!(decision: "confirmed")
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/complete",
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :conflict
     assert_equal "confirmed", appointment.reload.status
@@ -352,7 +352,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     travel_to appointment.starts_at + appointment.duration_minutes.minutes + 1.minute do
       post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/complete",
-        headers: bearer_headers(access_token(staff)), as: :json
+        headers: bearer_headers(vendor_access_token(staff)), as: :json
 
       assert_response :forbidden
       assert_equal "confirmed", appointment.reload.status
@@ -366,7 +366,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post vendor_appointment_response_path(appointment),
       params: { decision: "confirmed" },
-      headers: bearer_headers(access_token(staff)), as: :json
+      headers: bearer_headers(vendor_access_token(staff)), as: :json
 
     assert_response :forbidden
     assert_equal "requested", appointment.reload.status
@@ -463,7 +463,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/reschedule_response",
       params: { decision: "accepted" },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :success
     assert_equal "confirmed", appointment.reload.status
@@ -479,7 +479,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/reschedule_response",
       params: { decision: "declined" },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :success
     assert_equal "confirmed", appointment.reload.status
@@ -531,7 +531,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/#{appointment.id}/reschedule_response",
       params: { decision: "accepted" },
-      headers: bearer_headers(access_token(staff)), as: :json
+      headers: bearer_headers(vendor_access_token(staff)), as: :json
 
     assert_response :forbidden
     assert appointment.reload.reschedule_requested_at.present?
@@ -540,14 +540,14 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
   test "an owner can manage weekly hours and calendar exceptions" do
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/rules",
       params: { rule: { weekday: (@date.wday + 1) % 7, starts_at: "08:00", ends_at: "12:00", active: true } },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :created
     assert_equal 2, @vendor.vendor_availability_rules.count
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/exceptions",
       params: { exception: { exception_on: 5.days.from_now.to_date, available: false, note: "Public holiday" } },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :created
     assert_equal "Public holiday", @vendor.vendor_availability_exceptions.sole.note
@@ -556,7 +556,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
   test "does not allow overlapping weekly availability windows" do
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/availability/rules",
       params: { rule: { weekday: @date.wday, starts_at: "16:00", ends_at: "18:00", active: true } },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :unprocessable_entity
     assert_equal 1, @vendor.vendor_availability_rules.count
@@ -572,7 +572,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     )
 
     get "/api/v1/marketplace/vendor_businesses/#{other_vendor.id}/availability",
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :forbidden
   end
@@ -612,7 +612,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     appointment.respond!(decision: "confirmed")
 
     get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/calendar",
-      headers: bearer_headers(access_token(@owner))
+      headers: bearer_headers(vendor_access_token(@owner))
 
     assert_response :success
     assert_match "BEGIN:VCALENDAR", response.body
@@ -627,7 +627,7 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
     @vendor.vendor_memberships.create!(user: staff, role: "staff")
 
     get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/appointments/calendar",
-      headers: bearer_headers(access_token(staff))
+      headers: bearer_headers(vendor_access_token(staff))
 
     assert_response :forbidden
   end
@@ -668,6 +668,24 @@ class MarketplaceVendorAppointmentsTest < ActionDispatch::IntegrationTest
       first_name: prefix.capitalize, last_name: "Appointment",
       password: "password123", email_verified_at: Time.current,
       organization_role: "member"
+    )
+  end
+
+  def vendor_access_token(user)
+    membership = @vendor.vendor_memberships.find_by!(user: user)
+
+    Rails.application.message_verifier(:authentication).generate(
+      {
+        token_id: SecureRandom.uuid,
+        issued_at: Time.current.to_f,
+        expires_at: 24.hours.from_now.to_i,
+        user_id: user.id,
+        workspace: "vendor",
+        vendor_business_id: @vendor.id,
+        vendor_membership_id: membership.id
+      },
+      purpose: :access_token,
+      expires_in: 24.hours
     )
   end
 

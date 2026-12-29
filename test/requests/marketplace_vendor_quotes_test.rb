@@ -77,7 +77,7 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
 
     patch "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/quotes/#{quote.id}",
       params: { quote: { amount_minor_units: 150_000, description: "Revised scope", terms: "Updated terms" } },
-      headers: bearer_headers(access_token), as: :json
+      headers: bearer_headers(vendor_access_token), as: :json
 
     assert_response :success
     assert_equal 150_000, quote.reload.amount_minor_units
@@ -93,7 +93,7 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     token = quote.response_token
 
     post "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/quotes/#{quote.id}/withdraw",
-      headers: bearer_headers(access_token), as: :json
+      headers: bearer_headers(vendor_access_token), as: :json
 
     assert_response :success
     assert_equal "withdrawn", response.parsed_body.dig("data", "status")
@@ -149,7 +149,7 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     quote.send_to_customer!
     quote.decide!(decision: "accepted")
     work_order = VendorWorkOrder.find_by!(vendor_quote: quote)
-    headers = bearer_headers(access_token)
+    headers = bearer_headers(vendor_access_token)
 
     get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders", headers: headers
     assert_response :success
@@ -176,7 +176,35 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
     @vendor.vendor_memberships.create!(user: staff_user, role: "staff")
 
     get "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/work_orders",
-      headers: bearer_headers(access_token(user: staff_user, membership: staff_user.membership_for(@organization)))
+      headers: bearer_headers(vendor_access_token(user: staff_user, membership: @vendor.vendor_memberships.find_by!(user: staff_user)))
+    assert_response :forbidden
+  end
+
+  test "vendor token cannot access another vendor quotes" do
+    other_vendor = VendorBusiness.create!(
+      business_name: "Other Vendor #{SecureRandom.hex(3)}",
+      slug: "other-vendor-#{SecureRandom.hex(4)}",
+      business_type: "sole_trader",
+      country: @country,
+      contact_email: "other-#{SecureRandom.hex(3)}@example.com",
+      contact_phone: "+27123456789",
+      status: "verified",
+      verified_at: Time.current
+    )
+    other_vendor.vendor_memberships.create!(user: @user, role: "owner")
+
+    get "/api/v1/marketplace/vendor_businesses/#{other_vendor.id}/enquiries/#{SecureRandom.uuid}/quotes",
+      headers: bearer_headers(vendor_access_token), as: :json
+
+    assert_response :forbidden
+  end
+
+  test "management workspace token cannot access vendor quote management" do
+    patch "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/quotes/#{SecureRandom.uuid}",
+      headers: bearer_headers(access_token),
+      params: { quote: { amount_minor_units: 150_000 } },
+      as: :json
+
     assert_response :forbidden
   end
 
@@ -195,6 +223,22 @@ class MarketplaceVendorQuotesTest < ActionDispatch::IntegrationTest
       vendor_membership: @vendor_membership, currency: @currency,
       amount_minor_units: 125_500, description: "Supply and installation",
       expires_at: 3.days.from_now
+    )
+  end
+
+  def vendor_access_token(user: @user, membership: @vendor_membership)
+    Rails.application.message_verifier(:authentication).generate(
+      {
+        token_id: SecureRandom.uuid,
+        issued_at: Time.current.to_f,
+        expires_at: 24.hours.from_now.to_i,
+        user_id: user.id,
+        workspace: "vendor",
+        vendor_business_id: @vendor.id,
+        vendor_membership_id: membership.id
+      },
+      purpose: :access_token,
+      expires_in: 24.hours
     )
   end
 

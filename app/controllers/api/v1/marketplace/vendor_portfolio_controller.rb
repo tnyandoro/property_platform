@@ -2,9 +2,10 @@ module Api
   module V1
     module Marketplace
       class VendorPortfolioController < Api::V1::ApplicationController
+        include VendorWorkspaceAuthorization
         skip_before_action :require_management_workspace!
         skip_before_action :authenticate_user!, only: :index_public
-        before_action :set_vendor_membership, except: :index_public
+        before_action :set_current_vendor_membership, except: :index_public
         before_action :set_portfolio_item, only: %i[update destroy]
 
         def index_public
@@ -54,16 +55,6 @@ module Api
         end
 
         private
-
-        def set_vendor_membership
-          return render json: { error: "Authentication required" }, status: :unauthorized unless current_user
-
-          @vendor_membership = current_user.vendor_memberships.active
-            .includes(:vendor_business).find_by(vendor_business_id: params[:vendor_business_id])
-          return render_forbidden unless @vendor_membership
-
-          @vendor_business = @vendor_membership.vendor_business
-        end
 
         def set_portfolio_item
           @portfolio_item = @vendor_business.vendor_portfolio_items.find(params[:id])

@@ -2,10 +2,11 @@ module Api
   module V1
     module Marketplace
       class VendorQuotesController < Api::V1::ApplicationController
+        include VendorWorkspaceAuthorization
         skip_before_action :require_management_workspace!
         skip_before_action :authenticate_user!, only: %i[show_response decide]
 
-        before_action :set_vendor_membership, only: %i[index create update send_quote withdraw_quote]
+        before_action :set_current_vendor_membership, only: %i[index create update send_quote withdraw_quote]
         before_action :set_quote, only: %i[update send_quote withdraw_quote]
         before_action :set_customer_quote, only: %i[show_response decide]
 
@@ -80,16 +81,6 @@ module Api
         end
 
         private
-
-        def set_vendor_membership
-          return render json: { error: "Authentication required" }, status: :unauthorized unless current_user
-
-          @vendor_membership = current_user.vendor_memberships.active.includes(:vendor_business)
-            .find_by(vendor_business_id: params[:vendor_business_id])
-          return if @vendor_membership
-
-          render_forbidden
-        end
 
         def set_quote
           @quote = @vendor_membership.vendor_business.vendor_quotes.find(params[:id])

@@ -1,3 +1,4 @@
+
 require "test_helper"
 
 class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
@@ -26,7 +27,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
   end
 
   test "allows an owner to view their complete vendor profile" do
-    get profile_path, headers: bearer_headers(access_token(@owner)), as: :json
+    get profile_path, headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :success
     data = response.parsed_body.fetch("data")
@@ -38,6 +39,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
   test "vendor workspace credentials can manage the profile without a management workspace" do
     post "/api/v1/marketplace/vendor/login",
       params: { email: @owner.email, password: "password123" }, as: :json
+
     assert_response :created
     token = response.parsed_body.fetch("token")
 
@@ -48,8 +50,46 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
     patch profile_path,
       params: { vendor_business: { description: "Vendor workspace profile update." } },
       headers: bearer_headers(token), as: :json
+
     assert_response :success
     assert_equal "Vendor workspace profile update.", @vendor.reload.description
+  end
+
+  test "vendor token cannot access another business through a different membership" do
+    other_vendor = VendorBusiness.create!(
+      business_name: "Other Profile Vendor #{SecureRandom.hex(3)}",
+      slug: "other-profile-vendor-#{SecureRandom.hex(4)}",
+      business_type: "sole_trader",
+      country: @country,
+      contact_email: "other-#{SecureRandom.hex(3)}@example.com",
+      contact_phone: "+27123456789",
+      status: "verified",
+      verified_at: Time.current
+    )
+
+    other_vendor.vendor_memberships.create!(user: @owner, role: "owner")
+    other_vendor.vendor_memberships.create!(user: @manager, role: "owner")
+
+    post "/api/v1/marketplace/vendor/login",
+      params: {
+        email: @owner.email,
+        password: "password123",
+        vendor_business_id: @vendor.id
+      },
+      as: :json
+
+    assert_response :created
+    token = response.parsed_body.fetch("token")
+    headers = bearer_headers(token)
+
+    get profile_path, headers: headers, as: :json
+    assert_response :success
+
+    get "/api/v1/marketplace/vendor_businesses/#{other_vendor.id}/profile",
+      headers: headers,
+      as: :json
+
+    assert_response :forbidden
   end
 
   test "allows an owner or manager to update editable profile fields" do
@@ -61,7 +101,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
         contact_phone: "+27119876543",
         website_url: "https://example.com"
       } },
-      headers: bearer_headers(access_token(@manager)), as: :json
+      headers: bearer_headers(vendor_access_token(@manager)), as: :json
 
     assert_response :success
     @vendor.reload
@@ -86,7 +126,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
           { region: "Gauteng", city: "Pretoria", postal_code: "0002" }
         ]
       },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :success
     data = response.parsed_body.fetch("data")
@@ -108,7 +148,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
         service_category_ids: [ category.id ],
         service_areas: [ { city: "Johannesburg" } ]
       },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :unprocessable_entity
     assert_not_equal "Should roll back", @vendor.reload.business_name
@@ -122,7 +162,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
         vendor_business: { business_name: "Should roll back" },
         service_areas: [ { region: "Gauteng" } ]
       },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :unprocessable_entity
     assert_not_equal "Should roll back", @vendor.reload.business_name
@@ -135,14 +175,14 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
         service_category_ids: [],
         service_areas: [ { city: "Johannesburg" } ]
       },
-      headers: bearer_headers(access_token(@staff)), as: :json
+      headers: bearer_headers(vendor_access_token(@staff)), as: :json
 
     assert_response :forbidden
     assert_empty @vendor.vendor_service_areas
   end
 
   test "does not allow staff to view or edit private profile details" do
-    headers = bearer_headers(access_token(@staff))
+    headers = bearer_headers(vendor_access_token(@staff))
 
     get profile_path, headers: headers, as: :json
     assert_response :forbidden
@@ -150,6 +190,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
     patch profile_path,
       params: { vendor_business: { business_name: "Unauthorised change" } },
       headers: headers, as: :json
+
     assert_response :forbidden
     assert_not_equal "Unauthorised change", @vendor.reload.business_name
   end
@@ -168,9 +209,10 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
 
   test "returns validation errors without changing the profile" do
     original_name = @vendor.business_name
+
     patch profile_path,
       params: { vendor_business: { business_name: "", contact_email: "not-an-email" } },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :unprocessable_entity
     assert_equal original_name, @vendor.reload.business_name
@@ -184,7 +226,7 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
         status: "suspended",
         country_id: unique_uuid
       } },
-      headers: bearer_headers(access_token(@owner)), as: :json
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
 
     assert_response :success
     @vendor.reload
@@ -205,6 +247,24 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
       email: "#{prefix}-#{SecureRandom.hex(4)}@example.com",
       first_name: prefix.capitalize, last_name: "User", password: "password123",
       email_verified_at: Time.current, organization_role: "member"
+    )
+  end
+
+  def vendor_access_token(user)
+    membership = @vendor.vendor_memberships.find_by!(user: user)
+
+    Rails.application.message_verifier(:authentication).generate(
+      {
+        token_id: SecureRandom.uuid,
+        issued_at: Time.current.to_f,
+        expires_at: 24.hours.from_now.to_i,
+        user_id: user.id,
+        workspace: "vendor",
+        vendor_business_id: @vendor.id,
+        vendor_membership_id: membership.id
+      },
+      purpose: :access_token,
+      expires_in: 24.hours
     )
   end
 

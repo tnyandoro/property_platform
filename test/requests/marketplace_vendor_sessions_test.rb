@@ -1,3 +1,4 @@
+
 require "test_helper"
 
 class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
@@ -20,6 +21,7 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
       status: "verified", verified_at: Time.current
     )
     @membership = @vendor.vendor_memberships.create!(user: @user, role: "owner")
+
     backup_owner = User.create!(
       legacy_organization: organization, first_name: "Backup", last_name: "Owner",
       email: "backup-owner-#{SecureRandom.hex(4)}@example.com",
@@ -39,8 +41,10 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
 
     get "/api/v1/marketplace/vendor_businesses/mine",
       headers: { "Authorization" => "Bearer #{body.fetch("token")}" }, as: :json
+
     assert_response :success, response.body
-    assert_equal [ @vendor.id ], response.parsed_body.fetch("data").map { |item| item.fetch("id") }
+    assert_equal [ @vendor.id ],
+      response.parsed_body.fetch("data").map { |item| item.fetch("id") }
   end
 
   test "rejects invalid credentials and users without vendor access" do
@@ -53,6 +57,7 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
       email: "outsider-#{SecureRandom.hex(4)}@example.com",
       password: "SecurePass123!", password_confirmation: "SecurePass123!"
     )
+
     post "/api/v1/marketplace/vendor/login",
       params: { email: outsider.email, password: "SecurePass123!" }, as: :json
     assert_response :unauthorized
@@ -60,19 +65,53 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
 
   test "rejects suspended vendor memberships" do
     @membership.update!(status: "suspended")
+
     post "/api/v1/marketplace/vendor/login",
       params: { email: @user.email, password: "SecurePass123!" }, as: :json
+
+    assert_response :unauthorized
+  end
+
+  test "rejects login when vendor business is suspended" do
+    @vendor.update!(status: "suspended", verified_at: nil)
+
+    post "/api/v1/marketplace/vendor/login",
+      params: { email: @user.email, password: "SecurePass123!" }, as: :json
+
     assert_response :unauthorized
   end
 
   test "vendor token stops working after membership is revoked" do
     post "/api/v1/marketplace/vendor/login",
       params: { email: @user.email, password: "SecurePass123!" }, as: :json
+
     token = response.parsed_body.fetch("token")
     @membership.update!(status: "revoked")
 
     get "/api/v1/marketplace/vendor_businesses/mine",
       headers: { "Authorization" => "Bearer #{token}" }, as: :json
+
+    assert_response :unauthorized
+  end
+
+  test "vendor token stops working after password change" do
+    @user.update!(email_verified_at: Time.current)
+
+    post "/api/v1/marketplace/vendor/login",
+      params: { email: @user.email, password: "SecurePass123!" }, as: :json
+
+    assert_response :created
+    token = response.parsed_body.fetch("token")
+
+    @user.update!(
+      password: "AnotherSecurePass456!",
+      password_confirmation: "AnotherSecurePass456!",
+      password_changed_at: Time.current + 1.second
+    )
+
+    get "/api/v1/marketplace/vendor_businesses/mine",
+      headers: { "Authorization" => "Bearer #{token}" }, as: :json
+
     assert_response :unauthorized
   end
 
@@ -85,6 +124,7 @@ class MarketplaceVendorSessionsTest < ActionDispatch::IntegrationTest
 
     post "/api/v1/marketplace/vendor/login",
       params: { email: @user.email, password: "SecurePass123!" }, as: :json
+
     assert_response :too_many_requests
     assert_equal "3600", response.headers["Retry-After"]
     assert_equal "rate_limited", response.parsed_body.fetch("code")

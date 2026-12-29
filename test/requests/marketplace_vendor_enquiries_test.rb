@@ -28,6 +28,15 @@ class MarketplaceVendorEnquiriesTest < ActionDispatch::IntegrationTest
       verified_at: Time.current
     )
     @vendor.vendor_service_categories.create!(service_category: @category)
+    @owner = create_user("owner")
+    @manager = create_user("manager")
+    @staff = create_user("staff")
+    @outsider = create_user("outsider")
+
+    @owner_membership = @vendor.vendor_memberships.create!(user: @owner, role: "owner")
+    @vendor.vendor_memberships.create!(user: @manager, role: "manager")
+    @vendor.vendor_memberships.create!(user: @staff, role: "staff")
+
     Rails.cache.clear
   end
 
@@ -70,11 +79,145 @@ class MarketplaceVendorEnquiriesTest < ActionDispatch::IntegrationTest
     assert_equal 5, @vendor.vendor_enquiries.count
   end
 
+  test "owner can list vendor enquiries including contact details" do
+    enquiry = create_enquiry
+
+    get enquiries_path, headers: bearer_headers(vendor_access_token(@owner)), as: :json
+
+    assert_response :success
+    data = response.parsed_body.fetch("data").sole
+    assert_equal enquiry.id, data.fetch("id")
+    assert_equal "Alex Customer", data.dig("contact", "name")
+    assert_equal "alex@example.com", data.dig("contact", "email")
+  end
+
+  test "owner can update an enquiry status" do
+    enquiry = create_enquiry
+
+    patch enquiry_path(enquiry), params: { status: "in_progress" },
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
+
+    assert_response :success
+    assert_equal "in_progress", enquiry.reload.status
+  end
+
+  test "staff can list enquiries but cannot update them" do
+    enquiry = create_enquiry
+    headers = bearer_headers(vendor_access_token(@staff))
+
+    get enquiries_path, headers: headers, as: :json
+    assert_response :success
+
+    patch enquiry_path(enquiry), params: { status: "in_progress" },
+      headers: headers, as: :json
+
+    assert_response :forbidden
+    assert_equal "new", enquiry.reload.status
+  end
+
+  test "vendor token cannot access another vendor enquiries" do
+    other_vendor = VendorBusiness.create!(
+      business_name: "Other Vendor #{SecureRandom.hex(3)}",
+      slug: "other-vendor-#{SecureRandom.hex(4)}",
+      business_type: "sole_trader", country: @vendor.country,
+      contact_email: "other-#{SecureRandom.hex(3)}@example.com",
+      contact_phone: "+27123456789", status: "verified", verified_at: Time.current
+    )
+    other_vendor.vendor_memberships.create!(user: @owner, role: "owner")
+
+    get "/api/v1/marketplace/vendor_businesses/#{other_vendor.id}/enquiries",
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
+
+    assert_response :forbidden
+  end
+
+  test "management workspace token cannot access vendor enquiries" do
+    get enquiries_path, headers: bearer_headers(management_access_token(@owner)), as: :json
+
+    assert_response :forbidden
+  end
+
+  test "vendor enquiry listing requires authentication" do
+    get enquiries_path, as: :json
+
+    assert_response :unauthorized
+  end
+
   teardown do
     Rails.cache = @original_cache if @original_cache
   end
 
   private
+
+  def create_user(prefix)
+    organization = Organization.create!(name: "Enquiry #{prefix} #{SecureRandom.hex(3)}")
+    organization.users.create!(
+      email: "#{prefix}-#{SecureRandom.hex(4)}@example.com",
+      first_name: prefix.capitalize, last_name: "User",
+      password: "password123", email_verified_at: Time.current,
+      organization_role: "member"
+    )
+  end
+
+  def create_enquiry
+    @vendor.vendor_enquiries.create!(
+      service_category: @category,
+      contact_name: "Alex Customer",
+      contact_email: "alex@example.com",
+      contact_phone: "+27111222333",
+      subject: "Electrical inspection request",
+      message: "Please contact me.",
+      status: "new",
+      source: "marketplace"
+    )
+  end
+
+  def enquiries_path
+    "/api/v1/marketplace/vendor_businesses/#{@vendor.id}/enquiries"
+  end
+
+  def enquiry_path(enquiry)
+    "#{enquiries_path}/#{enquiry.id}"
+  end
+
+  def vendor_access_token(user)
+    membership = @vendor.vendor_memberships.find_by!(user: user)
+    Rails.application.message_verifier(:authentication).generate(
+      {
+        token_id: SecureRandom.uuid,
+        issued_at: Time.current.to_f,
+        expires_at: 24.hours.from_now.to_i,
+        user_id: user.id,
+        workspace: "vendor",
+        vendor_business_id: @vendor.id,
+        vendor_membership_id: membership.id
+      },
+      purpose: :access_token,
+      expires_in: 24.hours
+    )
+  end
+
+  def management_access_token(user)
+    organization = user.legacy_organization
+    membership = user.membership_for(organization)
+    Rails.application.message_verifier(:authentication).generate(
+      {
+        token_id: SecureRandom.uuid,
+        issued_at: Time.current.to_f,
+        expires_at: 24.hours.from_now.to_i,
+        user_id: user.id,
+        organization_id: organization.id,
+        membership_id: membership.id,
+        workspace: "management"
+      },
+      purpose: :access_token,
+      expires_in: 24.hours
+    )
+  end
+
+  def bearer_headers(token)
+    { "Authorization" => "Bearer #{token}" }
+  end
 
   def valid_enquiry
     {

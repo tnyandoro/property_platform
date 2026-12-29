@@ -2,11 +2,12 @@ module Api
   module V1
     module Marketplace
       class VendorAppointmentsController < Api::V1::ApplicationController
+        include VendorWorkspaceAuthorization
         skip_before_action :require_management_workspace!
         skip_before_action :authenticate_user!, only: %i[availability available_slots create]
         before_action :authenticate_optional_user!, only: :create
         before_action :set_public_vendor, only: %i[availability available_slots create]
-        before_action :set_vendor_membership, except: %i[availability available_slots create customer_index export_customer_calendar customer_cancel customer_reschedule customer_feedback]
+        before_action :set_current_vendor_membership, except: %i[availability available_slots create customer_index export_customer_calendar customer_cancel customer_reschedule customer_feedback]
         before_action :set_appointment, only: %i[respond complete customer_cancel vendor_cancel customer_reschedule customer_feedback respond_reschedule respond_to_customer_feedback]
 
         def availability
@@ -288,16 +289,6 @@ module Api
 
         def set_public_vendor
           @vendor = VendorBusiness.active.find_by!(slug: params[:vendor_slug])
-        end
-
-        def set_vendor_membership
-          return render_unauthorized unless current_user
-
-          @vendor_membership = current_user.vendor_memberships.active
-            .includes(:vendor_business).find_by(vendor_business_id: params[:vendor_business_id])
-          return render_forbidden unless @vendor_membership
-
-          @vendor_business = @vendor_membership.vendor_business
         end
 
         def set_appointment
