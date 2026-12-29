@@ -97,6 +97,8 @@ module Api
           head :no_content
         rescue VendorVerificationSubmission::Error => error
           render json: { error: error.message }, status: :conflict
+        rescue VendorVerificationDocumentStorage::Error => error
+          render json: { error: error.message }, status: :service_unavailable
         rescue ActiveRecord::RecordInvalid => error
           render json: { errors: error.record.errors.full_messages }, status: :unprocessable_entity
         end
