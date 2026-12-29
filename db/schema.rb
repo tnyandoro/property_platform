@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_27_201000) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_29_100000) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "pgcrypto"
@@ -1310,7 +1310,7 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_27_201000) do
   end
 
 
-  create_table "vendor_account_closure_requests", id: :uuid, default: -> { "gen_random_uuid()", force: :cascade do |t|
+  create_table "vendor_account_closure_requests", id: :uuid, default: -> { "gen_random_uuid()" }, force: :cascade do |t|
     t.uuid "vendor_business_id", null: false
     t.uuid "requested_by_id", null: false
     t.uuid "reviewed_by_id"
