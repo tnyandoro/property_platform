@@ -17,6 +17,8 @@ module Api
             },
             businesses: memberships.map do |membership|
               business = membership.vendor_business
+              application = business.vendor_verification_applications
+                .includes(:vendor_verification_review, :vendor_verification_documents).recent.first
               categories_count = business.service_categories.active.count
               service_areas_count = business.vendor_service_areas.count
               profile = profile_readiness(business, categories_count, service_areas_count)
@@ -27,6 +29,16 @@ module Api
                 status: business.status,
                 registered_at: business.created_at,
                 reviewed_at: business.verified_at,
+                verification: application && {
+                  application_id: application.id,
+                  application_status: application.status,
+                  submitted_at: application.submitted_at,
+                  decided_at: application.decided_at,
+                  rejection_reason: application.vendor_verification_review&.decision == "rejected" ?
+                    application.vendor_verification_review.notes : nil,
+                  documents_count: application.vendor_verification_documents.size,
+                  documents_scanned: application.vendor_verification_documents.all? { |document| document.scan_status == "clean" }
+                },
                 profile: profile,
                 readiness: {
                   completed_steps: profile.values.count(true),
@@ -35,7 +47,7 @@ module Api
                   complete: profile.values.all?
                 },
                 next_steps: onboarding_next_steps(
-                  business, categories_count, service_areas_count,
+                  business, application, categories_count, service_areas_count,
                   current_user.email_verified_at.present?
                 )
               }
@@ -55,7 +67,7 @@ module Api
           }
         end
 
-        def onboarding_next_steps(business, categories_count, service_areas_count, email_verified)
+        def onboarding_next_steps(business, application, categories_count, service_areas_count, email_verified)
           steps = []
           steps << "Verify your account email" unless email_verified
           steps << "Complete your business description" if business.description.blank?
@@ -63,8 +75,15 @@ module Api
           steps << "Choose the services your business provides" if categories_count.zero?
           steps << "Add your operating service areas" if service_areas_count.zero?
           steps << "Add your business registration details" if business.registration_number.blank?
-          steps << "Wait for the PropaKeep team to review your business" if business.status == "pending"
-          steps << "Contact support if your business was rejected" if business.status == "rejected"
+          if application&.status == "draft"
+            steps << "Upload your verification documents and submit your application"
+          elsif application&.status == "submitted"
+            steps << "Wait for the PropaKeep team to review your verification application"
+          elsif application&.status == "rejected"
+            steps << "Update the requested information and resubmit your verification application"
+          elsif business.status == "pending"
+            steps << "Complete and submit your verification application"
+          end
           steps << "Contact support if your business access is suspended" if business.status == "suspended"
           steps
         end
