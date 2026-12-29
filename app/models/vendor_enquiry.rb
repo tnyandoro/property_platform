@@ -1,6 +1,5 @@
-class VendorEnquiry < include VendorBusinessActivityGuard
-
-pplicationRecord
+class VendorEnquiry < ApplicationRecord
+  include VendorBusinessActivityGuard
   belongs_to :vendor_business
   belongs_to :service_category, optional: true
   belongs_to :organization, optional: true

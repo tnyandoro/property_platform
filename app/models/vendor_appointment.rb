@@ -1,6 +1,5 @@
-class Vendorinclude VendorBusinessActivityGuard
-
-ppointment < ApplicationRecord
+class VendorAppointment < ApplicationRecord
+  include VendorBusinessActivityGuard
   belongs_to :vendor_business
   belongs_to :user, optional: true
   has_many :vendor_appointment_notifications, dependent: :restrict_with_error
