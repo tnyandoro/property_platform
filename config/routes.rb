@@ -78,6 +78,14 @@ Rails.application.routes.draw do
         get "quotes/:id/respond", to: "vendor_quotes#show_response"
         post "quotes/:id/decision", to: "vendor_quotes#decide"
       end
+      namespace :platform do
+        resources :vendor_account_closure_requests, only: %i[index show] do
+          member do
+            post :approve
+            post :reject
+          end
+        end
+      end
       post "email/verification/confirm", to: "email_verifications#confirm"
       post "email/verification/resend", to: "email_verifications#resend"
       delete "logout", to: "sessions#destroy"

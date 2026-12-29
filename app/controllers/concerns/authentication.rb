@@ -64,6 +64,7 @@ module Authentication
         vendor_business_id: token_value(payload, "vendor_business_id")
       )
       return authentication_required unless membership
+      # Closed, suspended, and rejected businesses cannot use vendor workspace tokens.
       return authentication_required unless %w[pending verified].include?(membership.vendor_business.status)
       return email_verification_required unless user.email_verified_at.present?
 

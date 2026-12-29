@@ -1,5 +1,6 @@
 class VendorBusiness < ApplicationRecord
   has_many :vendor_memberships, dependent: :restrict_with_error
+  has_many :vendor_account_closure_requests, dependent: :restrict_with_error
   has_many :vendor_team_invitations, dependent: :restrict_with_error
   has_many :vendor_team_activity_events, dependent: :restrict_with_error
   has_many :vendor_enquiries, dependent: :restrict_with_error
@@ -22,7 +23,7 @@ class VendorBusiness < ApplicationRecord
   belongs_to :registration_country, class_name: "Country", optional: true
 
   BUSINESS_TYPES = %w[company sole_trader partnership informal].freeze
-  STATUSES = %w[pending verified rejected suspended].freeze
+  STATUSES = %w[pending verified rejected suspended closed].freeze
 
   validates :business_name, presence: true
   validates :slug, presence: true, uniqueness: true, format: { with: /\A[a-z0-9]+(?:-[a-z0-9]+)*\z/ }
@@ -35,11 +36,13 @@ class VendorBusiness < ApplicationRecord
 
   validate :registration_details_must_be_consistent
   validate :verification_metadata_must_be_consistent
+  validate :closure_metadata_must_be_consistent
 
   scope :active, -> { where(status: "verified") }
   scope :pending_verification, -> { where(status: "pending") }
   scope :rejected, -> { where(status: "rejected") }
   scope :suspended, -> { where(status: "suspended") }
+  scope :closed, -> { where(status: "closed") }
 
   private
 
@@ -59,8 +62,16 @@ class VendorBusiness < ApplicationRecord
   def verification_metadata_must_be_consistent
     if status == "verified" && verified_at.blank?
       errors.add(:verified_at, "must be present for verified businesses")
-    elsif status != "verified" && verified_at.present?
+    elsif !%w[verified closed].include?(status) && verified_at.present?
       errors.add(:verified_at, "must be absent unless the business is verified")
+    end
+  end
+
+  def closure_metadata_must_be_consistent
+    if status == "closed" && closed_at.blank?
+      errors.add(:closed_at, "must be present for closed businesses")
+    elsif status != "closed" && closed_at.present?
+      errors.add(:closed_at, "must be absent unless the business is closed")
     end
   end
 end
