@@ -14,7 +14,8 @@ class OrganizationRegistration
     keyword_init: true
   )
 
-  def self.call(organization_name:, first_name:, last_name:, email:, password:, password_confirmation:, plan_code:)
+  def self.call(organization_name:, first_name:, last_name:, email:, password:, password_confirmation:, plan_code:,
+                email_verification_token_digest: nil, email_verification_sent_at: nil)
     new(
       organization_name: organization_name,
       first_name: first_name,
@@ -22,11 +23,14 @@ class OrganizationRegistration
       email: email,
       password: password,
       password_confirmation: password_confirmation,
-      plan_code: plan_code
+      plan_code: plan_code,
+      email_verification_token_digest: email_verification_token_digest,
+      email_verification_sent_at: email_verification_sent_at
     ).call
   end
 
-  def initialize(organization_name:, first_name:, last_name:, email:, password:, password_confirmation:, plan_code:)
+  def initialize(organization_name:, first_name:, last_name:, email:, password:, password_confirmation:, plan_code:,
+                 email_verification_token_digest: nil, email_verification_sent_at: nil)
     @organization_name = organization_name.to_s.strip
     @first_name = first_name.to_s.strip
     @last_name = last_name.to_s.strip
@@ -34,6 +38,8 @@ class OrganizationRegistration
     @password = password.to_s
     @password_confirmation = password_confirmation.to_s
     @plan_code = plan_code.to_s
+    @email_verification_token_digest = email_verification_token_digest
+    @email_verification_sent_at = email_verification_sent_at
   end
 
   def call
@@ -54,7 +60,9 @@ class OrganizationRegistration
         password: @password,
         password_confirmation: @password_confirmation,
         organization_role: "administrator",
-        skip_initial_organization_membership: true
+        skip_initial_organization_membership: true,
+        email_verification_token_digest: @email_verification_token_digest,
+        email_verification_sent_at: @email_verification_sent_at
       )
 
       membership = user.organization_memberships.create!(
