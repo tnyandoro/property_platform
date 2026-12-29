@@ -23,7 +23,7 @@ module Api
 
             memberships = user.vendor_memberships.active
               .includes(:vendor_business)
-              .where(vendor_businesses: { status: %w[pending verified] })
+              .where(vendor_businesses: { status: %w[pending verified rejected] })
               .order(:created_at, :id)
 
             if params[:vendor_business_id].present?
