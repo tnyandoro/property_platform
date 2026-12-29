@@ -202,6 +202,24 @@ class RegistrationsTest < ActionDispatch::IntegrationTest
     assert_response :too_many_requests
   end
 
+  test "creates the account but reports when verification delivery cannot be scheduled" do
+    failed_job = Struct.new(:successfully_enqueued?).new(false)
+
+    DeliverEmailVerificationJob.stub(:perform_later, failed_job) do
+      post "/api/v1/registrations",
+        params: registration_params,
+        as: :json
+    end
+
+    assert_response :created
+    assert_match(/verification email delivery could not be scheduled/,
+      response.parsed_body.fetch("message"))
+
+    user = User.find_by!(email: "owner@example.com")
+    assert user.email_verification_token_digest.present?
+    assert user.email_verification_sent_at.present?
+  end
+
   private
 
   def registration_params(
