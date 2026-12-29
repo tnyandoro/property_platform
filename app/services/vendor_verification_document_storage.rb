@@ -1,6 +1,7 @@
 require "digest"
 require "net/http"
 require "openssl"
+require "socket"
 require "stringio"
 require "uri"
 
