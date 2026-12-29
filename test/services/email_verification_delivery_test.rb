@@ -26,7 +26,7 @@ class EmailVerificationDeliveryTest < ActiveSupport::TestCase
   test "retains the token and reports an enqueue failure" do
     failed_job = Struct.new(:successfully_enqueued?).new(false)
 
-    DeliverEmailVerificationJob.stub(:perform_later, failed_job) do
+    with_stubbed_method(DeliverEmailVerificationJob, :perform_later, ->(*_args) { failed_job }) do
       result = EmailVerificationDelivery.call(user: @user)
 
       refute result.enqueued?
