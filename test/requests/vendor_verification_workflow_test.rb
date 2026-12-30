@@ -68,18 +68,22 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
   end
 
   test "uploads verification documents as authenticated private assets and queues scanning" do
+    cloudinary_upload_options = nil
+    queued_document_id = nil
+
     Tempfile.create(["business-registration", ".pdf"]) do |tempfile|
       tempfile.binmode
-      tempfile.write("%PDF-1.7\\nTest verification document")
+      tempfile.write("%PDF-1.7\nTest verification document")
       tempfile.flush
-      upload = ActionDispatch::Http::UploadedFile.new(
-        tempfile: tempfile,
-        filename: "business-registration.pdf",
-        type: "application/pdf"
+      upload = Rack::Test::UploadedFile.new(
+        tempfile,
+        "application/pdf",
+        true,
+        original_filename: "business-registration.pdf"
       )
 
       with_stubbed_method(Cloudinary::Uploader, :upload, lambda { |io, options|
-        @cloudinary_upload_options = options
+        cloudinary_upload_options = options
         {
           "asset_id" => SecureRandom.hex(16),
           "public_id" => options.fetch(:public_id),
@@ -88,7 +92,7 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
           "bytes" => io.size
         }
       }) do
-        with_stubbed_method(ScanVendorVerificationDocumentJob, :perform_later, ->(id) { @queued_document_id = id }) do
+        with_stubbed_method(ScanVendorVerificationDocumentJob, :perform_later, ->(id) { queued_document_id = id }) do
           post "#{verification_path}/documents",
             params: { document_type: "business_registration", file: upload },
             headers: bearer_headers(vendor_access_token(@owner))
@@ -97,11 +101,11 @@ class VendorVerificationWorkflowTest < ActionDispatch::IntegrationTest
     end
 
     assert_response :created
-    assert_equal "authenticated", @cloudinary_upload_options.fetch(:type)
-    assert_equal "raw", @cloudinary_upload_options.fetch(:resource_type)
+    assert_equal "authenticated", cloudinary_upload_options.fetch(:type)
+    assert_equal "raw", cloudinary_upload_options.fetch(:resource_type)
     document = @application.vendor_verification_documents.sole
     assert_equal "pending", document.scan_status
-    assert_equal document.id, @queued_document_id
+    assert_equal document.id, queued_document_id
     assert_equal document.id, response.parsed_body.dig("data", "id")
     assert_not_includes response.body, document.asset_public_id
     assert_not_includes response.body, document.asset_id
