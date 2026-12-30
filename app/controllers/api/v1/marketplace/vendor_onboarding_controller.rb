@@ -71,7 +71,7 @@ module Api
             website_complete: business.website_url.present?,
             service_categories_complete: categories_count.positive?,
             service_areas_complete: service_areas_count.positive?,
-            registration_details_complete: business.registration_number.present?
+            registration_details_complete: business.registration_number.present? && business.registration_country_id.present?
           }
         end
 
@@ -82,7 +82,7 @@ module Api
           steps << "Add your business website" if business.website_url.blank?
           steps << "Choose the services your business provides" if categories_count.zero?
           steps << "Add your operating service areas" if service_areas_count.zero?
-          steps << "Add your business registration details" if business.registration_number.blank?
+          steps << "Add your business registration details" unless business.registration_number.present? && business.registration_country_id.present?
           if application&.status == "draft"
             steps << "Upload your verification documents and submit your application"
           elsif application&.status == "submitted"

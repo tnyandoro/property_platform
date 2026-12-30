@@ -14,6 +14,9 @@ type Profile = {
   contact_email: string
   contact_phone: string
   website_url: string | null
+  registration_number: string | null
+  registration_country: { id: string; iso_code: string; name: string } | null
+  registration_countries: Array<{ id: string; iso_code: string; name: string }>
   status: string
   country: { id: string; iso_code: string; name: string }
   service_categories: Array<{ id: string; name: string; slug: string }>
@@ -22,10 +25,11 @@ type Profile = {
 type Category = { id: string; name: string; subcategories?: Category[] }
 type ServiceArea = { id?: string; region: string; city: string; suburb: string; postal_code: string; coverage_radius_km: string }
 type Props = { vendors: Vendor[]; onClose: () => void }
-type Draft = Pick<Profile, 'business_name' | 'legal_name' | 'description' | 'contact_email' | 'contact_phone' | 'website_url'>
+type Draft = Pick<Profile, 'business_name' | 'legal_name' | 'description' | 'contact_email' | 'contact_phone' | 'website_url' | 'registration_number'> & { registration_country_iso_code: string }
 
 const blankDraft: Draft = {
   business_name: '', legal_name: '', description: '', contact_email: '', contact_phone: '', website_url: '',
+  registration_number: '', registration_country_iso_code: '',
 }
 
 export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
@@ -65,6 +69,8 @@ export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
         contact_email: result.data.contact_email || '',
         contact_phone: result.data.contact_phone || '',
         website_url: result.data.website_url || '',
+        registration_number: result.data.registration_number || '',
+        registration_country_iso_code: result.data.registration_country?.iso_code || '',
       })
     } catch (err) {
       setProfile(null)
@@ -96,6 +102,16 @@ export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
         { method: 'PATCH', body: JSON.stringify({ vendor_business: draft, service_category_ids: selectedCategoryIds, service_areas: serviceAreas.map(({ region, city, suburb, postal_code, coverage_radius_km }) => ({ region, city, suburb, postal_code, coverage_radius_km: coverage_radius_km || null })) }) },
       )
       setProfile(result.data)
+      setDraft({
+        business_name: result.data.business_name || '',
+        legal_name: result.data.legal_name || '',
+        description: result.data.description || '',
+        contact_email: result.data.contact_email || '',
+        contact_phone: result.data.contact_phone || '',
+        website_url: result.data.website_url || '',
+        registration_number: result.data.registration_number || '',
+        registration_country_iso_code: result.data.registration_country?.iso_code || '',
+      })
       setSelectedCategoryIds(result.data.service_categories.map((category) => category.id))
       setServiceAreas(result.data.service_areas.map((area) => ({
         id: area.id, region: area.region || '', city: area.city || '', suburb: area.suburb || '',
@@ -147,6 +163,27 @@ export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
               maxLength={field.key === 'business_name' ? 120 : field.key === 'contact_email' ? 254 : 255}
             />
           </label>)}
+          <label>Business registration number
+            <input
+              type="text"
+              value={draft.registration_number || ''}
+              onChange={(event) => updateField('registration_number', event.target.value)}
+              maxLength={100}
+              autoComplete="off"
+            />
+          </label>
+          <label>Registration country
+            <select
+              value={draft.registration_country_iso_code}
+              onChange={(event) => updateField('registration_country_iso_code', event.target.value)}
+            >
+              <option value="">Select the country that issued the registration</option>
+              {profile.registration_countries.map((country) => (
+                <option key={country.id} value={country.iso_code}>{country.name}</option>
+              ))}
+            </select>
+            <small>Choose the jurisdiction where this business registration number was issued.</small>
+          </label>
           <label className="vendor-profile-description">Business description
             <textarea rows={5} maxLength={5000} value={draft.description || ''} onChange={(event) => updateField('description', event.target.value)} />
             <small>{(draft.description || '').length}/5000 characters</small>
@@ -184,7 +221,7 @@ export function VendorBusinessProfilesWorkspace({ vendors, onClose }: Props) {
             <button type="button" className="secondary-button" onClick={() => { if (newArea.city.trim() || newArea.suburb.trim() || newArea.postal_code.trim()) { setServiceAreas((current) => [...current, newArea]); setNewArea({ region: '', city: '', suburb: '', postal_code: '', coverage_radius_km: '' }) } }}>Add operating area</button>
           </div>
         </section>
-        <div className="vendor-profile-protected"><strong>Protected details</strong><span>Marketplace URL: /vendors/{profile.slug}</span><span>Verification status and registered country are managed by PropaKeep.</span></div>
+        <div className="vendor-profile-protected"><strong>Protected details</strong><span>Marketplace URL: /vendors/{profile.slug}</span><span>Verification status and operating country are managed by PropaKeep.</span></div>
         <div className="vendor-profile-actions">
           <button className="primary-button" type="submit" disabled={saving}><Save size={15} /> {saving ? 'Saving…' : 'Save profile'}</button>
           <button className="secondary-button" type="button" onClick={() => void loadProfile()} disabled={saving || loading}>Discard changes</button>

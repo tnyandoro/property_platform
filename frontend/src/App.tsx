@@ -164,6 +164,8 @@ function App() {
 
   const currentPath = window.location.pathname
 
+  if (currentPath.startsWith('/vendor/')) return <VendorApplication />
+
   if (currentPath === '/accept-tenant-invitation') return <TenantInvitationActivation />
   if (currentPath === '/reset-password') return <PasswordReset />
   if (currentPath === '/verify-email') return <EmailVerificationPage />

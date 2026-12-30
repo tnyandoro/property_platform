@@ -112,6 +112,69 @@ class MarketplaceVendorBusinessProfilesTest < ActionDispatch::IntegrationTest
     assert_equal "https://example.com", @vendor.website_url
   end
 
+  test "returns registration details and active registration country options" do
+    get profile_path,
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
+
+    assert_response :success
+    data = response.parsed_body.fetch("data")
+
+    assert_nil data.fetch("registration_number")
+    assert_nil data.fetch("registration_country")
+    assert_includes data.fetch("registration_countries").map { |item| item.fetch("iso_code") },
+      @country.iso_code
+  end
+
+  test "allows an owner to update and clear business registration details" do
+    headers = bearer_headers(vendor_access_token(@owner))
+
+    patch profile_path,
+      params: { vendor_business: {
+        registration_number: "  REG-12345  ",
+        registration_country_iso_code: @country.iso_code.downcase
+      } },
+      headers: headers, as: :json
+
+    assert_response :success
+    data = response.parsed_body.fetch("data")
+    assert_equal "REG-12345", data.fetch("registration_number")
+    assert_equal @country.iso_code, data.dig("registration_country", "iso_code")
+
+    patch profile_path,
+      params: { vendor_business: {
+        registration_number: "",
+        registration_country_iso_code: ""
+      } },
+      headers: headers, as: :json
+
+    assert_response :success
+    assert_nil @vendor.reload.registration_number
+    assert_nil @vendor.registration_country_id
+  end
+
+  test "rejects incomplete business registration details without changing the profile" do
+    patch profile_path,
+      params: { vendor_business: { registration_number: "REG-12345" } },
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_nil @vendor.reload.registration_number
+    assert_nil @vendor.registration_country_id
+  end
+
+  test "rejects an unsupported registration country" do
+    patch profile_path,
+      params: { vendor_business: {
+        registration_number: "REG-12345",
+        registration_country_iso_code: "ZZ"
+      } },
+      headers: bearer_headers(vendor_access_token(@owner)), as: :json
+
+    assert_response :unprocessable_entity
+    assert_nil @vendor.reload.registration_number
+    assert_nil @vendor.registration_country_id
+  end
+
   test "allows owners to replace service categories and operating areas" do
     category = ServiceCategory.create!(
       name: "Electrical services", slug: "electrical-services-#{SecureRandom.hex(3)}",

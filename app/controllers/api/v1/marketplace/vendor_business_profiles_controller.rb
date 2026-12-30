@@ -25,7 +25,7 @@ module Api
                 @vendor_business.vendor_verification_applications.create!(status: "draft")
               end
 
-              @vendor_business.update!(profile_params)
+              @vendor_business.update!(profile_attributes)
               update_service_categories! if params[:service_category_ids].present? || params.key?(:service_category_ids)
               replace_service_areas! if params[:service_areas].present? || params.key?(:service_areas)
             end
@@ -54,8 +54,31 @@ module Api
 
         def profile_params
           params[:vendor_business]&.permit(
-            :business_name, :legal_name, :description, :contact_email, :contact_phone, :website_url
+            :business_name, :legal_name, :description, :contact_email, :contact_phone, :website_url,
+            :registration_number, :registration_country_iso_code
           ) || {}
+        end
+
+        def profile_attributes
+          attributes = profile_params.to_h
+
+          if attributes.key?("registration_number")
+            attributes["registration_number"] = attributes["registration_number"].to_s.strip.presence
+          end
+
+          if attributes.key?("registration_country_iso_code")
+            iso_code = attributes.delete("registration_country_iso_code").to_s.strip.upcase.presence
+            registration_country = iso_code.present? ? Country.active.find_by(iso_code: iso_code) : nil
+
+            if iso_code.present? && registration_country.nil?
+              @vendor_business.errors.add(:registration_country, "must be a supported country")
+              raise ActiveRecord::RecordInvalid.new(@vendor_business)
+            end
+
+            attributes["registration_country"] = registration_country
+          end
+
+          attributes
         end
 
         def update_service_categories!
@@ -103,6 +126,13 @@ module Api
             contact_email: @vendor_business.contact_email,
             contact_phone: @vendor_business.contact_phone,
             website_url: @vendor_business.website_url,
+            registration_number: @vendor_business.registration_number,
+            registration_country: @vendor_business.registration_country&.then do |country|
+              { id: country.id, iso_code: country.iso_code, name: country.name }
+            end,
+            registration_countries: Country.active.order(:name).map do |country|
+              { id: country.id, iso_code: country.iso_code, name: country.name }
+            end,
             status: @vendor_business.status,
             service_categories: @vendor_business.service_categories.active.ordered.map do |category|
               { id: category.id, name: category.name, slug: category.slug }
